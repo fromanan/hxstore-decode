@@ -5,8 +5,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from stat import S_ISREG
 import struct
-from typing import Iterator
+from typing import Iterable, Iterator
 
+from hxdecode.blob import BlobDecode
+from hxdecode.blob_mail import decode_blob_header
 from hxdecode.decompress import decode_store_record
 from hxdecode.extract import extract_email_fields, extract_utf16le_strings
 from hxdecode.files import resolve_profile_file
@@ -48,28 +50,46 @@ def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReferen
         is_mail = "IPM.Note" in strings
         mixed = decode_mixed_header(record_id, data) if kind == MIXED_FORMAT and is_mail else None
         is_message_header = mixed is not None and mixed.object_name == "message_header"
-        paths = set()
-        for index, value in enumerate(strings):
-            if "/Attachments/" not in value:
-                continue
-            path = resolve_profile_file(profile, value, "Attachments")
-            if path is None or path in paths:
-                continue
-            paths.add(path)
-            try:
-                info = path.stat()
-                size = info.st_size if S_ISREG(info.st_mode) else None
-            except OSError:
-                size = None
-            sender, _, _ = extract_email_fields(strings, kind)
-            yield AttachmentReference(
-                record_id, record.slot_header.file_offset,
-                strings[index - 1] if index > 0 else path.name,
-                path, size, sender, is_mail, value, is_message_header,
-            )
+        yield from _references(
+            profile, record_id, record.slot_header.file_offset, kind, strings, is_mail, is_message_header,
+        )
 
 
-def iter_attachment_message_links(store: HxStoreFile) -> Iterator[AttachmentMessageLink]:
+def iter_blob_attachment_references(profile: Path, blob: BlobDecode) -> Iterator[AttachmentReference]:
+    """Read direct attachment references from a validated mixed MessageHeader blob."""
+    decoded = decode_blob_header(blob)
+    if decoded is None or decoded[1].object_name != "message_header":
+        return
+    record_id, _ = decoded
+    strings = extract_utf16le_strings(blob.payload)
+    if "IPM.Note" in strings:
+        yield from _references(profile, record_id, blob.offset, MIXED_FORMAT, strings, True, True)
+
+
+def _references(profile, record_id, record_offset, kind, strings, is_mail, is_message_header):
+    paths = set()
+    for index, value in enumerate(strings):
+        if "/Attachments/" not in value:
+            continue
+        path = resolve_profile_file(profile, value, "Attachments")
+        if path is None or path in paths:
+            continue
+        paths.add(path)
+        try:
+            info = path.stat()
+            size = info.st_size if S_ISREG(info.st_mode) else None
+        except OSError:
+            size = None
+        sender, _, _ = extract_email_fields(strings, kind)
+        yield AttachmentReference(
+            record_id, record_offset,
+            strings[index - 1] if index > 0 else path.name,
+            path, size, sender, is_mail, value, is_message_header,
+        )
+
+def iter_attachment_message_links(
+    store: HxStoreFile, *, references: Iterable[AttachmentReference] | None = None,
+) -> Iterator[AttachmentMessageLink]:
     """Link non-mail references only when one validated message header cites the same path.
 
     The link corroborates a path already present in a message header. It does
@@ -77,7 +97,7 @@ def iter_attachment_message_links(store: HxStoreFile) -> Iterator[AttachmentMess
     """
     messages: dict[str, dict[int, AttachmentReference]] = defaultdict(dict)
     sources = []
-    for reference in iter_attachment_references(store):
+    for reference in iter_attachment_references(store) if references is None else references:
         if reference.is_message_header:
             messages[reference.cache_reference][reference.record_offset] = reference
         elif not reference.in_mail_record:

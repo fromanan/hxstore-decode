@@ -534,6 +534,11 @@ A typical Outlook profile contains 300--400 attachment files.
 
 ### Corroborated MessageHeader References
 
+Attachment references also occur in mixed MessageHeaders stored as standalone
+blobs. `iter_blob_attachment_references` requires a decoded blob, a validated
+MessageHeader layout, and an `IPM.Note` marker. The Outlook cache includes direct
+references only for blob headers already selected as sync-corroborated messages.
+
 `hxdecode.attachment.iter_attachment_message_links` resolves a non-mail path reference only if the same stored path occurs in exactly one structurally validated `0x10013` MessageHeader. The source and target record offsets are retained. An ID that appears repeatedly in a batch container does not identify the owner of every attachment in that container.
 
 A read-only profile scan found 286 corroborated links from 1,207 non-mail path references, covering 241 distinct MessageHeader records. The remaining 921 non-mail references were left without inferred parent links.

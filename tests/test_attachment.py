@@ -80,3 +80,25 @@ def test_validated_message_header_can_corroborate_attachment(tmp_path, monkeypat
     assert (link.source.record_offset, link.message.record_offset, link.method) == (
         4608, 4096, "unique_message_header_path",
     )
+
+
+def test_blob_attachment_requires_validated_mail_header(tmp_path):
+    from hxdecode.blob import BlobDecode
+
+    ref = "~/Files/S0/7/Attachments/0/fixture.xlsx"
+    local = tmp_path / ref[2:]
+    local.parent.mkdir(parents=True)
+    local.write_bytes(b"fixture")
+    mixed = bytearray(64)
+    struct.pack_into("<IIHHI", mixed, 8, 1, 100, 6, 0x0570, 21)
+    struct.pack_into("<H", mixed, 44, 0xBF)
+    payload = bytes(mixed) + ("IPM.Note\0fixture.xlsx\0" + ref).encode("utf-16le")
+
+    [item] = attachment.iter_blob_attachment_references(
+        tmp_path, BlobDecode(4096, 100, len(payload), "decoded", payload)
+    )
+    assert (item.record_id, item.record_offset, item.size) == (21, 4096, 7)
+    assert item.disk_path == local and item.in_mail_record and item.is_message_header
+    assert not list(attachment.iter_blob_attachment_references(
+        tmp_path, BlobDecode(4096, 100, len(payload), "partial", payload)
+    ))
