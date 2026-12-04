@@ -1208,3 +1208,8 @@ either byte order. The account IDs have seven zero bytes when
 interpreted as eight-byte hexadecimal values, and those byte patterns
 occur tens of thousands of times. Their occurrence alone supplies no
 evidence of a category assignment.
+
+The rich meeting slot formats `0x04B0` and `0x50FF1` can also carry
+the repeated receive-time layout. In the tested profile, all four
+verified meeting messages in these formats matched both Outlook
+sync timestamps. A slot must still pass the same timestamp checks.
