@@ -22,6 +22,8 @@ from typing import Any
 
 import click
 
+from hxdecode.blob import iter_blob_decodes
+from hxdecode.blob_mail import decode_blob_header
 from hxdecode.constants import PAGE_SIZE
 from hxdecode.decompress import decode_store_record, slot_decode_failure
 from hxdecode.extract import (
@@ -41,6 +43,7 @@ from hxdecode.formatters import (
     format_record_detail,
     format_table,
 )
+from hxdecode.mixed import MIXED_FORMAT, decode_mixed_header, iter_mixed_section_headers
 from hxdecode.parser import HxStoreFile, PageType, RawRecord
 from hxdecode.profile import find_hxstore
 
@@ -343,13 +346,26 @@ def mail_body(record_id: int, show_html: bool, path: str | None) -> None:
 
 @cli.command()
 @click.option("--path", type=click.Path(), default=None, help="Path to HxStore.hxd file.")
-def audit(path: str | None) -> None:
+@click.option("--objects", is_flag=True, help="Also count typed slot and blob objects and sections.")
+def audit(path: str | None, objects: bool) -> None:
     """Print aggregate decode counts without displaying mailbox contents."""
     with _open_store(path) as store:
         totals: Counter[str] = Counter()
         failures: Counter[str] = Counter()
+        object_counts: Counter[str] = Counter()
+
+        def count_object(source, record_id, payload, header):
+            if header is None:
+                return
+            name = header.object_name or "unclassified"
+            object_counts[f"{source}_object_0x{header.object_type:04x}_{name}"] += 1
+            for section in iter_mixed_section_headers(record_id, payload):
+                object_counts[f"{source}_section_0x{section.subtype:04x}_0x{section.object_type:04x}"] += 1
+
         for record in store.iter_data_records():
-            _, decoded, status = decode_store_record(store, record)
+            record_id, decoded, status = decode_store_record(store, record)
+            if objects and len(record.raw_data) >= 12 and struct.unpack_from("<I", record.raw_data, 8)[0] == MIXED_FORMAT:
+                count_object("slot", record_id, decoded, decode_mixed_header(record_id, decoded))
             totals["record_slots"] += 1
             totals[status] += 1
             if status == "length_mismatch":
@@ -366,6 +382,15 @@ def audit(path: str | None) -> None:
             click.echo(f"{label}: {totals[label]}")
         for reason, count in sorted(failures.items()):
             click.echo(f"slot_failure_{reason}: {count}")
+        if objects:
+            for blob in iter_blob_decodes(store):
+                object_counts[f"blob_status_{blob.status}"] += 1
+                parsed = decode_blob_header(blob)
+                if parsed:
+                    record_id, header = parsed
+                    count_object("blob", record_id, blob.payload, header)
+            for label, count in sorted(object_counts.items()):
+                click.echo(f"{label}: {count}")
 
 
 # ---------------------------------------------------------------------------

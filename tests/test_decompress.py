@@ -156,3 +156,24 @@ def test_reads_complete_data_slot_in_final_partial_page(tmp_path):
     path.write_bytes(prefix + header + raw[:-1])
     with HxStoreFile(path) as store:
         assert list(store.iter_data_records()) == []
+
+
+def test_objects_audit_counts_unknown_types_without_printing_payload(tmp_path):
+    from lz4.block import compress
+
+    path = tmp_path / "HxStore.hxd"
+    primary = (bytes(8) + b"DATA0001" + struct.pack("<I", 8)).ljust(PAGE_SIZE, b"\0")
+    payload = bytearray(64)
+    struct.pack_into("<IIHHI", payload, 8, 1, 100, 6, 0x0570, 17)
+    struct.pack_into("<H", payload, 44, 0x00C9)
+    section = struct.pack("<IHHIHH", 1, 5, 0x01B2, 1, 0, 0x01B1)
+    payload += bytes.fromhex("00010000000001") + section + b"x" + b"mailbox fixture"
+    encoded = compress(bytes(payload), store_size=False)
+    blob = bytes(16) + struct.pack("<IIII", 8, len(encoded), len(payload), 4) + bytes(8) + encoded
+    prefix = HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + primary
+    path.write_bytes(prefix + blob.ljust(PAGE_SIZE, b"\0"))
+    result = CliRunner().invoke(cli, ["audit", "--objects", "--path", str(path)])
+    assert result.exit_code == 0
+    assert "blob_object_0x00c9_unclassified: 1" in result.output
+    assert "blob_section_0x01b2_0x01b1: 1" in result.output
+    assert "mailbox fixture" not in result.output

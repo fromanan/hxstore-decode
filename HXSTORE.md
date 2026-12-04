@@ -1186,3 +1186,9 @@ blob. Two also matched the cached sender and exact send and receive
 times. Neither of those two matched the cached subject or had a
 positive Outlook attachment flag. Those partial matches are
 insufficient to assign the files to either message.
+
+Run `hxdecode audit --objects` to count typed slots, typed blobs,
+and bounded mixed sections without printing their contents.
+Unclassified top-level `0x00C9` blobs commonly contain one
+`0x01B2 / 0x01B1` section. A repeated section layout does not
+establish its semantic type or relationship to a message.
