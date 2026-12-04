@@ -129,3 +129,19 @@ def test_opaque_blob_inventory_does_not_assign_message_ownership(tmp_path):
     )
     assert (item.record_id, item.record_offset) == (0, 4096)
     assert not item.in_mail_record and not item.is_message_header
+
+
+def test_blob_attachment_reference_keeps_validated_section_offset(tmp_path):
+    from hxdecode.blob import BlobDecode
+
+    reference = "~/Files/S0/7/Attachments/0/fixture.xlsx"
+    mixed = bytearray(64)
+    struct.pack_into("<IIHHI", mixed, 8, 1, 100, 6, 0x0570, 21)
+    struct.pack_into("<H", mixed, 44, 0xBF)
+    strings = ("IPM.Note\0fixture.xlsx\0" + reference).encode("utf-16le")
+    header = struct.pack("<IHHIHH", len(strings), 5, 0x031E, len(strings), 0, 0x016A)
+    data = bytes(mixed) + bytes.fromhex("00010000000001") + header + strings
+    [reference] = attachment.iter_blob_attachment_references(
+        tmp_path, BlobDecode(4096, 100, len(data), "decoded", data)
+    )
+    assert reference.section_offset == 71

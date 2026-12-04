@@ -13,7 +13,7 @@ from hxdecode.blob_mail import decode_blob_header
 from hxdecode.decompress import decode_store_record
 from hxdecode.extract import extract_email_fields, extract_utf16le_strings
 from hxdecode.files import resolve_profile_file
-from hxdecode.mixed import MIXED_FORMAT, decode_mixed_header
+from hxdecode.mixed import MIXED_FORMAT, decode_mixed_header, iter_mixed_section_headers
 from hxdecode.parser import HxStoreFile
 
 
@@ -28,6 +28,7 @@ class AttachmentReference:
     in_mail_record: bool
     cache_reference: str = ""
     is_message_header: bool = False
+    section_offset: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +81,7 @@ def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReferen
         mixed = decode_mixed_header(record_id, data) if kind == MIXED_FORMAT and is_mail else None
         is_message_header = mixed is not None and mixed.object_name == "message_header"
         yield from _references(
-            profile, record_id, record.slot_header.file_offset, kind, strings, is_mail, is_message_header,
+            profile, record_id, record.slot_header.file_offset, kind, strings, is_mail, is_message_header, data,
         )
 
 
@@ -93,10 +94,17 @@ def iter_blob_attachment_references(profile: Path, blob: BlobDecode) -> Iterator
     strings = extract_utf16le_strings(payload)
     is_header = bool(decoded and decoded[1].object_name == "message_header" and "IPM.Note" in strings)
     record_id = decoded[0] if decoded else 0
-    yield from _references(profile, record_id, blob.offset, MIXED_FORMAT, strings, is_header, is_header)
+    yield from _references(profile, record_id, blob.offset, MIXED_FORMAT, strings, is_header, is_header, payload)
 
 
-def _references(profile, record_id, record_offset, kind, strings, is_mail, is_message_header):
+def _references(profile, record_id, record_offset, kind, strings, is_mail, is_message_header, data):
+    section_offsets = defaultdict(set)
+    if is_message_header and "/Attachments/".encode("utf-16-le") in data:
+        for section in iter_mixed_section_headers(record_id, data):
+            if (section.subtype, section.object_type) == (0x031E, 0x016A):
+                for value in extract_utf16le_strings(section.payload(data)):
+                    if "/Attachments/" in value:
+                        section_offsets[value].add(section.offset)
     paths = set()
     for index, value in enumerate(strings):
         if "/Attachments/" not in value:
@@ -111,10 +119,12 @@ def _references(profile, record_id, record_offset, kind, strings, is_mail, is_me
         except OSError:
             size = None
         sender, _, _ = extract_email_fields(strings, kind)
+        offsets = section_offsets[value]
         yield AttachmentReference(
             record_id, record_offset,
             strings[index - 1] if index > 0 else path.name,
             path, size, sender, is_mail, value, is_message_header,
+            next(iter(offsets)) if len(offsets) == 1 else None,
         )
 
 def iter_attachment_message_links(

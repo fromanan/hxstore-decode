@@ -52,6 +52,10 @@ class MixedSectionHeader:
     subtype: int
     object_type: int
 
+    def payload(self, data: bytes) -> bytes:
+        start = self.offset + _SECTION_HEADER.size
+        return data[start:start + self.declared_length]
+
 
 def iter_mixed_section_headers(record_id: int, data: bytes):
     """Yield bounded section headers with an exact marker and repeated length."""

@@ -1033,3 +1033,10 @@ word, and both copies of the declared length. Common subtype/object pairs in
 MessageHeader blobs are `0x060F/0x00C9` and `0x031E/0x016A`. This scan
 preserves structural offsets and does not interpret intervening bytes as
 properties or category assignments.
+
+The `0x031E/0x016A` section in validated mixed message headers contains
+explicit attachment paths. Its presence agreed with direct path references
+on 3,108 cached mixed message headers in the audited snapshot. An attachment
+reference retains the section offset only when its exact stored path occurs
+in one such bounded section. This evidence does not interpret size fields
+inside the section.
