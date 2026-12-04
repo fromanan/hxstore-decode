@@ -364,8 +364,17 @@ def audit(path: str | None, objects: bool) -> None:
 
         for record in store.iter_data_records():
             record_id, decoded, status = decode_store_record(store, record)
-            if objects and len(record.raw_data) >= 12 and struct.unpack_from("<I", record.raw_data, 8)[0] == MIXED_FORMAT:
-                count_object("slot", record_id, decoded, decode_mixed_header(record_id, decoded))
+            if objects:
+                if len(record.raw_data) < 12:
+                    object_counts[f"slot_format_unavailable_{status}"] += 1
+                else:
+                    record_format = struct.unpack_from("<I", record.raw_data, 8)[0]
+                    object_counts[f"slot_format_0x{record_format:08x}_{status}"] += 1
+                    if record_format == MIXED_FORMAT:
+                        header = decode_mixed_header(record_id, decoded)
+                        if header is None:
+                            object_counts[f"slot_mixed_header_unrecognized_{status}"] += 1
+                        count_object("slot", record_id, decoded, header)
             totals["record_slots"] += 1
             totals[status] += 1
             if status == "length_mismatch":
