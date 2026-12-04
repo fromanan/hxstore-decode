@@ -943,3 +943,9 @@ No other public documentation of the Nostromoi/HxStore internal format is known 
 ### Folder observations from New Outlook sync diagnostics
 
 The local `Osa` response files are independent of the HxStore binary format. An explicit message header carries a nested `ViewId/ImmId`, and `GetFolder` responses associate those immutable folder IDs with names. `hxdecode.sync_folders.SyncFolderIndex` corroborates one HxStore Internet Message-ID candidate with the display timestamp and requires a unique remote item identity. The resulting folder observation carries the source response's log time. It is historical evidence and cannot prove a folder is still current after the last observed sync response. New Outlook category assignments remain unresolved.
+
+### Calendar observations
+
+`hxdecode.sync_calendar.iter_appointment_observations(profile)` reads explicit appointment structures in successful local `SyncAppointmentHeader` and `GetAppointmentBody` responses. The observations retain their account, calendar and item identities, event interval, and response timestamp, without assuming that repeated item IDs represent a single occurrence. Diagnostic placeholders are omitted from user-facing title, location, and category values. Redacted categories are counted separately. The API does not copy appointment bodies or attendees.
+
+The tested profile yielded 118 appointment observations covering 19 account/calendar/item identities and 21 observed intervals. None of those identities matched the six validated binary 0x68 mixed objects in the scan. These are distinct persisted observations, not a binary HxStore calendar decoder or a complete/current calendar.

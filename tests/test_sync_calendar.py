@@ -1,0 +1,54 @@
+from datetime import datetime, timezone
+import gzip
+
+from hxdecode.sync_calendar import iter_appointment_observations
+
+
+def write_response(tmp_path, operation, data, *, index=1, status="Success"):
+    log_dir = tmp_path / "Osa"
+    log_dir.mkdir(exist_ok=True)
+    root = f"""<response xmlns="urn:fixture">
+      <AccountId>fixture-account</AccountId>
+      <LogTime>2026-01-24T11:00:00Z</LogTime><StatusCode>{status}</StatusCode>
+      <{operation}>{data}</{operation}>
+    </response>"""
+    (log_dir / f"fixture.{operation}.{index}.res.xmlgz").write_bytes(gzip.compress(root.encode()))
+
+
+def event_fields(start="2026-01-25T09:00:00Z", end="2026-01-25T09:30:00Z"):
+    return f"""<ImmId>fixture-event</ImmId><ImmCalendarId>fixture-calendar</ImmCalendarId>
+      <StartTime>{start}</StartTime><EndTime>{end}</EndTime>
+      <Title>pii:redacted title</Title><Location>Room 1</Location>
+      <IsAllDay>0</IsAllDay><IsCancelled>1</IsCancelled><HasAttachments>0</HasAttachments>
+      <Categories>Planning</Categories><Categories>pii:redacted category</Categories>
+      <Categories>Planning</Categories>
+    """
+
+
+def test_reads_explicit_appointment_header_and_preserves_redaction(tmp_path):
+    write_response(tmp_path, "SyncAppointmentHeader", f"<AppointmentHeader><ViewItem>{event_fields()}</ViewItem></AppointmentHeader>")
+    [observation] = iter_appointment_observations(tmp_path)
+    assert observation.starts_at == datetime(2026, 1, 25, 9, tzinfo=timezone.utc)
+    assert observation.observed_at == datetime(2026, 1, 24, 11, tzinfo=timezone.utc)
+    assert observation.operation == "SyncAppointmentHeader"
+    assert observation.title is None
+    assert observation.location == "Room 1"
+    assert observation.cancelled is True
+    assert observation.all_day is False
+    assert observation.category_names == ("Planning",)
+    assert observation.redacted_category_count == 1
+
+
+def test_preserves_same_item_at_different_occurrence_times(tmp_path):
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}</Item>")
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields('2026-01-26T09:00:00Z', '2026-01-26T10:00:00Z')}</Item>", index=2)
+    rows = list(iter_appointment_observations(tmp_path))
+    assert len(rows) == 2 and rows[0].item_id == rows[1].item_id
+    assert rows[0].starts_at != rows[1].starts_at
+
+
+def test_rejects_unrelated_nodes_unsuccessful_response_and_invalid_bounds(tmp_path):
+    write_response(tmp_path, "GetAppointmentBody", f"<Other><Item>{event_fields()}</Item></Other>")
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}</Item>", index=2, status="Unauthorized")
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields(end='2026-01-24T09:00:00Z')}</Item>", index=3)
+    assert list(iter_appointment_observations(tmp_path)) == []

@@ -1,0 +1,107 @@
+"""Read typed appointment observations from local Outlook sync responses."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Iterator
+
+from hxdecode.sync_folders import (
+    RESPONSE_NAME,
+    boolean,
+    fields,
+    is_diagnostic_token,
+    read_response,
+    sync_timestamp,
+    tag,
+    visible_value,
+)
+
+
+_OPERATIONS = {
+    "SyncAppointmentHeader": ("AppointmentHeader", "ViewItem"),
+    "GetAppointmentBody": ("Item",),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class AppointmentObservation:
+    """A historical server observation, independent of HxStore record identity."""
+
+    account_id: str
+    calendar_id: str
+    item_id: str
+    starts_at: datetime
+    ends_at: datetime
+    observed_at: datetime
+    operation: str
+    title: str | None
+    location: str | None
+    item_type: str | None
+    series_master_id: str | None
+    original_start: datetime | None
+    all_day: bool | None
+    cancelled: bool | None
+    meeting: bool | None
+    has_attachments: bool | None
+    free_busy_status: str | None
+    category_names: tuple[str, ...]
+    redacted_category_count: int
+
+
+def iter_appointment_observations(profile: Path) -> Iterator[AppointmentObservation]:
+    """Yield appointment metadata from successful typed sync responses.
+
+    Repeated observations and recurring items can share an item ID, so callers
+    should retain the time bounds and observation time when storing results.
+    """
+    for path in sorted((profile / "Osa").rglob("*.res.xmlgz")):
+        match = RESPONSE_NAME.search(path.name)
+        operation = match.group(1) if match else ""
+        child_path = _OPERATIONS.get(operation)
+        if child_path is None:
+            continue
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        observed = sync_timestamp(context.get("LogTime", ""))
+        if not account or observed is None or context.get("StatusCode") != "Success":
+            continue
+
+        nodes = [node for node in root if tag(node) == operation]
+        for element_name in child_path:
+            nodes = [child for node in nodes for child in node if tag(child) == element_name]
+        for node in nodes:
+            entry = fields(node)
+            item_id = visible_value(entry.get("ImmId"))
+            calendar_id = visible_value(entry.get("ImmCalendarId"))
+            start = sync_timestamp(entry.get("StartTime", ""))
+            end = sync_timestamp(entry.get("EndTime", ""))
+            if not item_id or not calendar_id or start is None or end is None or end < start:
+                continue
+            categories = tuple(dict.fromkeys(
+                child.text.strip() for child in node
+                if tag(child) == "Categories" and child.text and child.text.strip() and len(child) == 0
+            ))
+            yield AppointmentObservation(
+                account_id=account,
+                calendar_id=calendar_id,
+                item_id=item_id,
+                starts_at=start,
+                ends_at=end,
+                observed_at=observed,
+                operation=operation,
+                title=visible_value(entry.get("Title")),
+                location=visible_value(entry.get("Location")),
+                item_type=visible_value(entry.get("CalendarItemType")),
+                series_master_id=visible_value(entry.get("ImmSeriesMasterId")),
+                original_start=sync_timestamp(entry.get("OriginalStartDate", "")),
+                all_day=boolean(entry.get("IsAllDay")),
+                cancelled=boolean(entry.get("IsCancelled")),
+                meeting=boolean(entry.get("IsMeeting")),
+                has_attachments=boolean(entry.get("HasAttachments")),
+                free_busy_status=visible_value(entry.get("FreeBusyStatus")),
+                category_names=tuple(value for value in categories if not is_diagnostic_token(value)),
+                redacted_category_count=sum(is_diagnostic_token(value) for value in categories),
+            )
