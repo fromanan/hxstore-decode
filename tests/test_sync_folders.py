@@ -380,3 +380,22 @@ def test_sync_envelope_preserves_only_supported_fields(tmp_path):
     assert metadata.focused_classification == "Other"
     assert metadata.external_sender is True
     assert metadata.opaque_signed_or_encrypted is False
+
+
+
+def test_reads_explicit_follow_up_details_from_sync_header(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    header = message("item-1").replace(
+        "</MessageHeader>",
+        "<Flag_Substrate><FlagStatus_Substrate>Complete (1)</FlagStatus_Substrate>"
+        "<CompleteDate_Substrate>2026-10-02T04:00:00Z</CompleteDate_Substrate>"
+        "<ReminderIsSet_Substrate>0</ReminderIsSet_Substrate>"
+        "</Flag_Substrate></MessageHeader>",
+    )
+    write_log(tmp_path, "GetMessage", 2, header)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    metadata = SyncFolderIndex(tmp_path).resolve(["<fixture@example.test>"], when).metadata
+    assert metadata.follow_up_status == "Complete"
+    assert metadata.follow_up_completed_at == datetime(2026, 10, 2, 4, tzinfo=timezone.utc)
+    assert metadata.reminder_is_set is False
+    assert metadata.reminder_due_at is None

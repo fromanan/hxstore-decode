@@ -137,6 +137,11 @@ class MessageMetadata:
     focused_classification: str | None = None
     external_sender: bool | None = None
     opaque_signed_or_encrypted: bool | None = None
+    follow_up_status: str | None = None
+    follow_up_completed_at: datetime | None = None
+    reminder_is_set: bool | None = None
+    reminder_next_at: datetime | None = None
+    reminder_due_at: datetime | None = None
 
 
 def boolean(value):
@@ -342,6 +347,11 @@ class SyncFolderIndex:
             timestamp = utc_time(info.get("DisplayTime", ""))
             from_node = next((node for node in header if tag(node) == "From"), None)
             sender = fields(from_node) if from_node is not None else {}
+            flag_nodes = [node for node in header if tag(node) == "Flag_Substrate"]
+            flag = fields(flag_nodes[0]) if len(flag_nodes) == 1 else {}
+            flag_status = {
+                "NotFlagged (0)": "Not flagged", "Complete (1)": "Complete", "Flagged (2)": "Flagged",
+            }.get(flag.get("FlagStatus_Substrate"))
             size = info.get("Size", "")
             unread = info.get("UnReadCount", "")
             unread_count = int(unread) if unread.isascii() and unread.isdecimal() and len(unread) <= 9 else None
@@ -371,6 +381,11 @@ class SyncFolderIndex:
                         {"Focused (0)": "Focused", "Other (1)": "Other"}.get(info.get("FocusedClassification")),
                         boolean(info.get("IsExternalSender_Substrate")),
                         boolean(info.get("IsOpaqueSignedOrEncrypted")),
+                        flag_status,
+                        sync_timestamp(flag.get("CompleteDate_Substrate", "")),
+                        boolean(flag.get("ReminderIsSet_Substrate")),
+                        sync_timestamp(flag.get("ReminderNextTime", "")),
+                        sync_timestamp(flag.get("ReminderDueBy_Substrate", "")),
                     ),
                 )
                 if catalog and timestamp else None
