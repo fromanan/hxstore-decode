@@ -51,6 +51,18 @@ def message_id_candidate(strings: list[str]) -> str | None:
     return next(iter(candidates)) if len(candidates) == 1 else None
 
 
+def corroborate_body_hash_offset(record_format: int, payload: bytes, observed_key: str | None) -> int | None:
+    """Return a unique matching field in the observed 0x02B0 layouts."""
+    if record_format != 0x02B0 or not observed_key or not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
+        return None
+    value = int(observed_key)
+    if not -(2**31) <= value < 2**31:
+        return None
+    expected = struct.pack("<i", value)
+    offsets = [offset for offset in (1671, 2441) if payload[offset:offset + 4] == expected]
+    return offsets[0] if len(offsets) == 1 else None
+
+
 def extract_html_body(decompressed: bytes) -> str | None:
     """Extract the HTML body from decompressed record data.
 

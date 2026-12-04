@@ -99,3 +99,16 @@ def test_conflicting_external_bodies_are_not_selected_by_path_order(tmp_path, mo
     ))])
     result = body.BodyIndex(store).get_body(23)
     assert result is None or result.source == "preview"
+
+
+def test_body_hash_offset_requires_supported_format_and_unique_match():
+    data = bytearray(2445)
+    key = "-1234567"
+    value = int(key).to_bytes(4, "little", signed=True)
+    data[2441:2445] = value
+    assert body.corroborate_body_hash_offset(0x02B0, data, key) == 2441
+    assert body.corroborate_body_hash_offset(0x02B1, data, key) is None
+    assert body.corroborate_body_hash_offset(0x02B0, data[:-1], key) is None
+    assert body.corroborate_body_hash_offset(0x02B0, data, "2147483648") is None
+    data[1671:1675] = value
+    assert body.corroborate_body_hash_offset(0x02B0, data, key) is None
