@@ -1095,3 +1095,10 @@ A rich HTML blob with a different display timestamp can still corroborate
 a preview-only record. Require the confirmed Internet Message-ID, compatible
 candidate IDs, exact and distinct sent and received times, one distinct
 complete HTML body, and a matching stored preview prefix.
+
+Calendar category assignments can retain a catalog ID even when the label in
+the event response is opaque. Correlate the exact value from an explicit
+calendar category field to a unique master category ID in the same account.
+The cache records the category ID and observed event occurrence. It does not
+copy the opaque value into the assignment or apply the event's categories to
+meeting mail.

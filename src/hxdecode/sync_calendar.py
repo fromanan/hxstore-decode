@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, Mapping, Set
 
 from hxdecode.sync_folders import (
     RESPONSE_NAME,
@@ -47,9 +47,12 @@ class AppointmentObservation:
     category_names: tuple[str, ...]
     redacted_category_count: int
     global_object_id: str | None = None
+    catalog_category_ids: tuple[str, ...] = ()
 
 
-def iter_appointment_observations(profile: Path) -> Iterator[AppointmentObservation]:
+def iter_appointment_observations(
+    profile: Path, *, category_catalog: Mapping[tuple[str, str], Set[str]] | None = None,
+) -> Iterator[AppointmentObservation]:
     """Yield appointment metadata from successful typed sync responses.
 
     Repeated observations and recurring items can share an item ID, so callers
@@ -85,6 +88,12 @@ def iter_appointment_observations(profile: Path) -> Iterator[AppointmentObservat
                 child.text.strip() for child in node
                 if tag(child) == "Categories" and child.text and child.text.strip() and len(child) == 0
             ))
+            matching_ids = set()
+            if category_catalog:
+                for value in categories:
+                    ids = category_catalog.get((account, value), ())
+                    if len(ids) == 1:
+                        matching_ids.update(ids)
             yield AppointmentObservation(
                 account_id=account,
                 calendar_id=calendar_id,
@@ -106,4 +115,5 @@ def iter_appointment_observations(profile: Path) -> Iterator[AppointmentObservat
                 category_names=tuple(value for value in categories if not is_diagnostic_token(value)),
                 redacted_category_count=sum(is_diagnostic_token(value) for value in categories),
                 global_object_id=visible_value(entry.get("GlobalObjectId")),
+                catalog_category_ids=tuple(sorted(matching_ids)),
             )

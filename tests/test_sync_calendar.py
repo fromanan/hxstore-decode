@@ -53,3 +53,16 @@ def test_rejects_unrelated_nodes_unsuccessful_response_and_invalid_bounds(tmp_pa
     write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}</Item>", index=2, status="Unauthorized")
     write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields(end='2026-01-24T09:00:00Z')}</Item>", index=3)
     assert list(iter_appointment_observations(tmp_path)) == []
+
+
+
+def test_calendar_categories_require_unique_catalog_id_in_same_account(tmp_path):
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}</Item>")
+    catalog = {
+        ("fixture-account", "pii:redacted category"): {"category-1"},
+        ("another-account", "pii:redacted category"): {"other-category"},
+        ("fixture-account", "Planning"): {"ambiguous-1", "ambiguous-2"},
+    }
+    [observation] = iter_appointment_observations(tmp_path, category_catalog=catalog)
+    assert observation.catalog_category_ids == ("category-1",)
+    assert observation.category_names == ("Planning",)
