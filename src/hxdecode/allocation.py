@@ -25,6 +25,24 @@ def read_allocation_summary(store: HxStoreFile) -> AllocationSummary | None:
     equals the logical file size divided by the slot size. This verifies the
     totals, but does not establish which record slots are active.
     """
+    audit = read_allocation_audit(store)
+    if audit is None or audit.population_delta:
+        return None
+    return audit.summary
+
+
+@dataclass(frozen=True, slots=True)
+class AllocationAudit:
+    summary: AllocationSummary
+    header_slots: int
+
+    @property
+    def population_delta(self) -> int:
+        return self.summary.allocated_slots - self.header_slots
+
+
+def read_allocation_audit(store: HxStoreFile) -> AllocationAudit | None:
+    """Compare the bitmap population with the header for a bounded layout."""
     header = store.header
     offset = header.bitmap_offset
     logical_size = header.total_size
@@ -53,6 +71,5 @@ def read_allocation_summary(store: HxStoreFile) -> AllocationSummary | None:
         if bitmap[-1] & ~(mask & (mask << (8 - remaining))):
             return None
     allocated_slots = sum(value.bit_count() for value in bitmap)
-    if allocated_slots != logical_size // SLOT_SIZE:
-        return None
-    return AllocationSummary(offset, bitmap_bytes, physical_slots, allocated_slots)
+    summary = AllocationSummary(offset, bitmap_bytes, physical_slots, allocated_slots)
+    return AllocationAudit(summary, logical_size // SLOT_SIZE)

@@ -2,7 +2,7 @@ import struct
 
 import pytest
 
-from hxdecode.allocation import AllocationSummary, read_allocation_summary
+from hxdecode.allocation import AllocationSummary, read_allocation_audit, read_allocation_summary
 from hxdecode.constants import (
     HEADER_BITMAP_OFFSET,
     HEADER_TOTAL_SIZE_OFFSET,
@@ -61,3 +61,13 @@ def test_rejects_ambiguous_trailing_bitmap_bits(tmp_path):
     path.write_bytes(data)
     with HxStoreFile(path) as store:
         assert read_allocation_summary(store) is None
+
+
+
+def test_audit_preserves_population_mismatch_for_bounded_bitmap(tmp_path):
+    with HxStoreFile(write_store(tmp_path, logical_size=4 * SLOT_SIZE)) as store:
+        audit = read_allocation_audit(store)
+        assert read_allocation_summary(store) is None
+    assert audit.summary.allocated_slots == 3
+    assert audit.header_slots == 4
+    assert audit.population_delta == -1
