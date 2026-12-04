@@ -263,12 +263,17 @@ class BodyIndex:
         return None
 
     def _external_body(self, record_id: int) -> EmailBody | None:
+        candidate = None
         for path in self._efm_by_rid.get(record_id, ()):
             html = read_efm_body(path)
-            if html:
-                return EmailBody(record_id, html, html_to_text(html), "efmdata",
-                                 path.relative_to(self._store.path.parent.resolve()).as_posix())
-        return None
+            if not html:
+                continue
+            if candidate is None:
+                candidate = EmailBody(record_id, html, html_to_text(html), "efmdata",
+                                      path.relative_to(self._store.path.parent.resolve()).as_posix())
+            elif html != candidate.html:
+                return None
+        return candidate
 
     def iter_bodies(self) -> Iterator[tuple[int, EmailBody]]:
         """Yield (record_id, EmailBody) for all email records."""

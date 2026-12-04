@@ -87,3 +87,15 @@ def test_html_closing_tag_does_not_treat_a_partial_body_as_closed():
     assert has_closed_html("<html><body>fixture</body></HTML>\n")
     assert not has_closed_html("<html><body>fixture</body>")
     assert not has_closed_html("<html><body>fixture</body>&lt;/html&gt;")
+
+
+def test_conflicting_external_bodies_are_not_selected_by_path_order(tmp_path, monkeypatch):
+    directory = tmp_path / "Files/S0/6/EFMData"
+    directory.mkdir(parents=True)
+    (directory / "1.dat").write_bytes(gzip.compress(b"<html><p>First</p></html>"))
+    (directory / "2.dat").write_bytes(gzip.compress(b"<html><p>Second</p></html>"))
+    store = fake_store(monkeypatch, tmp_path, [(0x10013, 23, utf16_strings(
+        "IPM.Note", "~/Files/S0/6/EFMData/1.dat", "~/Files/S0/6/EFMData/2.dat"
+    ))])
+    result = body.BodyIndex(store).get_body(23)
+    assert result is None or result.source == "preview"
