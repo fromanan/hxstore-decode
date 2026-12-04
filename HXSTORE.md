@@ -1109,3 +1109,21 @@ records which observed intervals have both UTC timestamp fields present
 as little-endian .NET ticks in the same payload. A payload may contain
 references to several events. An identifier or timestamp match does not
 establish the payload's type, ownership, or category assignment.
+
+### Mixed message recipient coverage
+
+The bounded `0x060F / 0x00C9` section of mixed `0x10013` message
+headers is not a verified recipient list. In a read-only profile audit
+of 1,380 slots with independently observed recipient counts, 1,355
+contained only the same distinct address as the cache's sender field
+across these sections. Among 266 slots with recipient evidence from a
+verified rich-record alias, only four had any non-sender address in
+the section that matched a recovered recipient. None matched the
+whole recovered list once the sender was excluded. The bounded
+`0x031E / 0x016A` sections yielded no standalone UTF-16LE email
+addresses in this sample.
+
+A standalone address in the mixed header therefore remains unassigned
+to a recipient role. Supported rich-record lists and verified aliases
+remain usable. The remaining work is to identify an independently
+validated recipient object or cross-record reference for mixed records.
