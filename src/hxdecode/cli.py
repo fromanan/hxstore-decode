@@ -23,7 +23,7 @@ from typing import Any
 import click
 
 from hxdecode.constants import PAGE_SIZE
-from hxdecode.decompress import decode_store_record
+from hxdecode.decompress import decode_store_record, slot_decode_failure
 from hxdecode.extract import (
     extract_ascii_strings,
     extract_email_fields,
@@ -347,10 +347,14 @@ def audit(path: str | None) -> None:
     """Print aggregate decode counts without displaying mailbox contents."""
     with _open_store(path) as store:
         totals: Counter[str] = Counter()
+        failures: Counter[str] = Counter()
         for record in store.iter_data_records():
             _, decoded, status = decode_store_record(store, record)
             totals["record_slots"] += 1
             totals[status] += 1
+            if status == "length_mismatch":
+                reason, _ = slot_decode_failure(record)
+                failures[reason] += 1
             if "IPM.Note" in extract_utf16le_strings(decoded):
                 totals["mail_marker_records"] += 1
                 totals["mail_" + status] += 1
@@ -360,6 +364,8 @@ def audit(path: str | None) -> None:
             "mail_length_mismatch",
         ):
             click.echo(f"{label}: {totals[label]}")
+        for reason, count in sorted(failures.items()):
+            click.echo(f"slot_failure_{reason}: {count}")
 
 
 # ---------------------------------------------------------------------------

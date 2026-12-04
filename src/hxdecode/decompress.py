@@ -156,6 +156,8 @@ def _lz4_block_decompress_lenient(
                 lit_len += extra
                 if extra != 255:
                     break
+            else:
+                return bytes(output), i, "truncated_literal_length"
 
         # Copy literals (lenient: copy what's available)
         available = len(data) - i
@@ -189,6 +191,8 @@ def _lz4_block_decompress_lenient(
                 match_len += extra
                 if extra != 255:
                     break
+            else:
+                return bytes(output), i, "truncated_match_length"
 
         if match_offset > len(output):
             return bytes(output), i, f"bad_offset:{match_offset}>{len(output)}"

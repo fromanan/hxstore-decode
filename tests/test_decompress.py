@@ -112,3 +112,22 @@ def test_slot_decode_failure_distinguishes_end_of_input_and_truncated_offset(tmp
         path.write_bytes(HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + (header + raw).ljust(PAGE_SIZE, b"\0"))
         with HxStoreFile(path) as store:
             assert slot_decode_failure(next(store.iter_data_records())) == expected
+
+
+def test_unterminated_lz4_lengths_do_not_produce_a_match():
+    from hxdecode.decompress import _lz4_block_decompress_lenient
+
+    assert _lz4_block_decompress_lenient(b"\xf0\xff", 400) == (
+        b"", 2, "truncated_literal_length",
+    )
+    assert _lz4_block_decompress_lenient(b"\x1fA\x01\x00\xff", 400) == (
+        b"A", 5, "truncated_match_length",
+    )
+
+
+def test_audit_reports_structural_reason_for_incomplete_slots(tmp_path):
+    path = tmp_path / "HxStore.hxd"
+    write_store(path, bytes([0, 10]))
+    result = CliRunner().invoke(cli, ["audit", "--path", str(path)])
+    assert result.exit_code == 0
+    assert "slot_failure_truncated_offset: 1" in result.output
