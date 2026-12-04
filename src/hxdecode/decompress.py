@@ -88,25 +88,29 @@ def decode_store_record(
     ):
         return record_id, data, "length_mismatch"
 
-    # Multi-page records end in a later page. The two bytes must still lie
-    # inside the record's final occupied slot, never in the following slot.
+    # Multi-page records end in a later page. Only use bytes in the
+    # final occupied slot, never in the following slot.
     end = header.file_offset + SLOT_HEADER_SIZE + header.size_a
-    if (-end) % SLOT_SIZE < 2 or end + 2 > store.file_size:
+    available = min((-end) % SLOT_SIZE, store.file_size - end, 2)
+    if available <= 0:
         return record_id, data, "length_mismatch"
 
     page_number, page_offset = divmod(end, PAGE_SIZE)
-    page = store.page_data(page_number)
-    extended = compressed + page[page_offset:page_offset + 2]
-    # The observed variant's final match expands three bytes past the
-    # declared size. Check the full match without clipping at that size.
-    repaired, consumed, reason = _lz4_block_decompress_lenient(extended, expected + 4)
-    if (
-        reason is None
-        and consumed == len(extended)
-        and len(repaired) == expected + 3
-        and repaired.startswith(data)
-    ):
-        return record_id, repaired[:expected], "recovered_slot_tail"
+    tail = store.page_data(page_number)[page_offset:page_offset + available]
+    # The two observed tail variants have matching compressed and decoded
+    # overruns of (2, 3) or (1, 2). Verify the entire final match.
+    for tail_size, overrun in ((2, 3), (1, 2)):
+        if len(tail) < tail_size:
+            continue
+        extended = compressed + tail[:tail_size]
+        repaired, consumed, error = _lz4_block_decompress_lenient(extended, expected + overrun + 1)
+        if (
+            error is None
+            and consumed == len(extended)
+            and len(repaired) == expected + overrun
+            and repaired.startswith(data)
+        ):
+            return record_id, repaired[:expected], "recovered_slot_tail"
     return record_id, data, "length_mismatch"
 
 

@@ -940,7 +940,7 @@ HTML candidates leave the preview in place.
 ### Coverage milestones
 
 - Validate record enumeration against Cola allocation and indexes, including free slots, duplicate IDs, and profile changes.
-- Resolve declared-length discrepancies by layout variant. A slot-tail recovery accepts two in-slot bytes only when the decode consumes both, preserves the original prefix, and produces the observed three-byte overrun before normalizing to the declared length.
+- Resolve declared-length discrepancies by layout variant. Slot-tail recovery accepts the observed pairs of one extra compressed byte with a two-byte decoded overrun, or two extra compressed bytes with a three-byte overrun. It requires full consumption within the final slot and preservation of the original prefix before trimming to the declared length.
 - Identify message property types with fixtures that change one value at a time. Cover sender and recipient roles, Internet Message-ID, timestamps, read/flag/download state, folder membership and category assignments.
 - Link bodies and attachments by validated identifiers. Compare downloaded, remote-only and unavailable content against ground truth.
 - Map calendar, contact, and other record types with controlled source fixtures. Keep unknown types observable in aggregate audits.

@@ -87,3 +87,13 @@ def test_recovery_never_reads_tail_from_next_unoccupied_slot(tmp_path):
     with HxStoreFile(path) as store:
         record = next(store.iter_data_records())
         assert decode_store_record(store, record)[2] == "length_mismatch"
+
+
+def test_recovers_one_missing_offset_byte(tmp_path):
+    path = tmp_path / "HxStore.hxd"
+    raw = struct.pack("<Q", 7) + bytes([0x12, ord("A"), 1])
+    header = struct.pack("<Q8sIIII", 1, b"DATA0001", 8, len(raw), 13, 2)
+    path.write_bytes(HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + (header + raw + b"\x00").ljust(PAGE_SIZE, b"\0"))
+    with HxStoreFile(path) as store:
+        record = next(store.iter_data_records())
+        assert decode_store_record(store, record) == (7, b"A" * 5, "recovered_slot_tail")
