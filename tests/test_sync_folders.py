@@ -463,3 +463,24 @@ def test_hard_delete_requires_matching_success_response(tmp_path):
     write_log(tmp_path, "DeleteMessage", 1,
               "<RequestGuid>guid</RequestGuid><StatusCode>Failed</StatusCode><DeleteMessage/>")
     assert not list(iter_message_actions(tmp_path))
+
+
+
+def test_folder_read_action_requires_matching_acknowledgment(tmp_path):
+    from hxdecode.sync_actions import iter_folder_read_actions, iter_message_actions
+
+    operation = "MarkFolderRead"
+    write_log(tmp_path, operation, 1,
+              "<RequestGuid>guid</RequestGuid><StatusCode>Success</StatusCode><MarkFolderRead/>")
+    path = tmp_path / "Osa" / f"sync.{operation}.1.req.xmlgz"
+    with gzip.open(path, "wt") as stream:
+        stream.write(
+            "<request><AccountId>account</AccountId><RequestGuid>guid</RequestGuid>"
+            "<MarkFolderRead><FolderId>folder-1</FolderId><IsRead>1</IsRead></MarkFolderRead></request>"
+        )
+    [action] = iter_folder_read_actions(tmp_path)
+    assert (action.folder_id, action.is_read) == ("folder-1", True)
+    assert not list(iter_message_actions(tmp_path))
+    write_log(tmp_path, operation, 1,
+              "<RequestGuid>different-guid</RequestGuid><StatusCode>Success</StatusCode><MarkFolderRead/>")
+    assert not list(iter_folder_read_actions(tmp_path))

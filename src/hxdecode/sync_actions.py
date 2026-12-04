@@ -18,6 +18,41 @@ class MessageAction:
     destination_folder_id: str | None = None
 
 
+def _iter_acknowledged_requests(root, operation, payload_tag):
+    responses = defaultdict(list)
+    for path in root.rglob(f"*.{operation}.*.res.xmlgz"):
+        response = read_response(path)
+        if response is None:
+            continue
+        context = fields(response)
+        key = context.get("AccountId"), context.get("RequestGuid")
+        if all(key):
+            responses[key].append((context, any(tag(node) == payload_tag for node in response)))
+
+    requests = defaultdict(list)
+    for path in root.rglob(f"*.{operation}.*.req.xmlgz"):
+        request = read_response(path, document_type="request")
+        if request is None:
+            continue
+        context = fields(request)
+        key = context.get("AccountId"), context.get("RequestGuid")
+        if key in responses:
+            requests[key].append(request)
+
+    for (account, guid), matching_requests in requests.items():
+        matching_responses = responses[account, guid]
+        if len(matching_requests) != 1 or len(matching_responses) != 1:
+            continue
+        context, acknowledged = matching_responses[0]
+        stamp = utc_time(context.get("LogTime", ""))
+        if not acknowledged or context.get("StatusCode") != "Success" or stamp is None:
+            continue
+        payloads = [node for node in matching_requests[0] if tag(node) == payload_tag]
+        if len(payloads) != 1:
+            continue
+        yield account, guid, stamp.isoformat(), payloads[0]
+
+
 def iter_message_actions(profile: Path):
     root = profile / "Osa"
     for operation, payload_tag in (
@@ -25,38 +60,7 @@ def iter_message_actions(profile: Path):
         ("MoveMessage", "MoveMessage"), ("UpdateReaction", "UpdateReaction_Substrate"),
         ("DeleteMessage", "DeleteMessage"),
     ):
-        responses = defaultdict(list)
-        for path in root.rglob(f"*.{operation}.*.res.xmlgz"):
-            response = read_response(path)
-            if response is None:
-                continue
-            context = fields(response)
-            key = context.get("AccountId"), context.get("RequestGuid")
-            if all(key):
-                responses[key].append((context, any(tag(node) == payload_tag for node in response)))
-
-        requests = defaultdict(list)
-        for path in root.rglob(f"*.{operation}.*.req.xmlgz"):
-            request = read_response(path, document_type="request")
-            if request is None:
-                continue
-            context = fields(request)
-            key = context.get("AccountId"), context.get("RequestGuid")
-            if key in responses:
-                requests[key].append(request)
-
-        for (account, guid), matching_requests in requests.items():
-            matching_responses = responses[account, guid]
-            if len(matching_requests) != 1 or len(matching_responses) != 1:
-                continue
-            context, acknowledged = matching_responses[0]
-            stamp = utc_time(context.get("LogTime", ""))
-            if not acknowledged or context.get("StatusCode") != "Success" or stamp is None:
-                continue
-            payloads = [node for node in matching_requests[0] if tag(node) == payload_tag]
-            if len(payloads) != 1:
-                continue
-            payload = payloads[0]
+        for account, guid, observed_at, payload in _iter_acknowledged_requests(root, operation, payload_tag):
             destination = None
             if operation == "MoveMessage":
                 if boolean(fields(payload).get("IsCrossMailboxMove_Substrate")) is not False:
@@ -86,4 +90,23 @@ def iter_message_actions(profile: Path):
                 continue
             for item in items:
                 if item:
-                    yield MessageAction(account, guid, item, operation, value, stamp.isoformat(), destination)
+                    yield MessageAction(account, guid, item, operation, value, observed_at, destination)
+
+@dataclass(frozen=True, slots=True)
+class FolderReadAction:
+    account_id: str
+    request_guid: str
+    folder_id: str
+    is_read: bool
+    observed_at: str
+
+
+def iter_folder_read_actions(profile: Path):
+    """Yield explicit folder-wide operations without attributing them to individual messages."""
+    for account, guid, observed_at, payload in _iter_acknowledged_requests(
+        profile / "Osa", "MarkFolderRead", "MarkFolderRead",
+    ):
+        folders = [visible_value((node.text or "").strip()) for node in payload if tag(node) == "FolderId"]
+        values = [boolean((node.text or "").strip()) for node in payload if tag(node) == "IsRead"]
+        if len(folders) == 1 and folders[0] and len(values) == 1 and values[0] is not None:
+            yield FolderReadAction(account, guid, folders[0], values[0], observed_at)
