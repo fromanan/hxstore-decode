@@ -1,5 +1,6 @@
 """Corroborate Cola index entry addresses against independently decoded targets."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import Iterable, Iterator
 
@@ -59,3 +60,34 @@ def iter_verified_index_links(
                 continue
             basis = "address_size_and_record_id" if target.record_id is not None else "address_and_size"
             yield IndexLink(node.file_offset, entry_number, target, entry.size_word_b, basis)
+
+
+@dataclass(frozen=True, slots=True)
+class IndexAlternateTarget:
+    node_offset: int
+    entry_number: int
+    witness: IndexLink
+
+
+def iter_index_alternate_targets(
+    nodes: Iterable[IndexNode], links: Iterable[IndexLink],
+) -> Iterator[IndexAlternateTarget]:
+    """Find one alternate address using a corroborated embedded ID and exact size."""
+    matched = set()
+    by_signature = defaultdict(dict)
+    for link in links:
+        matched.add((link.node_offset, link.entry_number))
+        if link.verification == "address_size_and_record_id":
+            signature = link.index_record_id, link.target.compressed_bytes + INDEX_LENGTH_ADJUSTMENT
+            by_signature[signature].setdefault(link.target.file_offset, link)
+
+    for node in nodes:
+        for number, entry in enumerate(node.entries):
+            if (node.file_offset, number) in matched:
+                continue
+            alternatives = by_signature.get((entry.size_word_b, entry.size_word_a), {})
+            if len(alternatives) != 1:
+                continue
+            witness = next(iter(alternatives.values()))
+            if witness.target.file_offset != entry.key * SLOT_SIZE:
+                yield IndexAlternateTarget(node.file_offset, number, witness)

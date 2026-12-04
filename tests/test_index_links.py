@@ -26,3 +26,26 @@ def test_rejects_conflicting_targets_at_same_address():
     left = IndexTarget(5120, "blob", 100, None)
     right = IndexTarget(5120, "record_slot", 100, 17)
     assert not list(iter_verified_index_links([node(10, 140, 17)], [left, right]))
+
+
+def test_alternate_requires_exact_size_and_a_unique_embedded_record_id():
+    from hxdecode.index_links import iter_index_alternate_targets
+
+    entries = (
+        IndexEntry(10, 8, 140, 17, 0),
+        IndexEntry(11, 8, 140, 17, 0),
+        IndexEntry(12, 8, 139, 17, 0),
+    )
+    source = IndexNode(4096, PageType.INDEX, 21, 2, entries)
+    target = IndexTarget(5120, "record_slot", 100, 17)
+    links = list(iter_verified_index_links([source], [target]))
+    [alternate] = iter_index_alternate_targets([source], links)
+    assert alternate.entry_number == 1 and alternate.witness.target == target
+    untyped = IndexTarget(5120, "blob", 100, None)
+    assert not list(iter_index_alternate_targets(
+        [source], iter_verified_index_links([source], [untyped])
+    ))
+    conflicting = IndexTarget(5632, "record_slot", 100, 17)
+    assert not list(iter_index_alternate_targets(
+        [source], iter_verified_index_links([source], [target, conflicting])
+    ))
