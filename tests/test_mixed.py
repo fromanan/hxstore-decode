@@ -87,3 +87,22 @@ def test_rich_slot_times_require_matching_received_value_and_known_format():
     assert decode_rich_message_times(0x10013, data) is None
     data[anchor + 552] ^= 1
     assert decode_rich_message_times(0x02B0, data) is None
+
+
+def test_unclassified_folder_witness_requires_exact_repeated_ids():
+    from hxdecode.mixed import iter_unclassified_folder_references
+
+    data = bytearray(64)
+    struct.pack_into("<IIHHI", data, 8, 1, 450, 6, 0x0570, 17)
+    struct.pack_into("<H", data, 44, 0x00C9)
+    payload = bytearray(352)
+    struct.pack_into("<I", payload, 224, 42)
+    struct.pack_into("<I", payload, 244, 42)
+    struct.pack_into("<I", payload, 328, 43)
+    struct.pack_into("<I", payload, 348, 44)
+    data += bytes.fromhex("00010000000001")
+    data += struct.pack("<IHHIHH", len(payload), 5, 0x01B2, len(payload), 0, 0x01B1)
+    data += payload
+    [ref] = iter_unclassified_folder_references(17, bytes(data))
+    assert (ref.folder_record_id, ref.first_payload_offset, ref.repeated_payload_offset) == (42, 224, 244)
+    assert not list(iter_unclassified_folder_references(18, bytes(data)))

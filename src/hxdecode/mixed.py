@@ -91,3 +91,29 @@ def decode_mixed_message_times(record_id: int, data: bytes) -> MixedMessageTimes
         return MixedMessageTimes(decode_datetime_ticks(struct.unpack_from("<Q", data, 1002)[0]),
                                  decode_datetime_ticks(struct.unpack_from("<Q", data, 562)[0]))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class MixedFolderReference:
+    section_offset: int
+    folder_record_id: int
+    first_payload_offset: int
+    repeated_payload_offset: int
+
+
+def iter_unclassified_folder_references(record_id, data):
+    """Yield repeated folder-ID witnesses in the observed 0x00C9 layout."""
+    header = decode_mixed_header(record_id, data)
+    if header is None or header.object_type != 0x00C9:
+        return
+    for section in iter_mixed_section_headers(record_id, data):
+        if (section.subtype, section.object_type) != (0x01B2, 0x01B1):
+            continue
+        payload = section.payload(data)
+        for first, repeat in ((224, 244), (328, 348)):
+            if len(payload) < repeat + 4:
+                continue
+            folder_id = struct.unpack_from("<I", payload, first)[0]
+            repeated = struct.unpack_from("<I", payload, repeat)[0]
+            if folder_id and folder_id == repeated and folder_id != record_id:
+                yield MixedFolderReference(section.offset, folder_id, first, repeat)
