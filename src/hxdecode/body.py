@@ -10,6 +10,7 @@ from __future__ import annotations
 import gzip
 import re
 import struct
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator
@@ -17,7 +18,8 @@ from typing import Iterator
 from hxdecode.constants import MSG_DATA_ID_OFFSETS
 from hxdecode.decompress import decode_store_record
 from hxdecode.extract import extract_utf16le_strings
-from hxdecode.parser import HxStoreFile, RawRecord
+from hxdecode.files import resolve_profile_file
+from hxdecode.parser import HxStoreFile
 
 
 @dataclass
@@ -27,11 +29,13 @@ class EmailBody:
     record_id: int
     html: str
     text: str
-    source: str  # "inline", "sibling", "preview"
+    source: str  # "inline", "messagedata", "sibling", "efmdata", or "preview"
 
 
 # Formats that carry inline HTML bodies
 _HTML_FORMATS = {0x03B0, 0x03B1, 0x310F4, 0x30FF1}
+_HTML_START = re.compile(rb"<html(?=[\s>])", re.IGNORECASE)
+_HTML_END = re.compile(rb"</html\s*>", re.IGNORECASE)
 
 
 def extract_html_body(decompressed: bytes) -> str | None:
@@ -39,22 +43,15 @@ def extract_html_body(decompressed: bytes) -> str | None:
 
     Returns the HTML string, or None if no HTML body is found.
     """
-    start = decompressed.find(b"<html")
-    if start == -1:
-        start = decompressed.find(b"<HTML")
-    if start == -1:
+    start = _HTML_START.search(decompressed)
+    if start is None:
         return None
 
-    end = decompressed.find(b"</html>", start)
-    if end == -1:
-        end = decompressed.find(b"</HTML>", start)
-    if end == -1:
-        # Truncated HTML — take what we have
-        end = len(decompressed)
-    else:
-        end += 7  # include </html>
-
-    return decompressed[start:end].decode("utf-8", errors="replace")
+    end = _HTML_END.search(decompressed, start.start())
+    if end is not None:
+        return decompressed[start.start():end.end()].decode("utf-8", errors="replace")
+    # A partial body can be followed by binary record fields.
+    return decompressed[start.start():].split(b"\0", 1)[0].decode("utf-8", errors="replace")
 
 
 def html_to_text(html: str) -> str:
@@ -145,7 +142,6 @@ class BodyIndex:
         if self._built:
             return
 
-        efm_re = re.compile(r"EFMData/(\d+)\.dat")
         profile_dir = self._store.path.parent
 
         for rec in self._store.iter_data_records():
@@ -164,23 +160,22 @@ class BodyIndex:
                     if rid not in self._rids_by_msgid[s]:
                         self._rids_by_msgid[s].append(rid)
 
-            has_html = b"<html" in decompressed or b"<HTML" in decompressed
-            if has_html and raw_ft in _HTML_FORMATS:
+            is_mail = "IPM.Note" in utf16
+            if (is_mail or raw_ft in _HTML_FORMATS) and _HTML_START.search(decompressed):
                 self._html_by_rid[rid] = decompressed
                 for s in utf16:
                     if s.startswith("<") and "@" in s and s.endswith(">"):
                         self._html_by_msgid[s] = (rid, decompressed)
 
-            # Index EFMData references
-            for s in utf16:
-                m = efm_re.search(s)
-                if m:
-                    efm_path = profile_dir / "Files" / "S0" / "3" / "EFMData" / f"{m.group(1)}.dat"
-                    if efm_path.exists():
-                        if rid not in self._efm_by_rid:
-                            self._efm_by_rid[rid] = []
-                        if efm_path not in self._efm_by_rid[rid]:
-                            self._efm_by_rid[rid].append(efm_path)
+            # Use the path stored in the record, including its account directory.
+            for value in utf16:
+                if not value.endswith(".dat"):
+                    continue
+                path = resolve_profile_file(profile_dir, value, "EFMData")
+                if path is not None and path.is_file():
+                    paths = self._efm_by_rid.setdefault(rid, [])
+                    if path not in paths:
+                        paths.append(path)
 
         self._built = True
 
@@ -253,8 +248,8 @@ class BodyIndex:
                         efm_rids.append(rid2)
 
         for rid in efm_rids:
-            if rid in self._efm_by_rid:
-                html = self._read_efm_body(self._efm_by_rid[rid][0])
+            for path in self._efm_by_rid.get(rid, ()):
+                html = self._read_efm_body(path)
                 if html:
                     return EmailBody(
                         record_id=rid,
@@ -280,13 +275,14 @@ class BodyIndex:
         """Read and decompress an EFMData gzip file."""
         try:
             with gzip.open(path, "rb") as f:
-                data = f.read()
-            html = data.decode("utf-8", errors="replace")
-            if "<html" in html.lower():
-                return html
-        except Exception:
-            pass
-        return None
+                # Keep the viewer responsive if an external payload is corrupt.
+                max_bytes = 32 * 1024 * 1024
+                data = f.read(max_bytes + 1)
+        except (OSError, EOFError, zlib.error):
+            return None
+        if len(data) > max_bytes:
+            return None
+        return extract_html_body(data)
 
     def iter_bodies(self) -> Iterator[tuple[int, EmailBody]]:
         """Yield (record_id, EmailBody) for all email records."""

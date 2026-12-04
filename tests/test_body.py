@@ -1,0 +1,51 @@
+import gzip
+import struct
+from types import SimpleNamespace
+
+from hxdecode import body
+from hxdecode.files import resolve_profile_file
+
+
+def fake_store(monkeypatch, root, records):
+    def record(kind, identifier, data):
+        return SimpleNamespace(raw_data=bytes(8) + struct.pack("<I", kind),
+                               decoded=(identifier, data, "declared_length"))
+
+    monkeypatch.setattr(body, "decode_store_record", lambda _, entry: entry.decoded)
+    return SimpleNamespace(path=root / "HxStore.hxd",
+                           iter_data_records=lambda: map(lambda entry: record(*entry), records))
+
+
+def utf16_strings(*values):
+    return b"\0\0".join(value.encode("utf-16le") for value in values) + b"\0\0"
+
+
+def test_recovers_inline_html_in_mail_header_records(tmp_path, monkeypatch):
+    data = utf16_strings("IPM.Note") + b"<HtMl><p>Fixture</p></hTmL>binary trailer"
+    store = fake_store(monkeypatch, tmp_path, [(0x10013, 22, data)])
+    result = body.BodyIndex(store).get_body(22)
+    assert (result.source, result.html, result.text) == ("inline", "<HtMl><p>Fixture</p></hTmL>", "Fixture")
+
+
+def test_resolves_account_specific_efm_file_after_corrupt_candidate(tmp_path, monkeypatch):
+    reference = "~/Files/S0/6/EFMData/"
+    directory = tmp_path / reference[2:]
+    directory.mkdir(parents=True)
+    (directory / "1.dat").write_bytes(b"bad gzip")
+    (directory / "2.dat").write_bytes(gzip.compress(b"<html><b>Fixture</b></html>"))
+    store = fake_store(monkeypatch, tmp_path, [(0x10013, 23, utf16_strings(
+        "IPM.Note", reference + "1.dat", reference + "2.dat"
+    ))])
+    result = body.BodyIndex(store).get_body(23)
+    assert (result.source, result.text) == ("efmdata", "Fixture")
+
+
+def test_path_resolver_rejects_traversal_and_symlinks(tmp_path):
+    directory = tmp_path / "Files" / "EFMData"
+    directory.mkdir(parents=True)
+    outside = tmp_path / "outside.dat"
+    outside.touch()
+    (directory / "link.dat").symlink_to(outside)
+    assert resolve_profile_file(tmp_path, "~/Files/EFMData/../../outside.dat", "EFMData") is None
+    assert resolve_profile_file(tmp_path, "~/Files/EFMData/link.dat", "EFMData") is None
+    assert resolve_profile_file(tmp_path, "~/Files/EFMData/missing.dat", "EFMData") == directory / "missing.dat"
