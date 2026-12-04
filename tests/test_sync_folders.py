@@ -194,3 +194,16 @@ def test_header_from_exposes_only_visible_values(tmp_path):
     observed = SyncFolderIndex(tmp_path).resolve(["<fixture@example.test>"], when)
     assert observed.metadata.from_address == "sender@example.test"
     assert observed.metadata.from_name is None
+
+
+def test_category_list_uses_latest_snapshot_and_omits_redacted_names(tmp_path):
+    from hxdecode.sync_categories import iter_sync_categories
+
+    write_log(tmp_path, "GetCategoryList", 1,
+              "<Content><Category><Id>1</Id><Name>Old</Name></Category></Content>")
+    write_log(tmp_path, "GetCategoryList", 2,
+              "<Content><Category><Id>2</Id><Name>pii:abc123</Name>"
+              "<Color>Blue</Color><Tag>0</Tag></Category></Content>", "2026-10-03T03:04:05Z")
+    [category] = iter_sync_categories(tmp_path)
+    assert category.category_id == "2" and category.name is None and category.name_is_redacted
+    assert (category.color, category.category_tag) == ("Blue", "0")
