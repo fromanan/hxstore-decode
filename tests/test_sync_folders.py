@@ -419,4 +419,5 @@ def test_reply_to_is_separate_from_to_and_preserves_redaction_counts(tmp_path):
         ("reply_to", "reply@example.test"),
     ]
     assert state.redacted_reply_to_count == 1
+    assert index.reply_to_tokens("account", "item-1") == ("pii:abc123",)
     assert index.recipients(match) == (None, ())

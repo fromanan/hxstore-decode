@@ -1,7 +1,7 @@
 """Resolve dated folder observations from local Outlook sync responses."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import gzip
 from pathlib import Path
@@ -92,6 +92,7 @@ class MessageDataObservation:
     in_reply_to_id: str | None = None
     reply_to_recipients: tuple["ObservedRecipient", ...] = ()
     redacted_reply_to_count: int = 0
+    _redacted_reply_to_tokens: tuple[str, ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
@@ -269,14 +270,14 @@ class SyncFolderIndex:
             parents = [visible_value(fields(node).get("Id")) for node in data if tag(node) == "InReplyToId"]
             in_reply_to = parents[0] if len(parents) == 1 and parents[0] != item else None
             reply_to = []
-            redacted_reply_to = 0
+            redacted_reply_to = []
             for node in data:
                 if tag(node) != "ReplyTo":
                     continue
                 person = fields(node)
                 address = person.get("EmailAddress", "")
                 if is_diagnostic_token(address):
-                    redacted_reply_to += 1
+                    redacted_reply_to.append(address)
                 elif address:
                     name = visible_value(person.get("DisplayName")) or ""
                     reply_to.append(ObservedRecipient("reply_to", name, address))
@@ -289,7 +290,8 @@ class SyncFolderIndex:
                 network_id(data_fields.get("NetworkMessageId_Substrate")),
                 in_reply_to,
                 tuple(dict.fromkeys(reply_to)),
-                redacted_reply_to,
+                len(redacted_reply_to),
+                tuple(sorted(redacted_reply_to)),
             )
             previous_data = self._message_data.get(key)
             if previous_data is None or stamp > previous_data[0]:
@@ -485,6 +487,11 @@ class SyncFolderIndex:
         """Return attachment descriptors from corroborated message data."""
         for _, attachments in self._attachments.values():
             yield from attachments.values()
+
+    def reply_to_tokens(self, account_id, item_id):
+        """Return the latest unambiguous Reply-To placeholders for a corroborated item."""
+        _, data = self._message_data.get((account_id, item_id), (None, None))
+        return data._redacted_reply_to_tokens if data else ()
 
     def recipient_tokens(self, account_id, item_id):
         """Return exact redaction tokens from an unambiguous sync observation."""
