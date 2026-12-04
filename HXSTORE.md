@@ -550,7 +550,9 @@ Some blob pages carry their own header indicating LZ4-compressed content:
 | 0x20 | 8 | bytes | Additional metadata |
 | 0x28 | ... | bytes | LZ4 compressed data (raw block, no frame header) |
 
-When `compressed_size` exceeds the page data area (4096 - 0x28 = 4056 bytes), the compressed data spans contiguous pages. Reading from `page_start + 0x28` for `compressed_size` bytes allows successful decompression.
+Headers can start at the beginning of a page or an interior 512-byte slot. The compressed stream starts at `header_start + 0x28` and can span contiguous blob pages. In the tested profile, strict length-verified decoding recovered 13,138 blocks from interior slots, including 7,502 multi-page streams. These are observations for one profile, not a format-wide coverage estimate.
+
+Use `hxdecode.blob.iter_blob_decodes` to enumerate candidate headers and dispositions. It checks type and flags, respects a configurable compressed and output length bound, rejects spans outside the file or overlapping record/index pages, and accepts only exact-length native LZ4 output. Accepted blocks suppress candidate headers within their own compressed bytes. This is a structural decoder. It does not associate a blob to a message, calendar item, or attachment.
 
 ### Compression Type Distribution in Blob Pages
 

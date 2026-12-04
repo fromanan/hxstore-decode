@@ -1,0 +1,92 @@
+"""Decode independently verified LZ4 blob blocks in a read-only HxStore snapshot."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import struct
+from typing import Iterator
+
+from lz4.block import LZ4BlockError, decompress
+
+from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
+from hxdecode.parser import HxStoreFile, PageType
+
+
+_BLOB_HEADER_SIZE = 0x28
+_BLOB_FLAGS = 8
+_LZ4_TYPE = 4
+DEFAULT_BLOB_LIMIT = 64 * 1024 * 1024
+
+
+@dataclass(frozen=True, slots=True)
+class BlobDecode:
+    """A slot-aligned candidate and its decode result."""
+
+    offset: int
+    compressed_size: int
+    declared_size: int
+    status: str
+    payload: bytes | None = field(default=None, repr=False)
+
+
+def iter_blob_decodes(
+    store: HxStoreFile, *, max_payload_bytes: int = DEFAULT_BLOB_LIMIT
+) -> Iterator[BlobDecode]:
+    """Scan page and slot starts for type-4 headers.
+
+    A payload is accepted only if it stays within blob pages and strict raw
+    LZ4 decoding yields exactly the declared output size. Failed candidates
+    remain visible without suppressing later slots.
+    """
+    if max_payload_bytes < 1:
+        raise ValueError("max_payload_bytes must be positive")
+
+    page_types = dict(store.iter_pages())
+    occupied_until = 0
+    for page_number, page_type in page_types.items():
+        if page_type != PageType.BLOB or (page_number + 1) * PAGE_SIZE <= occupied_until:
+            continue
+        page = store.page_data(page_number)
+        if len(page) < PAGE_SIZE:
+            continue
+        for slot in range(0, PAGE_SIZE, SLOT_SIZE):
+            offset = page_number * PAGE_SIZE + slot
+            if offset < occupied_until:
+                continue
+            flags, compressed_size, declared_size, mode = struct.unpack_from("<IIII", page, slot + 16)
+            if flags != _BLOB_FLAGS or mode != _LZ4_TYPE or compressed_size == 0 or declared_size == 0:
+                continue
+
+            if max(compressed_size, declared_size) > max_payload_bytes:
+                yield BlobDecode(offset, compressed_size, declared_size, "size_limit")
+                continue
+
+            end = slot + _BLOB_HEADER_SIZE + compressed_size
+            last_page = page_number + (end - 1) // PAGE_SIZE
+            if last_page >= store.num_pages:
+                yield BlobDecode(offset, compressed_size, declared_size, "outside_store")
+                continue
+            if any(page_types[index] != PageType.BLOB for index in range(page_number + 1, last_page + 1)):
+                yield BlobDecode(offset, compressed_size, declared_size, "overlaps_non_blob")
+                continue
+
+            start = slot + _BLOB_HEADER_SIZE
+            if last_page == page_number:
+                compressed = page[start:end]
+            else:
+                compressed = b"".join(
+                    [page[start:]]
+                    + [store.page_data(index) for index in range(page_number + 1, last_page)]
+                    + [store.page_data(last_page)[:(end - 1) % PAGE_SIZE + 1]]
+                )
+            try:
+                payload = decompress(compressed, uncompressed_size=declared_size)
+            except LZ4BlockError:
+                yield BlobDecode(offset, compressed_size, declared_size, "invalid_lz4")
+                continue
+            if len(payload) != declared_size:
+                yield BlobDecode(offset, compressed_size, declared_size, "length_mismatch")
+                continue
+
+            occupied_until = offset + _BLOB_HEADER_SIZE + compressed_size
+            yield BlobDecode(offset, compressed_size, declared_size, "decoded", payload)

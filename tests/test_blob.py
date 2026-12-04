@@ -1,0 +1,77 @@
+import random
+import struct
+
+import pytest
+from lz4.block import compress
+
+from hxdecode.blob import iter_blob_decodes
+from hxdecode.constants import HXSTORE_MAGIC, PAGE_SIZE, SLOT_SIZE
+from hxdecode.parser import HxStoreFile
+
+
+def header(compressed, declared):
+    return bytes(16) + struct.pack("<IIII", 8, compressed, declared, 4) + bytes(8)
+
+
+def block(payload):
+    encoded = compress(payload, store_size=False)
+    return header(len(encoded), len(payload)) + encoded
+
+
+def store_with(tmp_path, blob_bytes, *, tail=b""):
+    path = tmp_path / "HxStore.hxd"
+    primary = (bytes(8) + b"DATA0001" + struct.pack("<I", 8)).ljust(PAGE_SIZE, b"\0")
+    data = blob_bytes.ljust((len(blob_bytes) + PAGE_SIZE - 1) // PAGE_SIZE * PAGE_SIZE, b"\0")
+    path.write_bytes(HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + primary + data + tail)
+    return HxStoreFile(path)
+
+
+def test_reads_independent_blobs_at_page_and_slot_starts(tmp_path):
+    first, second = b"First fixture content", b"<html>Second fixture content</html>"
+    source = block(first).ljust(SLOT_SIZE, b"\0") + block(second)
+    with store_with(tmp_path, source) as store:
+        result = list(iter_blob_decodes(store))
+    assert [item.offset for item in result] == [2 * PAGE_SIZE, 2 * PAGE_SIZE + SLOT_SIZE]
+    assert [item.payload for item in result] == [first, second]
+    assert all(item.status == "decoded" for item in result)
+
+
+def test_reads_contiguous_multi_page_payload(tmp_path):
+    payload = random.Random(0).randbytes(PAGE_SIZE + 800)
+    # Establish the secondary store ID before adding random continuation bytes.
+    index = (bytes(8) + b"INDX0001" + struct.pack("<I", 7)).ljust(PAGE_SIZE, b"\0")
+    with store_with(tmp_path, bytes(SLOT_SIZE) + block(payload), tail=index * 2) as store:
+        result = list(iter_blob_decodes(store))
+    assert len(result) == 1
+    assert result[0].payload == payload
+
+
+def test_invalid_header_does_not_hide_next_slot(tmp_path):
+    invalid = header(2, 4096) + b"\xff\xff"
+    source = invalid.ljust(SLOT_SIZE, b"\0") + block(b"Valid later record")
+    with store_with(tmp_path, source) as store:
+        result = list(iter_blob_decodes(store))
+    assert [item.status for item in result] == ["invalid_lz4", "decoded"]
+
+
+def test_rejects_short_output_and_bounded_sizes(tmp_path):
+    payload = b"Short fixture payload"
+    encoded = compress(payload, store_size=False)
+    short = header(len(encoded), len(payload) + 1) + encoded
+    source = short.ljust(SLOT_SIZE, b"\0") + header(7000, 10)
+    with store_with(tmp_path, source) as store:
+        result = list(iter_blob_decodes(store, max_payload_bytes=100))
+        with pytest.raises(ValueError, match="positive"):
+            list(iter_blob_decodes(store, max_payload_bytes=0))
+    assert [item.status for item in result] == ["length_mismatch", "size_limit"]
+
+
+def test_rejects_source_overrun_and_non_blob_page_overlap(tmp_path):
+    source = header(PAGE_SIZE + 200, 1000)
+    with store_with(tmp_path, source) as store:
+        assert next(iter_blob_decodes(store)).status == "outside_store"
+
+    # A data page cannot be treated as a continuation of the preceding blob.
+    primary = (bytes(8) + b"DATA0001" + struct.pack("<I", 8)).ljust(PAGE_SIZE, b"\0")
+    with store_with(tmp_path, source, tail=primary) as store:
+        assert next(iter_blob_decodes(store)).status == "overlaps_non_blob"
