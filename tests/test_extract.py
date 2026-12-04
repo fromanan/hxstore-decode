@@ -10,7 +10,7 @@ def test_rich_recipients_require_complete_adjacent_pairs_and_expected_count():
     timestamp = DOTNET_SENTINEL + struct.pack("<Q", DOTNET_TICKS_MIN) + DOTNET_SENTINEL
     prefix = b"\x02\0\0\0<html><body>Body</body></html>"
     payload = prefix + addresses.encode("utf-16-le") + timestamp
-    for record_format in (0x0260, 0x02B0, 0x02B1):
+    for record_format in (0x0260, 0x02B0, 0x02B1, 0x209F0):
         assert decode_rich_recipient_candidates(record_format, payload, 2) == (
             ("first@example.test", "First Person"), ("second@example.test", "Second Person")
         )
@@ -21,5 +21,13 @@ def test_rich_recipients_require_complete_adjacent_pairs_and_expected_count():
     assert len(decode_rich_recipient_candidates(0x02B0, prefix + metadata + timestamp, 3, allow_partial=True)) == 2
     assert decode_rich_recipient_candidates(0x02B0, payload, 1, allow_partial=True) == ()
     assert decode_rich_recipient_candidates(0x10013, payload, 2) == ()
+    assert decode_rich_recipient_candidates(0x209F0, prefix + metadata + timestamp, 3, allow_partial=True) == ()
+
+    extended_anchor = bytearray(560)
+    extended_anchor[:8] = DOTNET_SENTINEL
+    for offset in (8, 16, 448, 552):
+        struct.pack_into("<Q", extended_anchor, offset, DOTNET_TICKS_MIN)
+    assert len(decode_rich_recipient_candidates(0x02B0, payload[:-len(timestamp)] + extended_anchor, 2)) == 2
+
     broken = prefix + addresses.replace("test\0First", "test\0\0First").encode("utf-16-le") + timestamp
     assert decode_rich_recipient_candidates(0x02B0, broken, 2) == ()
