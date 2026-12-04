@@ -110,6 +110,8 @@ class MessageMetadata:
     thread_id: str | None = None
     replied: bool | None = None
     forwarded: bool | None = None
+    from_name: str | None = None
+    from_address: str | None = None
 
 
 def boolean(value):
@@ -148,6 +150,7 @@ class SyncFolderIndex:
         self._by_message_id = defaultdict(dict)
         self._folders = {}
         self._recipients = {}
+        self._redacted_recipients = {}
         self._message_data = {}
         log_root = profile / "Osa"
         files = []
@@ -243,17 +246,27 @@ class SyncFolderIndex:
                 self._message_data[key] = (stamp, None)
             # Absence of recipient elements can mean the response omitted them.
             recipients = []
+            redactions = {}
             for node in data:
                 kind = tag(node).lower()
                 if kind not in ("to", "cc", "bcc"):
                     continue
                 person = fields(node)
                 address = person.get("EmailAddress", "")
-                if address and not is_diagnostic_token(address):
+                if is_diagnostic_token(address):
+                    redactions[kind] = redactions.get(kind, 0) + 1
+                elif address:
                     display_name = person.get("DisplayName", "")
                     if is_diagnostic_token(display_name):
                         display_name = ""
                     recipients.append(ObservedRecipient(kind, display_name, address))
+            if redactions or recipients:
+                previous = self._redacted_recipients.get(key)
+                counts = tuple(sorted(redactions.items()))
+                if previous is None or stamp > previous[0]:
+                    self._redacted_recipients[key] = (stamp, counts)
+                elif stamp == previous[0] and previous[1] != counts:
+                    self._redacted_recipients[key] = (stamp, ())
             if not recipients:
                 continue
             previous = self._recipients.get(key)
@@ -275,6 +288,8 @@ class SyncFolderIndex:
                 continue
             catalog = self._folders.get((account, folder_id))
             timestamp = utc_time(info.get("DisplayTime", ""))
+            from_node = next((node for node in header if tag(node) == "From"), None)
+            sender = fields(from_node) if from_node is not None else {}
             observation = (
                 FolderObservation(
                     account, item, folder_id, catalog.name, timestamp, stamp,
@@ -289,6 +304,8 @@ class SyncFolderIndex:
                         visible_value(info.get("ImmThreadId")),
                         boolean(info.get("IsRepliedMail")),
                         boolean(info.get("IsForwardedMail")),
+                        visible_value(sender.get("DisplayName")),
+                        visible_value(sender.get("EmailAddress")),
                     ),
                 )
                 if catalog and timestamp else None
@@ -316,6 +333,10 @@ class SyncFolderIndex:
         """Return the last explicit recipient observation for a corroborated item."""
         return self._recipients.get((observation.account_id, observation.item_id), (None, ()))
 
+
+    def recipient_redactions(self, observation):
+        """Count placeholder entries by role without retaining the tokens."""
+        return self._redacted_recipients.get((observation.account_id, observation.item_id), (None, ()))
 
     def data_observation(self, observation):
         """Return read and body-state metadata for the corroborated immutable item."""

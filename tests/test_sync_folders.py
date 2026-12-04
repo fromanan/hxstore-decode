@@ -111,6 +111,7 @@ def test_diagnostic_tokens_are_not_folder_labels_or_recipients(tmp_path):
     assert observed.folder_name == "Inbox"
     _, recipients = index.recipients(observed)
     assert [(r.kind, r.name, r.address) for r in recipients] == [("cc", "", "valid@example.test")]
+    assert index.recipient_redactions(observed) == ("2026-10-02T03:04:05Z", (("to", 1),))
 
     write_log(tmp_path, "GetFolder", 3,
               "<View><ImmId>folder-1</ImmId><DisplayName>pii:123ABC</DisplayName><Type>NotSpecial (0)</Type></View>",
@@ -182,3 +183,14 @@ def test_folder_catalog_retains_response_order_and_marks_same_time_conflicts(tmp
     assert (entries["folder-b"].response_position, entries["folder-a"].response_position) == (0, 1)
     write_log(tmp_path, "GetFolder", 2, a + b)
     assert all(entry.response_position is None for entry in SyncFolderIndex(tmp_path).folder_catalog())
+
+
+def test_header_from_exposes_only_visible_values(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    from_fields = "<From><DisplayName>pii:abc123</DisplayName><EmailAddress>sender@example.test</EmailAddress></From>"
+    header = message("item-1").replace("</MessageHeader>", from_fields + "</MessageHeader>")
+    write_log(tmp_path, "GetMessage", 1, header)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    observed = SyncFolderIndex(tmp_path).resolve(["<fixture@example.test>"], when)
+    assert observed.metadata.from_address == "sender@example.test"
+    assert observed.metadata.from_name is None
