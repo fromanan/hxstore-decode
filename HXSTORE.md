@@ -1000,4 +1000,5 @@ The tested profile yielded 118 appointment observations covering 19 account/cale
 `iter_message_actions` pairs local `FlagMessage` and `MarkMessageRead` requests
 with unique success responses by account, operation, and request GUID. It
 preserves the explicit immutable item IDs, action values, and observation
-times. These events describe historical acknowledged actions.
+times. Acknowledged same-mailbox `MoveMessage` requests additionally preserve
+the explicit destination folder ID. These events describe historical acknowledged actions.

@@ -227,3 +227,19 @@ def test_message_actions_require_unique_success_response_for_same_request(tmp_pa
     assert (action.item_id, action.operation, action.value) == ("item-1", "FlagMessage", True)
     write_log(tmp_path, "FlagMessage", 6, "<RequestGuid>guid-1</RequestGuid><StatusCode>Success</StatusCode><FlagMessage/>")
     assert not list(iter_message_actions(tmp_path))
+
+
+def test_acknowledged_move_preserves_only_same_mailbox_destination(tmp_path):
+    from hxdecode.sync_actions import iter_message_actions
+
+    for cross_mailbox in (0, 1):
+        guid = f"guid-{cross_mailbox}"
+        write_log(tmp_path, "MoveMessage", cross_mailbox,
+                  f"<RequestGuid>{guid}</RequestGuid><StatusCode>Success</StatusCode><MoveMessage/>")
+        with gzip.open(tmp_path / "Osa" / f"sync.MoveMessage.{cross_mailbox}.req.xmlgz", "wt") as out:
+            out.write(f"<request><AccountId>account</AccountId><RequestGuid>{guid}</RequestGuid>"
+                      "<MoveMessage><ImmId>item-1</ImmId><ToView><ImmId>folder-1</ImmId></ToView>"
+                      f"<IsCrossMailboxMove_Substrate>{cross_mailbox}</IsCrossMailboxMove_Substrate>"
+                      "</MoveMessage></request>")
+    [action] = iter_message_actions(tmp_path)
+    assert (action.operation, action.item_id, action.destination_folder_id) == ("MoveMessage", "item-1", "folder-1")

@@ -15,11 +15,12 @@ class MessageAction:
     operation: str
     value: bool
     observed_at: str
+    destination_folder_id: str | None = None
 
 
 def iter_message_actions(profile: Path):
     root = profile / "Osa"
-    for operation in ("FlagMessage", "MarkMessageRead"):
+    for operation in ("FlagMessage", "MarkMessageRead", "MoveMessage"):
         responses = defaultdict(list)
         for path in root.rglob(f"*.{operation}.*.res.xmlgz"):
             response = read_response(path)
@@ -52,11 +53,22 @@ def iter_message_actions(profile: Path):
             if len(payloads) != 1:
                 continue
             payload = payloads[0]
-            values = [boolean((child.text or "").strip()) for child in payload if tag(child) == "Value"]
-            if len(values) != 1 or values[0] is None:
-                continue
+            destination = None
+            if operation == "MoveMessage":
+                if boolean(fields(payload).get("IsCrossMailboxMove_Substrate")) is not False:
+                    continue
+                destinations = [visible_value(fields(node).get("ImmId")) for node in payload if tag(node) == "ToView"]
+                if len(destinations) != 1 or not destinations[0]:
+                    continue
+                destination = destinations[0]
+                value = True
+            else:
+                values = [boolean((child.text or "").strip()) for child in payload if tag(child) == "Value"]
+                if len(values) != 1 or values[0] is None:
+                    continue
+                value = values[0]
             items = dict.fromkeys(visible_value((child.text or "").strip())
                                   for child in payload if tag(child) == "ImmId")
             for item in items:
                 if item:
-                    yield MessageAction(account, guid, item, operation, values[0], stamp.isoformat())
+                    yield MessageAction(account, guid, item, operation, value, stamp.isoformat(), destination)
