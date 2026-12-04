@@ -178,3 +178,24 @@ def test_body_by_message_times_requires_exact_distinct_times_and_preview():
     conflicting = extra.replace(b"Remaining body.", b"Different body.")
     with_extra.add(BlobDecode(2048, 20, len(conflicting), "decoded", conflicting))
     assert with_extra.resolve_by_message_times(ids, sent, WHEN, prefix, MSG_ID) is None
+
+
+def test_body_hash_recovery_requires_confirmed_identity_preview_and_unique_body():
+    from dataclasses import replace
+
+    index = BlobBodyIndex()
+    prefix = "This fixture has a sufficiently long corroborated preview."
+    key = -417831
+
+    def candidate(offset, text):
+        item = blob(offset, text)
+        payload = item.payload.ljust(1671, b"\0") + struct.pack("<i", key)
+        return replace(item, payload=payload, declared_size=len(payload))
+
+    index.add(candidate(512, prefix + " First body."))
+    assert index.resolve_by_body_hash(MSG_ID, str(key), prefix).offset == 512
+    assert index.resolve_by_body_hash("<other@example.test>", str(key), prefix) is None
+    assert index.resolve_by_body_hash(MSG_ID, str(key + 1), prefix) is None
+    assert index.resolve_by_body_hash(MSG_ID, str(key), "This fixture") is None
+    index.add(candidate(1024, prefix + " Conflicting body."))
+    assert index.resolve_by_body_hash(MSG_ID, str(key), prefix) is None

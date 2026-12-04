@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from html import unescape
 from pathlib import Path
+import re
 import struct
 
 from hxdecode.blob import BlobDecode
@@ -35,6 +36,7 @@ class BlobBodyIndex:
 
         self._offsets_by_times: dict[tuple[str, datetime, datetime], set[int]] = {}
         self._offsets_by_identity: dict[tuple[str, datetime], set[int]] = {}
+        self._offsets_by_hash: dict[tuple[str, int], set[int]] = {}
         self._by_offset: dict[int, tuple[BlobBody, frozenset[str], datetime | None]] = {}
 
     def add(self, blob: BlobDecode):
@@ -60,6 +62,14 @@ class BlobBodyIndex:
         if times and times.sent_at and times.received_at and times.sent_at != times.received_at:
             for message_id in message_ids:
                 self._offsets_by_times.setdefault((message_id, times.sent_at, times.received_at), set()).add(blob.offset)
+        if len(message_ids) == 1 and has_closed_html(html):
+            message_id = next(iter(message_ids))
+            words = [struct.unpack_from("<i", payload, offset)[0]
+                     for offset in (1671, 1675, 2441, 2445, 2449, 2457)
+                     if offset + 4 <= len(payload)]
+            for word in words:
+                if word and words.count(word) == 1:
+                    self._offsets_by_hash.setdefault((message_id, word), set()).add(blob.offset)
         if when is None:
             return
         for message_id in message_ids:
@@ -119,6 +129,14 @@ class BlobBodyIndex:
     def resolve(self, confirmed_message_id: str, display_time: datetime) -> BlobBody | None:
         """Return a body only for an independently corroborated message identity."""
         return self._bodies.get((confirmed_message_id, display_time))
+
+    def resolve_by_body_hash(self, message_id: str, observed_key: str, preview: str) -> BlobBody | None:
+        """Require a unique complete body with the confirmed ID, key, and preview."""
+        prefix = " ".join(unescape(preview).split()).casefold()
+        if len(prefix) < 40 or not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
+            return None
+        offsets = self._offsets_by_hash.get((message_id, int(observed_key)), ())
+        return self._match_preview(offsets, frozenset({message_id}), preview, message_id)
 
     def resolve_indexed(
         self, offsets: set[int], display_time: datetime | None, confirmed_message_id: str | None,
