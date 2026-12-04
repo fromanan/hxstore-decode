@@ -117,3 +117,15 @@ def test_local_attachment_inventory_excludes_symlinks_and_other_file_kinds(tmp_p
     assert list(attachment.iter_local_attachment_files(tmp_path)) == [
         attachment.LocalAttachmentFile("Files/S0/7/Attachments/0/fixture.txt", 7)
     ]
+
+
+def test_opaque_blob_inventory_does_not_assign_message_ownership(tmp_path):
+    from hxdecode.blob import BlobDecode
+
+    ref = "~/Files/S0/7/Attachments/0/fixture.xlsx"
+    payload = ("IPM.Note\0fixture.xlsx\0" + ref).encode("utf-16le")
+    [item] = attachment.iter_blob_attachment_references(
+        tmp_path, BlobDecode(4096, 100, len(payload), "decoded", payload)
+    )
+    assert (item.record_id, item.record_offset) == (0, 4096)
+    assert not item.in_mail_record and not item.is_message_header

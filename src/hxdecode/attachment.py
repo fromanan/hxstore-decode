@@ -85,14 +85,15 @@ def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReferen
 
 
 def iter_blob_attachment_references(profile: Path, blob: BlobDecode) -> Iterator[AttachmentReference]:
-    """Read direct attachment references from a validated mixed MessageHeader blob."""
-    decoded = decode_blob_header(blob)
-    if decoded is None or decoded[1].object_name != "message_header":
+    """Inventory explicit blob paths, with ownership only for validated mail headers."""
+    payload = blob.payload
+    if blob.status != "decoded" or payload is None or "/Attachments/".encode("utf-16-le") not in payload:
         return
-    record_id, _ = decoded
-    strings = extract_utf16le_strings(blob.payload)
-    if "IPM.Note" in strings:
-        yield from _references(profile, record_id, blob.offset, MIXED_FORMAT, strings, True, True)
+    decoded = decode_blob_header(blob)
+    strings = extract_utf16le_strings(payload)
+    is_header = bool(decoded and decoded[1].object_name == "message_header" and "IPM.Note" in strings)
+    record_id = decoded[0] if decoded else 0
+    yield from _references(profile, record_id, blob.offset, MIXED_FORMAT, strings, is_header, is_header)
 
 
 def _references(profile, record_id, record_offset, kind, strings, is_mail, is_message_header):
