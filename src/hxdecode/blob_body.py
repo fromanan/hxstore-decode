@@ -157,10 +157,18 @@ class BlobBodyIndex:
         preview: str, confirmed_message_id: str,
     ) -> BlobBody | None:
         """Require a confirmed identity, two exact times, and a matching preview."""
-        if not confirmed_message_id or sent_at == received_at:
+        if confirmed_message_id not in header_ids or sent_at == received_at:
             return None
-        offsets = self._offsets_by_times.get((confirmed_message_id, sent_at, received_at), set())
-        return self._match_preview(offsets, header_ids, preview, confirmed_message_id)
+        prefix = " ".join(unescape(preview).split()).casefold()
+        if len(prefix) < 40:
+            return None
+        offsets = self._offsets_by_times.get((confirmed_message_id, sent_at, received_at), ())
+        candidates = {}
+        for offset in sorted(offsets):
+            body, _, _ = self._by_offset[offset]
+            if has_closed_html(body.html) and _matches_preview(body.html, prefix):
+                candidates.setdefault(body.html, body)
+        return next(iter(candidates.values())) if len(candidates) == 1 else None
 
     def _match_preview(self, offsets, header_ids, preview, confirmed_message_id):
         prefix = " ".join(unescape(preview).split()).casefold()
