@@ -84,7 +84,7 @@ def decode_store_record(
     # or leave one byte of the offset before the nominal payload boundary.
     if not (
         (reason == "truncated_offset" and consumed_prefix == len(compressed) - 1)
-        or (reason is None and consumed_prefix == len(compressed))
+        or (reason in (None, "truncated_match_length") and consumed_prefix == len(compressed))
     ):
         return record_id, data, "length_mismatch"
 

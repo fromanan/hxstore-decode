@@ -131,3 +131,13 @@ def test_audit_reports_structural_reason_for_incomplete_slots(tmp_path):
     result = CliRunner().invoke(cli, ["audit", "--path", str(path)])
     assert result.exit_code == 0
     assert "slot_failure_truncated_offset: 1" in result.output
+
+
+def test_recovers_match_length_terminator_from_slot_padding(tmp_path):
+    path = tmp_path / "HxStore.hxd"
+    raw = struct.pack("<Q", 7) + b"\x1fA\x01\x00"
+    header = struct.pack("<Q8sIIII", 1, b"DATA0001", 8, len(raw), 26, 2)
+    path.write_bytes(HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + (header + raw).ljust(PAGE_SIZE, b"\0"))
+    with HxStoreFile(path) as store:
+        record = next(store.iter_data_records())
+        assert decode_store_record(store, record) == (7, b"A" * 18, "recovered_slot_tail")
