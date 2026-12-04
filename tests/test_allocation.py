@@ -1,0 +1,48 @@
+import struct
+
+import pytest
+
+from hxdecode.allocation import AllocationSummary, read_allocation_summary
+from hxdecode.constants import (
+    HEADER_BITMAP_OFFSET,
+    HEADER_TOTAL_SIZE_OFFSET,
+    HXSTORE_MAGIC,
+    PAGE_SIZE,
+    SLOT_SIZE,
+)
+from hxdecode.parser import HxStoreFile
+
+
+def write_store(tmp_path, *, bitmap_offset=PAGE_SIZE, logical_size=3 * SLOT_SIZE, padding=0):
+    data = bytearray(3 * PAGE_SIZE)
+    data[:len(HXSTORE_MAGIC)] = HXSTORE_MAGIC
+    struct.pack_into("<Q", data, HEADER_BITMAP_OFFSET, bitmap_offset)
+    struct.pack_into("<Q", data, HEADER_TOTAL_SIZE_OFFSET, logical_size)
+    # Mark three slots, including a noncontiguous bit beyond logical_size / SLOT_SIZE.
+    data[PAGE_SIZE:PAGE_SIZE + 3] = b"\x03\x00\x80"
+    path = tmp_path / "HxStore.hxd"
+    path.write_bytes(data + bytes(padding))
+    return path
+
+
+def test_validates_bitmap_population_without_treating_size_as_scan_limit(tmp_path):
+    with HxStoreFile(write_store(tmp_path)) as store:
+        summary = read_allocation_summary(store)
+    assert summary == AllocationSummary(PAGE_SIZE, 3, 24, 3)
+    assert summary.unmarked_slots == 21
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"bitmap_offset": 0},
+        {"bitmap_offset": PAGE_SIZE + 1},
+        {"bitmap_offset": PAGE_SIZE * 3},
+        {"logical_size": 4 * SLOT_SIZE},
+        {"logical_size": 3 * SLOT_SIZE + 1},
+        {"padding": 1},
+    ],
+)
+def test_rejects_unverified_bitmap_layouts(tmp_path, options):
+    with HxStoreFile(write_store(tmp_path, **options)) as store:
+        assert read_allocation_summary(store) is None

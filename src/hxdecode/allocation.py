@@ -1,0 +1,50 @@
+"""Validate the slot-allocation population in a read-only HxStore snapshot."""
+
+from dataclasses import dataclass
+
+from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
+from hxdecode.parser import HxStoreFile
+
+
+@dataclass(frozen=True, slots=True)
+class AllocationSummary:
+    bitmap_offset: int
+    bitmap_bytes: int
+    physical_slots: int
+    allocated_slots: int
+
+    @property
+    def unmarked_slots(self) -> int:
+        return self.physical_slots - self.allocated_slots
+
+
+def read_allocation_summary(store: HxStoreFile) -> AllocationSummary | None:
+    """Return aggregate counts only when the bitmap agrees with the header.
+
+    Current snapshots expose a one-bit-per-512-byte-slot bitmap. Its population
+    equals the logical file size divided by the slot size. This verifies the
+    totals, but does not establish which record slots are active.
+    """
+    header = store.header
+    offset = header.bitmap_offset
+    logical_size = header.total_size
+    if (
+        store.file_size % PAGE_SIZE
+        or offset < PAGE_SIZE
+        or offset % PAGE_SIZE
+        or not 0 < logical_size <= store.file_size
+        or logical_size % SLOT_SIZE
+    ):
+        return None
+
+    physical_slots = store.file_size // SLOT_SIZE
+    bitmap_bytes = physical_slots // 8
+    if offset + bitmap_bytes > store.file_size:
+        return None
+    first_page = offset // PAGE_SIZE
+    pages = (bitmap_bytes + PAGE_SIZE - 1) // PAGE_SIZE
+    bitmap = b"".join(store.page_data(page) for page in range(first_page, first_page + pages))
+    allocated_slots = sum(value.bit_count() for value in bitmap[:bitmap_bytes])
+    if allocated_slots != logical_size // SLOT_SIZE:
+        return None
+    return AllocationSummary(offset, bitmap_bytes, physical_slots, allocated_slots)

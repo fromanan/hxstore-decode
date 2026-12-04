@@ -120,6 +120,12 @@ The first 4096 bytes (page 0) contain the file header.
 
 `0xDEADBEEF` sentinel values appear extensively in unused header slots, indicating uninitialized or absent section pointers. The remaining header bytes (through offset 0xFFF) contain additional metadata whose structure has not been fully decoded.
 
+### Slot allocation census
+
+`hxdecode.allocation.read_allocation_summary` follows the page-aligned pointer at header offset `0x18` and reads one bitmap bit per physical 512-byte slot. It returns counts only when the bitmap population equals the logical size at `0x10` divided by 512. On the tested profile, the 16,384-byte bitmap counted 108,644 marked slots out of 131,072 physical slots. Multiple snapshots showed the same invariant as the counts changed.
+
+The header's logical size is an allocation population for this layout. It is not the location of the last marked slot. Until bit ordering, allocation generations, and any stale-record semantics can be validated independently, the decoder does not use individual bits to exclude records.
+
 ---
 
 ## 4. Store IDs
