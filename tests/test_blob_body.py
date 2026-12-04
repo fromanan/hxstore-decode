@@ -165,6 +165,11 @@ def test_body_by_message_times_requires_exact_distinct_times_and_preview():
     assert index.resolve_by_message_times(ids, sent, WHEN, prefix, "<unknown@example.test>") is None
     assert index.resolve_by_message_times(ids, sent, WHEN, prefix + " mismatch", MSG_ID) is None
 
+    shorter = prefix[:30]
+    assert index.resolve_by_message_times(ids, sent, WHEN, shorter, MSG_ID) is None
+    assert index.resolve_by_message_times(ids, sent, WHEN, shorter, MSG_ID, display_time=sent) is None
+    assert index.resolve_by_message_times(ids, sent, WHEN, shorter, MSG_ID, display_time=WHEN).offset == 512
+
     extra = bytes(data) + "\0<quoted@example.test>\0".encode("utf-16-le")
     with_extra = BlobBodyIndex()
     with_extra.add(BlobDecode(1024, 20, len(extra), "decoded", extra))

@@ -154,18 +154,20 @@ class BlobBodyIndex:
 
     def resolve_by_message_times(
         self, header_ids: frozenset[str], sent_at: datetime, received_at: datetime,
-        preview: str, confirmed_message_id: str,
+        preview: str, confirmed_message_id: str, *, display_time: datetime | None = None,
     ) -> BlobBody | None:
-        """Require a confirmed identity, two exact times, and a matching preview."""
+        """Require exact identity and times, with a third timestamp for shorter previews."""
         if confirmed_message_id not in header_ids or sent_at == received_at:
             return None
         prefix = " ".join(unescape(preview).split()).casefold()
-        if len(prefix) < 40:
+        if len(prefix) < 24 or (len(prefix) < 40 and display_time is None):
             return None
         offsets = self._offsets_by_times.get((confirmed_message_id, sent_at, received_at), ())
         candidates = {}
         for offset in sorted(offsets):
-            body, _, _ = self._by_offset[offset]
+            body, _, when = self._by_offset[offset]
+            if len(prefix) < 40 and when != display_time:
+                continue
             if has_closed_html(body.html) and _matches_preview(body.html, prefix):
                 candidates.setdefault(body.html, body)
         return next(iter(candidates.values())) if len(candidates) == 1 else None
