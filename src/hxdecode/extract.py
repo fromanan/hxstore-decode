@@ -580,6 +580,31 @@ def _extract_subject_from_sequence(strings: list[str]) -> str:
     return ""
 
 
+def decode_out_of_office_fields(strings, record_format):
+    """Recover the out-of-office envelope from a bounded short rich-slot sequence."""
+    if record_format not in (0x108F1, 0x104F5, 0x104FD):
+        return None
+    marker = "IPM.Note.Rules.OofTemplate.Microsoft"
+    positions = [i for i, value in enumerate(strings) if value == marker]
+    if len(positions) != 1:
+        return None
+    i = positions[0]
+    if i < 10 or len(strings) <= i + 2:
+        return None
+    (message_class, address, preview, name, _, topic, duplicate_topic,
+     sender_marker, repeated_name, repeated_class, _, recipient, repeated_recipient) = strings[i - 10:i + 3]
+    if (
+        message_class != "IPM.Note" or repeated_class != message_class
+        or not _TEXT_EMAIL_RE.fullmatch(address) or sender_marker != message_class + address
+        or not name or name != repeated_name or name == preview
+        or not topic or topic != duplicate_topic or _TEXT_EMAIL_RE.fullmatch(topic)
+        or recipient != repeated_recipient or not _TEXT_EMAIL_RE.fullmatch(recipient)
+    ):
+        return None
+    return address, name, topic, preview
+
+
+
 def extract_email_fields(
     utf16_strings: list[str], raw_fmt: int
 ) -> tuple[str, str, str]:

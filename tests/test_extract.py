@@ -31,3 +31,20 @@ def test_rich_recipients_require_complete_adjacent_pairs_and_expected_count():
 
     broken = prefix + addresses.replace("test\0First", "test\0\0First").encode("utf-16-le") + timestamp
     assert decode_rich_recipient_candidates(0x02B0, broken, 2) == ()
+
+
+
+def test_oof_fields_use_the_typed_envelope_instead_of_neighboring_mail():
+    from hxdecode.extract import decode_out_of_office_fields
+
+    strings = [
+        "IPM.Note", "mailbox@example.test", "Unrelated preview",
+        "IPM.Note", "steve@example.test", "I am away.", "Steve Example", "Mailbox",
+        "Fixture topic", "Fixture topic", "IPM.Notesteve@example.test", "Steve Example",
+        "IPM.Note", "IPM.Note.Rules.OofTemplate.Microsoft", "mailbox@example.test", "mailbox@example.test",
+    ]
+    assert decode_out_of_office_fields(strings, 0x108F1) == (
+        "steve@example.test", "Steve Example", "Fixture topic", "I am away.",
+    )
+    assert decode_out_of_office_fields(strings[:-1], 0x108F1) is None
+    assert decode_out_of_office_fields(strings, 0x02B0) is None
