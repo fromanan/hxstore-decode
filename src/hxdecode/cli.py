@@ -13,6 +13,7 @@ Commands
 
 from __future__ import annotations
 
+from collections import Counter
 import struct
 import sys
 from pathlib import Path
@@ -21,7 +22,7 @@ from typing import Any
 import click
 
 from hxdecode.constants import PAGE_SIZE
-from hxdecode.decompress import decompress_record
+from hxdecode.decompress import decode_store_record
 from hxdecode.extract import (
     extract_ascii_strings,
     extract_email_fields,
@@ -39,7 +40,7 @@ from hxdecode.formatters import (
     format_record_detail,
     format_table,
 )
-from hxdecode.parser import HxStoreFile, PageType
+from hxdecode.parser import HxStoreFile, PageType, RawRecord
 from hxdecode.profile import find_hxstore
 
 
@@ -80,11 +81,9 @@ def _output(records: list[dict[str, Any]], columns: list[str], fmt: str) -> None
         click.echo(format_table(records, columns))
 
 
-def _decompress_and_extract(rec) -> dict[str, Any]:
+def _decompress_and_extract(store: HxStoreFile, rec: RawRecord) -> dict[str, Any]:
     """Decompress a RawRecord and extract all fields."""
-    rec_id, decompressed = decompress_record(
-        rec.raw_data, rec.slot_header.size_b
-    )
+    rec_id, decompressed, status = decode_store_record(store, rec)
 
     # Raw format type from compressed stream (correlates with record type)
     raw_fmt = 0
@@ -121,6 +120,7 @@ def _decompress_and_extract(rec) -> dict[str, Any]:
         "size_a": rec.slot_header.size_a,
         "size_b": rec.slot_header.size_b,
         "decompressed_size": len(decompressed),
+        "decode_status": status,
         "sender_email": sender_email,
         "sender_name": sender_name,
         "subject": subject,
@@ -230,7 +230,7 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
         if scan_limit and len(rows) >= scan_limit:
             break
 
-        info = _decompress_and_extract(rec)
+        info = _decompress_and_extract(store, rec)
 
         # Filter to email records (contain IPM.Note marker)
         if not info["is_email"]:
@@ -246,6 +246,8 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
 
         # Apply direction filter
         if direction:
+            if not folder_name:
+                continue
             is_sent = folder_name.lower().startswith("sent")
             if direction == "sent" and not is_sent:
                 continue
@@ -292,7 +294,7 @@ def mail_show(record_id: int, show_hex: bool, path: str | None) -> None:
     for rec in store.iter_data_records():
         rid = extract_record_id(rec.raw_data)
         if rid == record_id:
-            info = _decompress_and_extract(rec)
+            info = _decompress_and_extract(store, rec)
             info["folder"] = folder_index.get_folder(info["decompressed"]) or ""
             # Remove large binary fields from detail view unless hex requested
             detail = {k: v for k, v in info.items() if k not in ("decompressed", "raw_data")}
@@ -338,6 +340,27 @@ def mail_body(record_id: int, show_html: bool, path: str | None) -> None:
         click.echo(body.text)
 
 
+@cli.command()
+@click.option("--path", type=click.Path(), default=None, help="Path to HxStore.hxd file.")
+def audit(path: str | None) -> None:
+    """Print aggregate decode counts without displaying mailbox contents."""
+    with _open_store(path) as store:
+        totals: Counter[str] = Counter()
+        for record in store.iter_data_records():
+            _, decoded, status = decode_store_record(store, record)
+            totals["record_slots"] += 1
+            totals[status] += 1
+            if "IPM.Note" in extract_utf16le_strings(decoded):
+                totals["mail_marker_records"] += 1
+                totals["mail_" + status] += 1
+        for label in (
+            "record_slots", "declared_length", "recovered_slot_tail", "length_mismatch",
+            "mail_marker_records", "mail_declared_length", "mail_recovered_slot_tail",
+            "mail_length_mismatch",
+        ):
+            click.echo(f"{label}: {totals[label]}")
+
+
 # ---------------------------------------------------------------------------
 # folders
 # ---------------------------------------------------------------------------
@@ -359,11 +382,9 @@ def folders(path: str | None, fmt: str) -> None:
         return
 
     # Count emails per folder
-    from collections import Counter
-
     folder_counts: Counter[str] = Counter()
     for rec in store.iter_data_records():
-        info = _decompress_and_extract(rec)
+        info = _decompress_and_extract(store, rec)
         if not info["is_email"]:
             continue
         name = folder_index.get_folder(info["decompressed"])
@@ -409,7 +430,7 @@ def records(limit: int, fmt: str, path: str | None) -> None:
         if len(rows) >= limit:
             break
 
-        info = _decompress_and_extract(rec)
+        info = _decompress_and_extract(store, rec)
         rows.append({
             "record_id": info["record_id"],
             "format_type": f"0x{info['format_type']:04X}",
@@ -447,10 +468,10 @@ def search(query: str, path: str | None) -> None:
 
     found = 0
     for rec in store.iter_data_records():
-        _, decompressed = decompress_record(rec.raw_data, rec.slot_header.size_b)
+        _, decompressed, _ = decode_store_record(store, rec)
 
         if query_utf8 in decompressed or query_utf16 in decompressed:
-            info = _decompress_and_extract(rec)
+            info = _decompress_and_extract(store, rec)
 
             click.echo(f"Record {info['record_id']} (format=0x{info['format_type']:04X}):")
             if info["sender_email"]:
@@ -544,7 +565,7 @@ def attachments(limit: int, fmt: str, path: str | None) -> None:
         if len(rows) >= limit:
             break
 
-        rec_id, decompressed = decompress_record(rec.raw_data, rec.slot_header.size_b)
+        rec_id, decompressed, _ = decode_store_record(store, rec)
         utf16 = extract_utf16le_strings(decompressed)
 
         # Find attachment paths

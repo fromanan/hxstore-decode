@@ -14,6 +14,12 @@ handles the remaining cases.
 from __future__ import annotations
 
 import struct
+from typing import TYPE_CHECKING
+
+from hxdecode.constants import PAGE_SIZE, SLOT_HEADER_SIZE, SLOT_SIZE
+
+if TYPE_CHECKING:
+    from hxdecode.parser import HxStoreFile, RawRecord
 
 try:
     import lz4.block as _lz4_block
@@ -58,6 +64,42 @@ def decompress_record(raw_data: bytes, size_b: int) -> tuple[int, bytes]:
     # Fall back to lenient manual decoder
     result, _, _ = _lz4_block_decompress_lenient(compressed, expected_size)
     return record_id, result
+
+
+def decode_store_record(
+    store: HxStoreFile, record: RawRecord
+) -> tuple[int, bytes, str]:
+    """Decode a record and report whether its declared payload length was recovered."""
+    header = record.slot_header
+    record_id, data = decompress_record(record.raw_data, header.size_b)
+    expected = max(0, header.size_b - 8)
+    if len(data) == expected:
+        return record_id, data, "declared_length"
+    if len(data) > expected or expected == 0:
+        return record_id, data, "length_mismatch"
+
+    compressed = record.raw_data[8:]
+    _, _, reason = _lz4_block_decompress_lenient(compressed, expected)
+    if reason != "truncated_offset":
+        return record_id, data, "length_mismatch"
+
+    end = header.file_offset % PAGE_SIZE + SLOT_HEADER_SIZE + header.size_a
+    if (-end) % SLOT_SIZE < 2 or end + 2 > PAGE_SIZE:
+        return record_id, data, "length_mismatch"
+
+    page = store.page_data(header.file_offset // PAGE_SIZE)
+    extended = compressed + page[end:end + 2]
+    # The observed variant's final match expands three bytes past the
+    # declared size. Check the full match without clipping at that size.
+    repaired, consumed, reason = _lz4_block_decompress_lenient(extended, expected + 4)
+    if (
+        reason is None
+        and consumed == len(extended)
+        and len(repaired) == expected + 3
+        and repaired.startswith(data)
+    ):
+        return record_id, repaired[:expected], "recovered_slot_tail"
+    return record_id, data, "length_mismatch"
 
 
 def _lz4_block_decompress_lenient(

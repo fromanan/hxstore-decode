@@ -31,7 +31,11 @@ This installs the `hxdecode` command-line tool.
 
 ## Quick Start
 
-**View database statistics:**
+**Run a read-only payload audit that prints counts without displaying message contents:
+
+    hxdecode audit
+
+View database statistics:**
 
 ```
 $ hxdecode info
@@ -125,13 +129,13 @@ HxStore.hxd is a page-based binary database. The file is divided into 4096-byte 
 
 4. **Heuristic extraction** -- Email fields (sender, subject, timestamps) are extracted using pattern matching over the decompressed data. UTF-16LE strings, ASCII email addresses, and Cocoa-epoch timestamps are identified by regex and range checks. The internal property encoding is not yet fully decoded as structured TLV.
 
-For the full binary format specification, see [HXSTORE.md](HXSTORE.md).
+For the current reverse-engineering notes and remaining coverage, see [HXSTORE.md](HXSTORE.md).
 
 ## Limitations
 
 - **Read-only** -- hxdecode only reads the database; it cannot modify it.
 - **Heuristic extraction** -- Email fields are extracted using pattern matching, not by decoding a fully understood schema. Some fields may be missing or incorrect, particularly for less common record format types.
-- **No body text** -- Full email bodies are stored in blob pages and are not yet associated back to their parent email records.
+- **Partial body coverage** -- Inline and some linked bodies and previews can be recovered. Blob and external body references remain incomplete.
 - **macOS only for auto-discovery** -- The auto-discovery path is macOS-specific, but you can pass any HxStore.hxd file path with `--path` on any platform.
 - **Memory usage** -- The entire file is read into memory. For very large databases (multiple GB), this may require significant RAM.
 

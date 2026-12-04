@@ -23,7 +23,7 @@ import re
 import struct
 from typing import Iterator
 
-from hxdecode.decompress import decompress_record
+from hxdecode.decompress import decode_store_record
 from hxdecode.parser import HxStoreFile
 
 # Format type for account container records (hold folder definitions)
@@ -111,9 +111,7 @@ class FolderIndex:
             if raw_fmt != _FORMAT_CONTAINER:
                 continue
 
-            rec_id, decompressed = decompress_record(
-                rec.raw_data, rec.slot_header.size_b
-            )
+            rec_id, decompressed, _ = decode_store_record(store, rec)
             if len(decompressed) < _MIN_CONTAINER_SIZE:
                 continue
 

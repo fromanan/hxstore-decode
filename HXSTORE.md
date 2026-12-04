@@ -855,7 +855,7 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 
 ### What Works
 
-- **LZ4 decompression** of all data records (100% success rate with lenient decoder)
+- **LZ4 decompression** with reported completeness. The CLI audit distinguishes declared-length output, slot-tail recovery, and remaining length mismatches.
 - **Email record identification** via IPM.Note marker in decompressed data
 - **Sender extraction** -- email address and display name (UTF-16LE)
 - **Subject line extraction** (UTF-16LE)
@@ -866,7 +866,7 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 - **Record enumeration**, ID-based lookup, and format type classification
 - **Blob page decompression** for type-4 (LZ4) blob pages (99.5% success with standard library)
 - **Record format type classification** distinguishing emails, metadata, entities, and rich content
-- **Folder/mailbox mapping** -- 100% resolution of email-to-folder membership via 16-byte reference pattern at offset 1520 in 0x10013 records. 12 folders discovered including Inbox, Sent Mail, Drafts, Spam, Archive, Trash, and custom folders.
+- **Folder/mailbox mapping** via a 16-byte reference pattern at offset 1520 in the original sample. Other profile layouts may expose folder definitions without recognizable message references.
 - **ObjectType classification** -- uint16 at offset 44 in 0x10013 records distinguishes emails (0xBF), folders (0x4D), contacts (0xE0), calendar items (0x68), and search sessions (0x120)
 - **Incoming/outgoing mail filtering** -- folder membership enables direction-based filtering (Sent Mail = outgoing, all others = incoming)
 
@@ -877,7 +877,7 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 | Gap | Description |
 |-----|-------------|
 | Structured property decoding | The property format within decompressed records is not decoded as structured TLV. Relies on heuristic regex extraction. |
-| ~~Folder/label mapping~~ | **SOLVED** -- see [Folder/Mailbox Mapping](#foldermailbox-mapping). 100% resolution via 16-byte reference pattern at offset 1520. |
+| Folder and category membership across profiles | Folder definitions are recoverable in some layouts. The fixed message offset is sample-specific, and category assignments require a separate decoder. |
 | Attachment-to-record association | Attachments exist on the filesystem but cannot be programmatically linked to their parent records. |
 | Index page traversal | B-tree index pages are identified but not parsed; lookups require full sequential scan. |
 | Calendar event fields | Start/end times, location, attendees are not mapped. |
@@ -886,6 +886,18 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 ---
 
 ## 17. Approach to Further Reverse Engineering
+
+### Coverage milestones
+
+- Validate record enumeration against Cola allocation and indexes, including free slots, duplicate IDs, and profile changes.
+- Resolve declared-length discrepancies by layout variant. A slot-tail recovery accepts two in-slot bytes only when the decode consumes both, preserves the original prefix, and produces the observed three-byte overrun before normalizing to the declared length.
+- Identify message property types with fixtures that change one value at a time. Cover sender and recipient roles, Internet Message-ID, timestamps, read/flag/download state, folder membership and category assignments.
+- Link bodies and attachments by validated identifiers. Compare downloaded, remote-only and unavailable content against ground truth.
+- Map calendar, contact, and other record types with controlled source fixtures. Keep unknown types observable in aggregate audits.
+
+For each milestone, add positive and negative fixture tests and record observed coverage separately from format claims. A successful decode on one Outlook profile does not establish coverage across profiles or versions.
+
+### Research techniques
 
 1. **Differential analysis**: Create an email with known content, sync Outlook, compare the HxStore before and after to isolate the new record and map exact byte offsets to known fields.
 

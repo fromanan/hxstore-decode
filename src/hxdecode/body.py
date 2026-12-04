@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Iterator
 
 from hxdecode.constants import MSG_DATA_ID_OFFSETS
-from hxdecode.decompress import decompress_record
+from hxdecode.decompress import decode_store_record
 from hxdecode.extract import extract_utf16le_strings
 from hxdecode.parser import HxStoreFile, RawRecord
 
@@ -149,10 +149,10 @@ class BodyIndex:
         profile_dir = self._store.path.parent
 
         for rec in self._store.iter_data_records():
+            if len(rec.raw_data) < 12:
+                continue
             raw_ft = struct.unpack_from("<I", rec.raw_data, 8)[0]
-            rid, decompressed = decompress_record(
-                rec.raw_data, rec.slot_header.size_b
-            )
+            rid, decompressed, _ = decode_store_record(self._store, rec)
             utf16 = extract_utf16le_strings(decompressed)
             self._all_records[rid] = (raw_ft, decompressed, utf16)
 
