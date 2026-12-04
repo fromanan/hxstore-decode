@@ -924,3 +924,7 @@ For each milestone, add positive and negative fixture tests and record observed 
 - **LZ4 Block Format Specification**: https://github.com/lz4/lz4/blob/dev/doc/lz4_Block_format.md
 
 No other public documentation of the Nostromoi/HxStore internal format is known to exist as of March 2026.
+
+### Folder observations from New Outlook sync diagnostics
+
+The local `Osa` response files are independent of the HxStore binary format. An explicit message header carries a nested `ViewId/ImmId`, and `GetFolder` responses associate those immutable folder IDs with names. `hxdecode.sync_folders.SyncFolderIndex` corroborates one HxStore Internet Message-ID candidate with the display timestamp and requires a unique remote item identity. The resulting folder observation carries the source response's log time. It is historical evidence and cannot prove a folder is still current after the last observed sync response. New Outlook category assignments remain unresolved.
