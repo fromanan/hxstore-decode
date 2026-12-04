@@ -46,3 +46,18 @@ def test_validates_bitmap_population_without_treating_size_as_scan_limit(tmp_pat
 def test_rejects_unverified_bitmap_layouts(tmp_path, options):
     with HxStoreFile(write_store(tmp_path, **options)) as store:
         assert read_allocation_summary(store) is None
+
+
+def test_accepts_slot_aligned_partial_page_when_bitmap_population_agrees(tmp_path):
+    with HxStoreFile(write_store(tmp_path, padding=4 * SLOT_SIZE)) as store:
+        summary = read_allocation_summary(store)
+    assert summary == AllocationSummary(PAGE_SIZE, 4, 28, 3)
+
+
+def test_rejects_ambiguous_trailing_bitmap_bits(tmp_path):
+    path = write_store(tmp_path, padding=4 * SLOT_SIZE)
+    data = bytearray(path.read_bytes())
+    data[PAGE_SIZE:PAGE_SIZE + 4] = b"\x03\x00\x00\x80"
+    path.write_bytes(data)
+    with HxStoreFile(path) as store:
+        assert read_allocation_summary(store) is None

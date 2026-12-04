@@ -29,7 +29,7 @@ def read_allocation_summary(store: HxStoreFile) -> AllocationSummary | None:
     offset = header.bitmap_offset
     logical_size = header.total_size
     if (
-        store.file_size % PAGE_SIZE
+        store.file_size % SLOT_SIZE
         or offset < PAGE_SIZE
         or offset % PAGE_SIZE
         or not 0 < logical_size <= store.file_size
@@ -38,13 +38,21 @@ def read_allocation_summary(store: HxStoreFile) -> AllocationSummary | None:
         return None
 
     physical_slots = store.file_size // SLOT_SIZE
-    bitmap_bytes = physical_slots // 8
+    bitmap_bytes = (physical_slots + 7) // 8
     if offset + bitmap_bytes > store.file_size:
         return None
     first_page = offset // PAGE_SIZE
     pages = (bitmap_bytes + PAGE_SIZE - 1) // PAGE_SIZE
     bitmap = b"".join(store.page_data(page) for page in range(first_page, first_page + pages))
-    allocated_slots = sum(value.bit_count() for value in bitmap[:bitmap_bytes])
+    bitmap = bitmap[:bitmap_bytes]
+    # Without independent bit-order evidence, accept a partial byte only
+    # when its out-of-range positions are clear in either ordering.
+    remaining = physical_slots % 8
+    if remaining:
+        mask = (1 << remaining) - 1
+        if bitmap[-1] & ~(mask & (mask << (8 - remaining))):
+            return None
+    allocated_slots = sum(value.bit_count() for value in bitmap)
     if allocated_slots != logical_size // SLOT_SIZE:
         return None
     return AllocationSummary(offset, bitmap_bytes, physical_slots, allocated_slots)
