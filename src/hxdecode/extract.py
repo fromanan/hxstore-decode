@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import re
 import struct
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Callable
 
 from hxdecode.constants import (
@@ -411,49 +412,55 @@ def _ticks_to_datetime(ticks: int) -> datetime:
     return _DOTNET_EPOCH + timedelta(seconds=ticks / DOTNET_TICKS_PER_SECOND)
 
 
-def extract_dotnet_timestamp(data: bytes) -> datetime | None:
-    """Extract the displayTime from the .NET ticks sentinel block.
+@dataclass(frozen=True, slots=True)
+class MessageTimes:
+    sent_at: datetime | None
+    received_at: datetime | None
 
-    HxStore records contain a 48-byte timestamp block where the
-    displayTime is stored as a .NET ticks int64 (100-nanosecond
-    intervals since 0001-01-01 UTC). The block is identified by a
-    sentinel value ``FF 3F 37 F4 75 28 CA 2B`` that brackets the
-    timestamp.
 
-    Args:
-        data: Decompressed record payload bytes.
+def decode_datetime_ticks(ticks: int) -> datetime | None:
+    """Decode a .NET tick field at microsecond precision."""
+    try:
+        timestamp = _DOTNET_EPOCH + timedelta(microseconds=ticks // 10)
+    except OverflowError:
+        return None
+    return timestamp if 1990 <= timestamp.year <= 2100 else None
 
-    Returns:
-        The email's display/send time, or None if the sentinel block
-        is not found.
-    """
+
+def _display_time_block(data: bytes) -> tuple[int, int] | None:
     pos = 0
-    while True:
-        idx = data.find(DOTNET_SENTINEL, pos)
-        if idx == -1:
+    while (offset := data.find(DOTNET_SENTINEL, pos)) >= 0:
+        pos = offset + 1
+        if offset + 24 > len(data):
             break
-
-        # The displayTime is the 8 bytes immediately AFTER the sentinel
-        ts_offset = idx + 8
-        if ts_offset + 8 > len(data):
-            break
-
-        ticks = struct.unpack_from("<q", data, ts_offset)[0]
-
-        # Verify it's in plausible range
-        if DOTNET_TICKS_MIN <= ticks <= DOTNET_TICKS_MAX:
-            # Verify: next 8 bytes should also be the sentinel
-            verify_offset = ts_offset + 8
-            if verify_offset + 8 <= len(data):
-                if data[verify_offset : verify_offset + 8] == DOTNET_SENTINEL:
-                    try:
-                        return _ticks_to_datetime(ticks)
-                    except (OSError, OverflowError, ValueError):
-                        pass
-
-        pos = idx + 1
-
+        ticks = struct.unpack_from("<q", data, offset + 8)[0]
+        if DOTNET_TICKS_MIN <= ticks <= DOTNET_TICKS_MAX and data[offset + 16:offset + 24] == DOTNET_SENTINEL:
+            return offset, ticks
     return None
+
+
+def extract_dotnet_timestamp(data: bytes) -> datetime | None:
+    """Extract the display timestamp from the bracketed .NET tick field."""
+    block = _display_time_block(data)
+    return _ticks_to_datetime(block[1]) if block else None
+
+
+_RICH_TIME_FORMATS = frozenset((0x0260, 0x02B0, 0x02B1, 0x03B0, 0x101F0, 0x209F0))
+
+
+def decode_rich_message_times(record_format: int, data: bytes) -> MessageTimes | None:
+    """Recover times in slot layouts with a repeated receive timestamp."""
+    if record_format not in _RICH_TIME_FORMATS:
+        return None
+    block = _display_time_block(data)
+    if block is None:
+        return None
+    anchor, received_ticks = block
+    if len(data) < anchor + 560 or struct.unpack_from("<Q", data, anchor + 552)[0] != received_ticks:
+        return None
+    sent_ticks = struct.unpack_from("<Q", data, anchor + 448)[0]
+    sent = decode_datetime_ticks(sent_ticks)
+    return MessageTimes(sent, decode_datetime_ticks(received_ticks)) if sent else None
 
 
 def extract_display_time(

@@ -62,3 +62,25 @@ def test_message_times_require_validated_main_message_section():
     assert decode_mixed_message_times(22, data) is None
     struct.pack_into("<Q", data, 562, (1 << 64) - 1)
     assert decode_mixed_message_times(21, data) == MixedMessageTimes(sent, None)
+
+
+def test_rich_slot_times_require_matching_received_value_and_known_format():
+    from datetime import datetime, timezone
+
+    from hxdecode.constants import DOTNET_SENTINEL
+    from hxdecode.extract import MessageTimes, decode_rich_message_times
+
+    data = bytearray(600)
+    anchor = 20
+    received = datetime(2026, 12, 4, 15, 10, 4, tzinfo=timezone.utc)
+    sent = received.replace(second=2)
+    epoch = datetime(1, 1, 1, tzinfo=timezone.utc)
+    for offset, date in ((8, received), (448, sent), (552, received)):
+        delta = date - epoch
+        struct.pack_into("<Q", data, anchor + offset, (delta.days * 86400 + delta.seconds) * 10_000_000)
+    data[anchor:anchor + 8] = DOTNET_SENTINEL
+    data[anchor + 16:anchor + 24] = DOTNET_SENTINEL
+    assert decode_rich_message_times(0x02B0, data) == MessageTimes(sent, received)
+    assert decode_rich_message_times(0x10013, data) is None
+    data[anchor + 552] ^= 1
+    assert decode_rich_message_times(0x02B0, data) is None

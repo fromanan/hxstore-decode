@@ -1046,3 +1046,10 @@ timestamps at absolute offsets 562 (received) and 1002 (sent). The decoder
 requires that both offsets lie inside the recognized section. Both fields
 were corroborated against independent sync observations, including records
 where sent and display timestamps differ.
+
+Six non-mixed mail slot formats share another timestamp layout. With the
+first valid display-time sentinel as the anchor, the sent timestamp is at
+`+448` and the receive timestamp occurs at both `+8` and `+552`. The decoder
+checks that the receive ticks agree exactly and that the sent timestamp is
+plausible before exposing either field. The viewer favors separately observed
+sync timestamps when both sources are available.

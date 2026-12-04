@@ -1,8 +1,9 @@
 """Decode structurally verified 0x10013 mixed-record headers."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 import struct
+
+from hxdecode.extract import MessageTimes as MixedMessageTimes, decode_datetime_ticks
 
 
 MIXED_FORMAT = 0x10013
@@ -77,24 +78,6 @@ def iter_mixed_section_headers(record_id: int, data: bytes):
             yield MixedSectionHeader(offset, length, subtype, object_type)
 
 
-@dataclass(frozen=True, slots=True)
-class MixedMessageTimes:
-    sent_at: datetime | None
-    received_at: datetime | None
-
-
-_DOTNET_EPOCH = datetime(1, 1, 1, tzinfo=timezone.utc)
-
-
-def _mixed_timestamp(data: bytes, offset: int) -> datetime | None:
-    ticks = struct.unpack_from("<Q", data, offset)[0]
-    try:
-        timestamp = _DOTNET_EPOCH + timedelta(microseconds=ticks // 10)
-    except OverflowError:
-        return None
-    return timestamp if 1990 <= timestamp.year <= 2100 else None
-
-
 def decode_mixed_message_times(record_id: int, data: bytes) -> MixedMessageTimes | None:
     """Decode sent and received timestamps for the corroborated message-header layout."""
     header = decode_mixed_header(record_id, data)
@@ -105,5 +88,6 @@ def decode_mixed_message_times(record_id: int, data: bytes) -> MixedMessageTimes
             continue
         if section.offset + _SECTION_HEADER.size + section.declared_length < 1010:
             return None
-        return MixedMessageTimes(_mixed_timestamp(data, 1002), _mixed_timestamp(data, 562))
+        return MixedMessageTimes(decode_datetime_ticks(struct.unpack_from("<Q", data, 1002)[0]),
+                                 decode_datetime_ticks(struct.unpack_from("<Q", data, 562)[0]))
     return None
