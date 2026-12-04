@@ -1261,3 +1261,15 @@ different complete cached message in the same account. Both pairs
 differed in Internet Message-ID, sender, subject, and send and receive
 timestamps. A key and preview match alone are insufficient for body
 recovery.
+
+### Named-property category check
+
+A read-only scan of 5,462 length-valid slots and 12,061 decoded
+blobs found no literal `PS_PUBLIC_STRINGS` property-set GUID in
+binary, ASCII, or UTF-16LE form. Two untyped blobs contained the
+UTF-16LE substring `keywords`, but neither contained it as a
+standalone extracted string or carried an `IPM.Note` marker.
+Other encodings and property identifiers remain unverified.
+
+In the sampled GetMessage logs, all 5,664 observed `MipLabelId`
+fields were empty. This field yielded no message category evidence.
