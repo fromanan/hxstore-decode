@@ -113,6 +113,11 @@ class MessageMetadata:
     forwarded: bool | None = None
     from_name: str | None = None
     from_address: str | None = None
+    unread_count: int | None = None
+    flagged: bool | None = None
+    has_draft: bool | None = None
+    read_receipt_requested: bool | None = None
+    read_receipt_pending: bool | None = None
 
 
 def boolean(value):
@@ -294,6 +299,8 @@ class SyncFolderIndex:
             timestamp = utc_time(info.get("DisplayTime", ""))
             from_node = next((node for node in header if tag(node) == "From"), None)
             sender = fields(from_node) if from_node is not None else {}
+            unread = info.get("UnReadCount", "")
+            unread_count = int(unread) if unread.isascii() and unread.isdecimal() and len(unread) <= 9 else None
             observation = (
                 FolderObservation(
                     account, item, folder_id, catalog.name, timestamp, stamp,
@@ -310,6 +317,11 @@ class SyncFolderIndex:
                         boolean(info.get("IsForwardedMail")),
                         visible_value(sender.get("DisplayName")),
                         visible_value(sender.get("EmailAddress")),
+                        unread_count,
+                        boolean(info.get("Flagged")),
+                        boolean(info.get("HasDraft")),
+                        boolean(info.get("IsReadReceiptRequested")),
+                        boolean(info.get("IsReadReceiptPending")),
                     ),
                 )
                 if catalog and timestamp else None

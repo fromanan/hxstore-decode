@@ -259,3 +259,16 @@ def test_explicit_reply_parent_requires_matching_message_data(tmp_path):
             assert result.in_reply_to_id == "parent-item"
         else:
             assert result is None
+
+
+def test_header_flags_distinguish_false_values_from_omitted_fields(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    state = ("<UnReadCount>1</UnReadCount><Flagged>0</Flagged><HasDraft>1</HasDraft>"
+             "<IsReadReceiptRequested>1</IsReadReceiptRequested>")
+    header = message("item-1").replace("</MessageHeader>", state + "</MessageHeader>")
+    write_log(tmp_path, "GetMessageHeaderById", 2, header)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    metadata = SyncFolderIndex(tmp_path).resolve(["<fixture@example.test>"], when).metadata
+    assert metadata.unread_count == 1
+    assert metadata.flagged is False and metadata.has_draft is True
+    assert metadata.read_receipt_requested is True and metadata.read_receipt_pending is None
