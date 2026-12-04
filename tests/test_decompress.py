@@ -54,3 +54,36 @@ def test_recovers_when_nominal_payload_ends_after_last_literal(tmp_path):
     with HxStoreFile(path) as store:
         record = next(store.iter_data_records())
         assert decode_store_record(store, record) == (7, b"A" * 7, "recovered_slot_tail")
+
+
+def test_recovers_tail_from_final_slot_of_multi_page_record(tmp_path):
+    path = tmp_path / "HxStore.hxd"
+    literal_length = PAGE_SIZE + 30
+    extension, remainder = divmod(literal_length - 15, 255)
+    compressed = bytes([0xF5]) + b"\xff" * extension + bytes([remainder]) + b"A" * literal_length
+    raw = struct.pack("<Q", 7) + compressed
+    expected = literal_length + 6  # the match emits nine bytes, three beyond declared
+    header = struct.pack("<Q8sIIII", 1, b"DATA0001", 8, len(raw), 8 + expected, 4)
+    pages = (header + raw + b"\x01\x00").ljust(PAGE_SIZE * 2, b"\0")
+    path.write_bytes(HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + pages)
+    with HxStoreFile(path) as store:
+        record = next(store.iter_data_records())
+        assert decode_store_record(store, record) == (7, b"A" * expected, "recovered_slot_tail")
+
+
+def test_recovery_never_reads_tail_from_next_unoccupied_slot(tmp_path):
+    path = tmp_path / "HxStore.hxd"
+    literal_length = PAGE_SIZE + 412
+    while True:
+        extension, remainder = divmod(literal_length - 15, 255)
+        compressed = bytes([0xF5]) + b"\xff" * extension + bytes([remainder]) + b"A" * literal_length
+        if (32 + 8 + len(compressed)) % 512 == 0:
+            break
+        literal_length += 1
+    raw = struct.pack("<Q", 7) + compressed
+    header = struct.pack("<Q8sIIII", 1, b"DATA0001", 8, len(raw), 8 + literal_length + 6, 4)
+    pages = (header + raw + b"\x01\x00").ljust(PAGE_SIZE * 3, b"\0")
+    path.write_bytes(HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + pages)
+    with HxStoreFile(path) as store:
+        record = next(store.iter_data_records())
+        assert decode_store_record(store, record)[2] == "length_mismatch"

@@ -88,12 +88,15 @@ def decode_store_record(
     ):
         return record_id, data, "length_mismatch"
 
-    end = header.file_offset % PAGE_SIZE + SLOT_HEADER_SIZE + header.size_a
-    if (-end) % SLOT_SIZE < 2 or end + 2 > PAGE_SIZE:
+    # Multi-page records end in a later page. The two bytes must still lie
+    # inside the record's final occupied slot, never in the following slot.
+    end = header.file_offset + SLOT_HEADER_SIZE + header.size_a
+    if (-end) % SLOT_SIZE < 2 or end + 2 > store.file_size:
         return record_id, data, "length_mismatch"
 
-    page = store.page_data(header.file_offset // PAGE_SIZE)
-    extended = compressed + page[end:end + 2]
+    page_number, page_offset = divmod(end, PAGE_SIZE)
+    page = store.page_data(page_number)
+    extended = compressed + page[page_offset:page_offset + 2]
     # The observed variant's final match expands three bytes past the
     # declared size. Check the full match without clipping at that size.
     repaired, consumed, reason = _lz4_block_decompress_lenient(extended, expected + 4)
