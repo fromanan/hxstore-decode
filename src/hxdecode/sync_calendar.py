@@ -135,6 +135,7 @@ class CalendarBinaryReference:
     ascii_offset: int | None
     utf16_offset: int | None
     matching_intervals: tuple[tuple[str, str], ...]
+    matching_interval_offsets: tuple[tuple[str, str, int, int], ...] = ()
 
 
 class CalendarReferenceIndex:
@@ -168,11 +169,20 @@ class CalendarReferenceIndex:
             utf16_offset = payload.find(utf16_id)
             if ascii_offset < 0 and utf16_offset < 0:
                 continue
-            matches = tuple(sorted(
-                (start, end) for start_ticks, end_ticks, start, end in intervals
-                if start_ticks in payload and end_ticks in payload
-            ))
+            matches = []
+            for start_ticks, end_ticks, start, end in intervals:
+                start_offset = payload.find(start_ticks)
+                if start_offset < 0:
+                    continue
+                # A zero-length interval still needs two separate timestamp fields.
+                search_start = start_offset + len(start_ticks) if start_ticks == end_ticks else 0
+                end_offset = payload.find(end_ticks, search_start)
+                if end_offset >= 0:
+                    matches.append((start, end, start_offset, end_offset))
+            matches.sort()
             yield CalendarBinaryReference(
                 identity, ascii_offset if ascii_offset >= 0 else None,
-                utf16_offset if utf16_offset >= 0 else None, matches,
+                utf16_offset if utf16_offset >= 0 else None,
+                tuple((start, end) for start, end, _, _ in matches),
+                tuple(matches),
             )

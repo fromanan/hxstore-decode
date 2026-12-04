@@ -89,6 +89,14 @@ def test_binary_calendar_reference_requires_full_identifier_and_both_interval_ti
     assert ref.utf16_offset == 0 and ref.matching_intervals == ()
     [ref] = index.references(data + ticks(event.ends_at))
     assert ref.matching_intervals == ((event.starts_at.isoformat(), event.ends_at.isoformat()),)
+    assert ref.matching_interval_offsets == (
+        (event.starts_at.isoformat(), event.ends_at.isoformat(), len(data) - 8, len(data)),
+    )
+    same_time = CalendarReferenceIndex([replace(event, global_object_id=ident, ends_at=event.starts_at)])
+    [single_timestamp] = same_time.references(data)
+    assert single_timestamp.matching_intervals == ()
+    [two_timestamps] = same_time.references(data + ticks(event.starts_at))
+    assert two_timestamps.matching_interval_offsets[0][2:] == (len(data) - 8, len(data))
     assert not list(index.references(data[2:]))
 
 
