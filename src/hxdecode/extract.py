@@ -694,7 +694,7 @@ def decode_rich_recipient_candidates(
     record_format: int, data: bytes, expected_count: int, *, allow_partial: bool = False,
 ) -> tuple[tuple[str, str], ...]:
     """Read adjacent address/name pairs bounded by the sync recipient count."""
-    if record_format != 0x02B0 or data[:4] != b"\x02\0\0\0" or expected_count <= 0:
+    if record_format not in (0x0260, 0x02B0, 0x02B1) or data[:4] != b"\x02\0\0\0" or expected_count <= 0:
         return ()
     anchor = _display_time_block(data)
     if anchor is None:

@@ -1072,7 +1072,7 @@ prefix and a valid send timestamp, with the receive ticks repeated at the
 usual offset. This locates the folder pointer and recovers send/receive
 timestamps. The adjacent timestamp's meaning remains unverified.
 
-In rich `0x02B0` slots, a recipient list can appear after the closed HTML
+In rich `0x0260`, `0x02B0`, and `0x02B1` slots, a recipient list can appear after the closed HTML
 body and immediately before the timestamp anchor. Accept it only when
 the trailing UTF-16LE address/name pairs are complete, contiguous as
 fields, distinct by address, and agree in number with the independently
