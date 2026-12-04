@@ -140,3 +140,33 @@ def iter_draft_save_actions(profile: Path):
             account, guid, draft_id, reference, visible_value(acknowledged.get("ImmConversationId")),
             visible_value(sent.get("DraftType")), observed_at,
         )
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarCategoryUpdate:
+    account_id: str
+    request_guid: str
+    calendar_id: str
+    item_id: str
+    observed_at: str
+    category_names: tuple[str, ...]
+    redacted_category_count: int
+
+
+def iter_calendar_category_updates(profile: Path):
+    """Yield accepted calendar category lists with corroborated event identity."""
+    for account, guid, observed_at, request, response in _iter_acknowledged_requests(
+        profile / "Osa", "UpdateEvent", "UpdateEvent",
+    ):
+        sent = fields(request)
+        calendar = visible_value(sent.get("ImmCalendarId"))
+        item = visible_value(sent.get("ImmId"))
+        lists = [node for node in request if tag(node) == "CategoryList"]
+        if not calendar or not item or item != fields(response).get("ImmId") or len(lists) != 1:
+            continue
+        values = [(node.text or "").strip() for node in lists[0]]
+        if any(tag(node) != "Categories" or len(node) for node in lists[0]) or not all(values):
+            continue
+        names = tuple(dict.fromkeys(value for value in values if visible_value(value)))
+        yield CalendarCategoryUpdate(account, guid, calendar, item, observed_at, names,
+                                     sum(visible_value(value) is None for value in values))

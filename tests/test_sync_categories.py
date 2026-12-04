@@ -53,3 +53,27 @@ def test_account_categories_keep_successful_snapshot_after_failed_response(tmp_p
             """)
     [category] = iter_sync_categories(tmp_path)
     assert category.category_id == "1"
+
+
+def test_calendar_category_update_requires_matching_acknowledged_item(tmp_path):
+    from hxdecode.sync_actions import iter_calendar_category_updates
+
+    folder = tmp_path / "Osa"
+    folder.mkdir()
+    for sequence, response_item in [(1, "event"), (2, "different-event")]:
+        context = (f"<AccountId>account</AccountId><RequestGuid>req-{sequence}</RequestGuid>"
+                   "<LogTime>2026-10-01T12:00:00Z</LogTime>")
+        request = ("<ImmId>event</ImmId><ImmCalendarId>calendar</ImmCalendarId>"
+                   "<CategoryList><Categories>Planning</Categories>"
+                   "<Categories>pii:opaque</Categories></CategoryList>")
+        for suffix, root, content in (
+            ("req", "request", f"<UpdateEvent>{request}</UpdateEvent>"),
+            ("res", "response", f"<StatusCode>Success</StatusCode><UpdateEvent>"
+                                f"<ImmId>{response_item}</ImmId></UpdateEvent>"),
+        ):
+            with gzip.open(folder / f"sync.UpdateEvent.{sequence}.{suffix}.xmlgz", "wt") as stream:
+                stream.write(f"<{root}>{context}{content}</{root}>")
+    [update] = iter_calendar_category_updates(tmp_path)
+    assert (update.item_id, update.calendar_id) == ("event", "calendar")
+    assert update.category_names == ("Planning",)
+    assert update.redacted_category_count == 1

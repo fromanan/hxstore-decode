@@ -1219,3 +1219,9 @@ found category fields only in the two category catalog operations.
 This profile had no category-specific request or response outside
 those catalog operations. The account catalog logs use the status
 `Ok`, and the master catalog logs use `Success`.
+
+Paired local `UpdateEvent` requests and successful acknowledgments
+provide historical calendar category lists when both carry the same
+immutable event ID. The decoder retains the requested calendar ID,
+observed time, visible names, and a count of redacted entries.
+These observations carry no message identity.
