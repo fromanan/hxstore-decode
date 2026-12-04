@@ -82,3 +82,25 @@ def test_calendar_category_update_requires_matching_acknowledged_item(tmp_path):
     assert (update.item_id, update.calendar_id) == ("event", "calendar")
     assert update.category_names == ("Planning",)
     assert update.redacted_category_count == 1
+
+
+def test_folder_enumeration_preserves_explicit_membership(tmp_path):
+    from hxdecode.sync_actions import iter_folder_message_observations
+
+    folder = tmp_path / "Osa"
+    folder.mkdir()
+    operation = "GetMessageIdInFolderV2"
+    for seq, search_folder in [(1, ""), (2, "search")]:
+        context = (f"<AccountId>account</AccountId><RequestGuid>request-{seq}</RequestGuid>"
+                   "<LogTime>2026-10-01T12:00:00Z</LogTime>")
+        for suffix, root, content in (
+            ("req", "request", "<FolderImmId_Substrate>folder</FolderImmId_Substrate>"),
+            ("res", "response", f"<SearchFolderId_Substrate>{search_folder}</SearchFolderId_Substrate>"
+                                "<MessageIds_Substrate><ImmId>item</ImmId></MessageIds_Substrate>"),
+        ):
+            status = "<StatusCode>Success</StatusCode>" if suffix == "res" else ""
+            with gzip.open(folder / f"sync.{operation}.{seq}.{suffix}.xmlgz", "wt") as stream:
+                stream.write(f"<{root}>{context}{status}<{operation}_Substrate>"
+                             f"{content}</{operation}_Substrate></{root}>")
+    [record] = iter_folder_message_observations(tmp_path)
+    assert (record.account_id, record.folder_id, record.item_id) == ("account", "folder", "item")

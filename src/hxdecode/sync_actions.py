@@ -181,3 +181,30 @@ def iter_calendar_category_updates(
         yield CalendarCategoryUpdate(account, guid, calendar, item, observed_at, names,
                                      sum(visible_value(value) is None for value in values),
                                      tuple(sorted(matching_ids)))
+
+
+@dataclass(frozen=True, slots=True)
+class FolderMessageObservation:
+    account_id: str
+    folder_id: str
+    item_id: str
+    observed_at: str
+
+
+def iter_folder_message_observations(profile: Path):
+    """Yield historical item membership from acknowledged folder enumeration pages."""
+    operation = "GetMessageIdInFolderV2"
+    payload_tag = "GetMessageIdInFolderV2_Substrate"
+    for account, _, observed_at, request, response in _iter_acknowledged_requests(
+        profile / "Osa", operation, payload_tag,
+    ):
+        folders = [visible_value((node.text or "").strip())
+                   for node in request if tag(node) == "FolderImmId_Substrate"]
+        if len(folders) != 1 or not folders[0] or fields(response).get("SearchFolderId_Substrate"):
+            continue
+        items = {
+            visible_value(fields(node).get("ImmId"))
+            for node in response if tag(node) == "MessageIds_Substrate"
+        }
+        for item in sorted(items - {None}):
+            yield FolderMessageObservation(account, folders[0], item, observed_at)
