@@ -10,7 +10,7 @@ from hxdecode.blob import BlobDecode
 from hxdecode.body import extract_html_body, has_closed_html, html_to_text, message_id_candidates, read_efm_body
 from hxdecode.files import resolve_profile_file
 from hxdecode.mixed import decode_mixed_header
-from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
+from hxdecode.extract import decode_rich_message_times, extract_dotnet_timestamp, extract_utf16le_strings
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +33,7 @@ class BlobBodyIndex:
         self._external: dict[tuple[frozenset[str], datetime], set[tuple[int, Path]]] = {}
         self._bodies: dict[tuple[str, datetime], BlobBody | None] = {}
 
+        self._offsets_by_times: dict[tuple[str, datetime, datetime], set[int]] = {}
         self._offsets_by_identity: dict[tuple[str, datetime], set[int]] = {}
         self._by_offset: dict[int, tuple[BlobBody, frozenset[str], datetime | None]] = {}
 
@@ -55,6 +56,10 @@ class BlobBodyIndex:
             return
         candidate = BlobBody(blob.offset, html)
         self._by_offset[blob.offset] = (candidate, message_ids, when)
+        times = decode_rich_message_times(0x02B0, payload)
+        if times and times.sent_at and times.received_at and times.sent_at != times.received_at:
+            for message_id in message_ids:
+                self._offsets_by_times.setdefault((message_id, times.sent_at, times.received_at), set()).add(blob.offset)
         if when is None:
             return
         for message_id in message_ids:
@@ -144,11 +149,23 @@ class BlobBodyIndex:
         confirmed_message_id: str | None = None,
     ) -> BlobBody | None:
         """Corroborate a unique complete body with identity, time, and preview."""
+        offsets = set().union(*(self._offsets_by_identity.get((mid, display_time), ()) for mid in header_ids))
+        return self._match_preview(offsets, header_ids, preview, confirmed_message_id)
+
+    def resolve_by_message_times(
+        self, header_ids: frozenset[str], sent_at: datetime, received_at: datetime,
+        preview: str, confirmed_message_id: str,
+    ) -> BlobBody | None:
+        """Require a confirmed identity, two exact times, and a matching preview."""
+        if not confirmed_message_id or sent_at == received_at:
+            return None
+        offsets = self._offsets_by_times.get((confirmed_message_id, sent_at, received_at), set())
+        return self._match_preview(offsets, header_ids, preview, confirmed_message_id)
+
+    def _match_preview(self, offsets, header_ids, preview, confirmed_message_id):
         prefix = " ".join(unescape(preview).split()).casefold()
         if len(prefix) < 40:
             return None
-
-        offsets = set().union(*(self._offsets_by_identity.get((mid, display_time), ()) for mid in header_ids))
         candidates = {}
         for offset in sorted(offsets):
             body, body_ids, _ = self._by_offset[offset]

@@ -145,3 +145,22 @@ def test_external_blob_reference_requires_exact_header_and_preview(tmp_path):
     assert result.source_file == reference[2:] and result.offset == 512
     assert index.resolve_external_preview(tmp_path, ids, WHEN, prefix + " different", MSG_ID) is None
     assert index.resolve_external_preview(tmp_path, ids | {"<other@example.test>"}, WHEN, prefix, None) is None
+
+
+def test_body_by_message_times_requires_exact_distinct_times_and_preview():
+    prefix = "A long preview that matches this synthetic body exactly."
+    original = blob(text=prefix + " Remaining body.")
+    anchor = original.payload.find(DOTNET_SENTINEL)
+    data = bytearray(original.payload.ljust(anchor + 560, b"\0"))
+    received_ticks = struct.unpack_from("<Q", data, anchor + 8)[0]
+    struct.pack_into("<Q", data, anchor + 448, received_ticks - 10_000_000)
+    struct.pack_into("<Q", data, anchor + 552, received_ticks)
+    from datetime import timedelta
+    sent = WHEN - timedelta(seconds=1)
+    index = BlobBodyIndex()
+    index.add(BlobDecode(512, 20, len(data), "decoded", bytes(data)))
+    ids = frozenset({MSG_ID})
+    assert index.resolve_by_message_times(ids, sent, WHEN, prefix, MSG_ID).offset == 512
+    assert index.resolve_by_message_times(ids, WHEN, WHEN, prefix, MSG_ID) is None
+    assert index.resolve_by_message_times(ids, sent, WHEN, prefix, "<unknown@example.test>") is None
+    assert index.resolve_by_message_times(ids, sent, WHEN, prefix + " mismatch", MSG_ID) is None

@@ -1090,3 +1090,8 @@ usable display timestamp, independent sync evidence can still corroborate an
 identity. Require one candidate identity with exact local sent and received
 timestamps, and require those timestamps to differ from each other. An
 available display timestamp must also agree.
+
+A rich HTML blob with a different display timestamp can still corroborate
+a preview-only record. Require the confirmed Internet Message-ID, compatible
+candidate IDs, exact and distinct sent and received times, one distinct
+complete HTML body, and a matching stored preview prefix.
