@@ -1,0 +1,70 @@
+"""Decode the observed Outlook OMC category.cfg catalog format."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+
+_HEADER = bytes.fromhex("03016a000001454945c2")
+_ENTRY = bytes.fromhex("014703")
+_LABEL = bytes.fromhex("00014603")
+_NEXT = bytes.fromhex("01014945c2")
+_END = bytes.fromhex("010101")
+_LIMIT = 1024 * 1024
+
+
+@dataclass(frozen=True, slots=True)
+class OmcCategory:
+    category_id: str
+    name: str
+    color_code: int
+
+
+def decode_omc_categories(data: bytes) -> tuple[OmcCategory, ...]:
+    """Decode a complete, recognized catalog, rejecting partial or unknown layouts."""
+    if not data.startswith(_HEADER) or len(data) > _LIMIT:
+        return ()
+    offset = len(_HEADER)
+    categories = []
+    seen = set()
+    while offset + 24 < len(data):
+        color = data[offset]
+        if data[offset + 1:offset + 4] != _ENTRY:
+            return ()
+        ident = data[offset + 4:offset + 20]
+        if not ident.isdigit() or ident in seen or data[offset + 20:offset + 24] != _LABEL:
+            return ()
+        end = data.find(b"\x00", offset + 24)
+        if end < 0:
+            return ()
+        try:
+            name = data[offset + 24:end].decode("utf-8")
+        except UnicodeError:
+            return ()
+        if not name or not name.isprintable() or name.strip() != name:
+            return ()
+        seen.add(ident)
+        categories.append(OmcCategory(ident.decode("ascii"), name, color))
+        tail = end + 1
+        if data[tail:] == _END:
+            return tuple(categories)
+        if data[tail:tail + len(_NEXT)] != _NEXT:
+            return ()
+        offset = tail + len(_NEXT)
+    return ()
+
+
+def read_omc_category_catalogs(profile: Path):
+    """Yield profile-relative source paths and definitions without following them outside the profile."""
+    root = profile.resolve()
+    for path in sorted((root / "Omc").glob("*/category.cfg")):
+        try:
+            resolved = path.resolve(strict=True)
+            relative = resolved.relative_to(root)
+            if resolved != path or not resolved.is_file():
+                continue
+            with resolved.open("rb") as source:
+                payload = source.read(_LIMIT + 1)
+        except (OSError, ValueError):
+            continue
+        for category in decode_omc_categories(payload):
+            yield str(relative), category
