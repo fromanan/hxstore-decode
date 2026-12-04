@@ -36,3 +36,27 @@ def test_rejects_conflicting_bodies_and_ambiguous_blob_ids():
     index.add(blob(1024, "Conflicting"))
     index.add(blob())
     assert index.resolve(MSG_ID, WHEN) is None
+
+
+def test_indexed_body_requires_a_unique_address_matching_time_and_identity():
+    index = BlobBodyIndex()
+    index.add(blob())
+    assert index.resolve_indexed({512}, WHEN, None).offset == 512
+    assert index.resolve_indexed({512}, WHEN, MSG_ID).offset == 512
+    assert index.resolve_indexed({512, 1024}, WHEN, None) is None
+    assert index.resolve_indexed({512}, WHEN.replace(day=2), None) is None
+    assert index.resolve_indexed({512}, WHEN, "<other@example.test>") is None
+
+
+def test_decodes_reference_only_from_verified_message_header():
+    from hxdecode.blob_body import decode_blob_body_reference
+
+    data = bytearray(298)
+    struct.pack_into("<IIHHI", data, 8, 1, len(data), 6, 0x0570, 123)
+    struct.pack_into("<H", data, 44, 0x00BF)
+    struct.pack_into("<I", data, 294, 456)
+    assert decode_blob_body_reference(123, data) == 456
+    assert decode_blob_body_reference(124, data) is None
+    assert decode_blob_body_reference(123, data[:-1]) is None
+    struct.pack_into("<H", data, 44, 0x004D)
+    assert decode_blob_body_reference(123, data) is None

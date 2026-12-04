@@ -900,6 +900,17 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 
 ---
 
+
+### Mixed message header body reference
+
+A validated mixed message header (object type `0x00BF`) stores a little-endian
+rich body record ID at payload offset 294. In 647 independently matched
+header/body pairs, this value agreed with the body blob's Cola index record ID.
+Recovery requires a unique verified blob address for the ID, matching display
+timestamps, complete HTML, and agreement with any independently confirmed
+Internet Message-ID. Index address and size agreement does not establish entry
+liveness.
+
 ## 17. Approach to Further Reverse Engineering
 
 ### Coverage milestones
