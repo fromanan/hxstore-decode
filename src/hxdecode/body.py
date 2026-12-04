@@ -30,6 +30,7 @@ class EmailBody:
     html: str
     text: str
     source: str  # "inline", "messagedata", "sibling", "efmdata", or "preview"
+    source_file: str | None = None
 
 
 # Formats that carry inline HTML bodies
@@ -265,7 +266,8 @@ class BodyIndex:
         for path in self._efm_by_rid.get(record_id, ()):
             html = read_efm_body(path)
             if html:
-                return EmailBody(record_id, html, html_to_text(html), "efmdata")
+                return EmailBody(record_id, html, html_to_text(html), "efmdata",
+                                 path.relative_to(self._store.path.parent.resolve()).as_posix())
         return None
 
     def iter_bodies(self) -> Iterator[tuple[int, EmailBody]]:

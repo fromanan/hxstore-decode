@@ -38,6 +38,7 @@ def test_resolves_account_specific_efm_file_after_corrupt_candidate(tmp_path, mo
     ))])
     result = body.BodyIndex(store).get_body(23)
     assert (result.source, result.text) == ("efmdata", "Fixture")
+    assert result.source_file == "Files/S0/6/EFMData/2.dat"
 
 
 def test_path_resolver_rejects_traversal_and_symlinks(tmp_path):
