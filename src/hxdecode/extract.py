@@ -580,7 +580,17 @@ def _extract_subject_from_sequence(strings: list[str]) -> str:
     return ""
 
 
-def decode_out_of_office_fields(strings, record_format):
+@dataclass(frozen=True, slots=True)
+class OutOfOfficeFields:
+    sender_address: str
+    sender_name: str
+    topic: str
+    preview: str
+    recipient_address: str
+    display_time: datetime | None
+
+
+def decode_out_of_office_fields(strings, record_format, payload=b""):
     """Recover the out-of-office envelope from a bounded short rich-slot sequence."""
     if record_format not in (0x108F1, 0x104F5, 0x104FD):
         return None
@@ -601,7 +611,16 @@ def decode_out_of_office_fields(strings, record_format):
         or recipient != repeated_recipient or not _TEXT_EMAIL_RE.fullmatch(recipient)
     ):
         return None
-    return address, name, topic, preview
+    encoded_marker = marker.encode("utf-16-le")
+    when = None
+    if payload.count(encoded_marker) == 1:
+        anchor = payload.find(encoded_marker) + 303
+        if (payload[anchor:anchor + 8] == DOTNET_SENTINEL
+                and payload[anchor + 16:anchor + 24] == DOTNET_SENTINEL):
+            ticks = struct.unpack_from("<Q", payload, anchor + 8)[0]
+            if DOTNET_TICKS_MIN <= ticks <= DOTNET_TICKS_MAX:
+                when = decode_datetime_ticks(ticks)
+    return OutOfOfficeFields(address, name, topic, preview, recipient, when)
 
 
 

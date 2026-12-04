@@ -43,8 +43,17 @@ def test_oof_fields_use_the_typed_envelope_instead_of_neighboring_mail():
         "Fixture topic", "Fixture topic", "IPM.Notesteve@example.test", "Steve Example",
         "IPM.Note", "IPM.Note.Rules.OofTemplate.Microsoft", "mailbox@example.test", "mailbox@example.test",
     ]
-    assert decode_out_of_office_fields(strings, 0x108F1) == (
+    import struct
+    from hxdecode.constants import DOTNET_SENTINEL, DOTNET_TICKS_MIN
+
+    marker = "IPM.Note.Rules.OofTemplate.Microsoft".encode("utf-16-le")
+    payload = marker.ljust(303, b"\0") + DOTNET_SENTINEL + struct.pack("<Q", DOTNET_TICKS_MIN) + DOTNET_SENTINEL
+    fields = decode_out_of_office_fields(strings, 0x108F1, payload)
+    assert (fields.sender_address, fields.sender_name, fields.topic, fields.preview) == (
         "steve@example.test", "Steve Example", "Fixture topic", "I am away.",
     )
+    assert fields.recipient_address == "mailbox@example.test"
+    assert fields.display_time is not None
+    assert decode_out_of_office_fields(strings, 0x108F1, payload[:-1]).display_time is None
     assert decode_out_of_office_fields(strings[:-1], 0x108F1) is None
     assert decode_out_of_office_fields(strings, 0x02B0) is None
