@@ -35,3 +35,21 @@ def test_master_categories_withhold_conflicting_snapshots_at_the_same_time(tmp_p
     write_master_response(tmp_path, 1, stamp, "Planning")
     write_master_response(tmp_path, 2, stamp, "Other")
     assert list(iter_master_categories(tmp_path)) == []
+
+
+def test_account_categories_keep_successful_snapshot_after_failed_response(tmp_path):
+    from hxdecode.sync_categories import iter_sync_categories
+
+    folder = tmp_path / "Osa"
+    folder.mkdir()
+    for day, status in [(1, "Ok"), (2, "Failed")]:
+        path = folder / f"fixture.GetCategoryList.{day}.res.xmlgz"
+        with gzip.open(path, "wt") as stream:
+            stream.write(f"""
+            <response><AccountId>fixture-account</AccountId>
+              <LogTime>2026-10-0{day}T12:00:00Z</LogTime><StatusCode>{status}</StatusCode>
+              <Content><Category><Id>{day}</Id><Name>Planning</Name></Category></Content>
+            </response>
+            """)
+    [category] = iter_sync_categories(tmp_path)
+    assert category.category_id == "1"

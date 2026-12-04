@@ -25,13 +25,13 @@ def iter_sync_categories(profile: Path):
         if root is None:
             continue
         context = fields(root)
-        account = context.get("AccountId")
+        account = visible_value(context.get("AccountId"))
         stamp = utc_time(context.get("LogTime", ""))
-        content = next((child for child in root if tag(child) == "Content"), None)
-        if not account or stamp is None or content is None:
+        containers = [child for child in root if tag(child) == "Content"]
+        if not account or stamp is None or context.get("StatusCode") != "Ok" or len(containers) != 1:
             continue
         categories = {}
-        for node in content:
+        for node in containers[0]:
             if tag(node) != "Category":
                 continue
             item = fields(node)

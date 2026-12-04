@@ -1213,3 +1213,9 @@ The rich meeting slot formats `0x04B0` and `0x50FF1` can also carry
 the repeated receive-time layout. In the tested profile, all four
 verified meeting messages in these formats matched both Outlook
 sync timestamps. A slot must still pass the same timestamp checks.
+
+A counts-only scan of message, item, and category response logs
+found category fields only in the two category catalog operations.
+This profile had no category-specific request or response outside
+those catalog operations. The account catalog logs use the status
+`Ok`, and the master catalog logs use `Success`.
