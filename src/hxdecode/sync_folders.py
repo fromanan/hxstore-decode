@@ -174,6 +174,7 @@ class FolderCatalogEntry:
     total_count: int | None = None
     sort_position: str | None = None
     response_position: int | None = None
+    unread_count: int | None = None
 
 
 class SyncFolderIndex:
@@ -219,12 +220,14 @@ class SyncFolderIndex:
                 parent_id = visible_value(info.get("ImmParentId"))
                 parent_id = parent_id if parent_id != key[1] else None
                 raw_total = info.get("TotalCount", "")
+                raw_unread = info.get("UnreadCount", "")
                 entry = FolderCatalogEntry(
                     account, key[1], parent_id, label, visible_value(info.get("Type")), stamp,
                     boolean(info.get("Navigable")),
                     int(raw_total) if raw_total.isascii() and raw_total.isdecimal() and len(raw_total) <= 10 else None,
                     visible_value(info.get("SortPosition_Substrate")),
                     position,
+                    int(raw_unread) if raw_unread.isascii() and raw_unread.isdecimal() and len(raw_unread) <= 10 else None,
                 )
                 previous = self._folders.get(key)
                 if previous is None or stamp > previous.observed_at:
@@ -240,6 +243,7 @@ class SyncFolderIndex:
                         entry.total_count if entry.total_count == previous.total_count else None,
                         entry.sort_position if entry.sort_position == previous.sort_position else None,
                         entry.response_position if entry.response_position == previous.response_position else None,
+                        entry.unread_count if entry.unread_count == previous.unread_count else None,
                     )
 
     def folder_catalog(self):

@@ -511,3 +511,14 @@ def test_draft_save_uses_the_acknowledged_id_and_explicit_reference(tmp_path):
     assert "private fixture" not in repr(action)
     response("different")
     assert not list(iter_draft_save_actions(tmp_path))
+
+
+
+def test_folder_unread_count_accepts_zero_and_withholds_tied_conflicts(tmp_path):
+    observed_folder = folder().replace("</View>", "<TotalCount>7</TotalCount><UnreadCount>0</UnreadCount></View>")
+    write_log(tmp_path, "GetFolder", 1, observed_folder)
+    [entry] = SyncFolderIndex(tmp_path).folder_catalog()
+    assert (entry.total_count, entry.unread_count) == (7, 0)
+    write_log(tmp_path, "GetFolder", 2, observed_folder.replace("UnreadCount>0", "UnreadCount>1"))
+    [entry] = SyncFolderIndex(tmp_path).folder_catalog()
+    assert (entry.total_count, entry.unread_count) == (7, None)
