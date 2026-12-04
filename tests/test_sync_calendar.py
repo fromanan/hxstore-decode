@@ -114,3 +114,21 @@ def test_reads_category_assignments_on_typed_exceptional_occurrences(tmp_path):
     assert event.item_id == "exception-item"
     assert event.original_start == datetime(2026, 1, 25, 8, tzinfo=timezone.utc)
     assert event.catalog_category_ids == ("planning",)
+
+
+
+def test_preserves_weekly_pattern_and_rejects_invalid_day_masks(tmp_path):
+    pattern = (
+        "<Pattern><PatternType>Weekly (1)</PatternType>"
+        "<StartDate>2026-01-25T00:00:00Z</StartDate><EndDate>2026-03-01T00:00:00Z</EndDate>"
+        "<Interval>2</Interval><DaysOfWeek>62 (62)</DaysOfWeek>"
+        "<FirstDayOfWeek>Sunday (1)</FirstDayOfWeek></Pattern>"
+    )
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}{pattern}</Item>")
+    write_response(tmp_path, "GetAppointmentBody",
+                   f"<Item>{event_fields()}{pattern.replace('62 (62)', '128 (128)')}</Item>", index=2)
+    valid, invalid = iter_appointment_observations(tmp_path)
+    recurrence = valid.weekly_recurrence
+    assert (recurrence.interval_weeks, recurrence.days_mask, recurrence.first_day_bit) == (2, 62, 1)
+    assert recurrence.end_date == datetime(2026, 3, 1, tzinfo=timezone.utc)
+    assert invalid.weekly_recurrence is None

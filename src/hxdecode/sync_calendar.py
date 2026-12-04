@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+import re
 from typing import Iterator, Mapping, Set
 
 from hxdecode.sync_folders import (
@@ -24,6 +25,39 @@ _OPERATIONS = {
     ),
     "GetAppointmentBody": (("Item",),),
 }
+
+
+@dataclass(frozen=True, slots=True)
+class WeeklyRecurrence:
+    start_date: datetime
+    end_date: datetime
+    interval_weeks: int
+    days_mask: int
+    first_day_bit: int
+
+
+def _weekly_recurrence(node):
+    patterns = [child for child in node if tag(child) == "Pattern"]
+    if len(patterns) != 1:
+        return None
+    values = fields(patterns[0])
+    if values.get("PatternType") != "Weekly (1)":
+        return None
+    start = sync_timestamp(values.get("StartDate", ""))
+    end = sync_timestamp(values.get("EndDate", ""))
+    interval = values.get("Interval", "")
+    if start is None or end is None or end < start or not re.fullmatch(r"[1-9][0-9]{0,2}", interval):
+        return None
+
+    def enum_value(field):
+        match = re.fullmatch(r"[A-Za-z0-9]+ \(([0-9]{1,3})\)", values.get(field, ""))
+        return int(match[1]) if match else 0
+
+    days = enum_value("DaysOfWeek")
+    first_day = enum_value("FirstDayOfWeek")
+    if not 1 <= days <= 127 or first_day not in (1, 2, 4, 8, 16, 32, 64):
+        return None
+    return WeeklyRecurrence(start, end, int(interval), days, first_day)
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +85,7 @@ class AppointmentObservation:
     redacted_category_count: int
     global_object_id: str | None = None
     catalog_category_ids: tuple[str, ...] = ()
+    weekly_recurrence: WeeklyRecurrence | None = None
 
 
 def iter_appointment_observations(
@@ -126,6 +161,7 @@ def iter_appointment_observations(
                 redacted_category_count=sum(is_diagnostic_token(value) for value in categories),
                 global_object_id=visible_value(entry.get("GlobalObjectId")),
                 catalog_category_ids=tuple(sorted(matching_ids)),
+                weekly_recurrence=_weekly_recurrence(node),
             )
 
 
