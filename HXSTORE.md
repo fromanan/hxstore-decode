@@ -1024,3 +1024,12 @@ the explicit profile-contained path, exact Message-ID candidate set, and
 display time. The cache accepts a single distinct complete external body
 when a sufficiently long stored preview matches the body prefix. It keeps
 the blob offset and the relative filename as provenance.
+
+### Mixed section header inventory
+
+`iter_mixed_section_headers` finds bounded section headers only inside a
+validated mixed record. It checks the marker placement, version, reserved
+word, and both copies of the declared length. Common subtype/object pairs in
+MessageHeader blobs are `0x060F/0x00C9` and `0x031E/0x016A`. This scan
+preserves structural offsets and does not interpret intervening bytes as
+properties or category assignments.

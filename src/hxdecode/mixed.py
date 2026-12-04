@@ -39,3 +39,34 @@ def decode_mixed_header(record_id, data):
         count,
         size,
     )
+
+
+_SECTION_MARKER = bytes.fromhex("00010000000001")
+_SECTION_HEADER = struct.Struct("<IHHIHH")
+
+
+@dataclass(frozen=True, slots=True)
+class MixedSectionHeader:
+    offset: int
+    declared_length: int
+    subtype: int
+    object_type: int
+
+
+def iter_mixed_section_headers(record_id: int, data: bytes):
+    """Yield bounded section headers with an exact marker and repeated length."""
+    if decode_mixed_header(record_id, data) is None:
+        return
+    position = 64
+    while (marker := data.find(_SECTION_MARKER, position)) >= 0:
+        position = marker + 1
+        offset = marker + len(_SECTION_MARKER)
+        if offset + _SECTION_HEADER.size > len(data):
+            break
+        length, version, subtype, repeated, padding, object_type = _SECTION_HEADER.unpack_from(data, offset)
+        if (
+            version == 5 and padding == 0 and subtype and object_type
+            and length == repeated and length > 0
+            and offset + _SECTION_HEADER.size + length <= len(data)
+        ):
+            yield MixedSectionHeader(offset, length, subtype, object_type)
