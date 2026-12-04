@@ -208,3 +208,28 @@ def iter_folder_message_observations(profile: Path):
         }
         for item in sorted(items - {None}):
             yield FolderMessageObservation(account, folders[0], item, observed_at)
+
+
+@dataclass(frozen=True, slots=True)
+class AttachmentDownloadObservation:
+    account_id: str
+    attachment_id: str
+    observed_at: str
+    bytes_reported: int
+
+
+def iter_attachment_download_observations(profile: Path):
+    """Yield full-range attachment responses for IDs present in the paired request."""
+    for account, _, stamp, request, response in _iter_acknowledged_requests(
+        profile / "Osa", "GetAttachment", "GetAttachment",
+    ):
+        requested = {visible_value((node.text or "").strip()) for node in request if tag(node) == "ImmId"}
+        for node in response:
+            if tag(node) != "Attachment":
+                continue
+            info = fields(node)
+            ident = visible_value(info.get("ImmId"))
+            size = info.get("Size", "")
+            if (ident and ident in requested and info.get("Start") == "0" and info.get("Length") == size
+                    and size.isascii() and size.isdecimal() and len(size) <= 18):
+                yield AttachmentDownloadObservation(account, ident, stamp, int(size))
