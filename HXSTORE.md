@@ -1167,3 +1167,14 @@ a `Mail` table with recipient, To, and Cc columns and a separate
 read-only audit. The `Categories` catalog contained eight definitions.
 The presence of legacy SQLite schema does not establish that New
 Outlook populated it with assignments or recipients.
+
+### Attachment corroboration limits
+
+In the tested snapshot, 2,168 local attachment files had a decoded
+message link, 733 had decoded references without a message link, and
+153 had no decoded reference. An attachment reference in a rich blob
+with a sync-confirmed message identity remains a candidate on its own.
+The sync attachment IDs did not appear verbatim in unlinked paths,
+and the sync descriptor sizes did not match the local file sizes on
+already linked messages. These checks did not establish a new
+attachment-to-message association.
