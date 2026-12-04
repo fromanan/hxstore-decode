@@ -1285,3 +1285,12 @@ Message-ID candidate, or an `IPM.Note` marker. It had no verified
 index target or cached message body link. The repeated layout is
 evidence of a category-bearing record and warrants further format
 analysis. Message assignment semantics remain unverified.
+
+All six label strings in that blob follow the same 23-byte prefix.
+The prefix occurs 18 times in the blob and was absent from the other
+decoded payloads in the snapshot. Its first six occurrences are
+followed by the catalog labels. Its other 12 occurrences have a
+different immediate layout, so the prefix alone cannot identify
+an entry. No single tested offset around the text matched all six
+catalog color codes or IDs. The blob remains a candidate for catalog
+storage. Its record type and relationship fields are unresolved.
