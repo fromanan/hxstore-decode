@@ -90,6 +90,8 @@ class MessageDataObservation:
     observed_at: str
     network_message_id: str | None = None
     in_reply_to_id: str | None = None
+    reply_to_recipients: tuple["ObservedRecipient", ...] = ()
+    redacted_reply_to_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -266,6 +268,18 @@ class SyncFolderIndex:
             key = (account, item)
             parents = [visible_value(fields(node).get("Id")) for node in data if tag(node) == "InReplyToId"]
             in_reply_to = parents[0] if len(parents) == 1 and parents[0] != item else None
+            reply_to = []
+            redacted_reply_to = 0
+            for node in data:
+                if tag(node) != "ReplyTo":
+                    continue
+                person = fields(node)
+                address = person.get("EmailAddress", "")
+                if is_diagnostic_token(address):
+                    redacted_reply_to += 1
+                elif address:
+                    name = visible_value(person.get("DisplayName")) or ""
+                    reply_to.append(ObservedRecipient("reply_to", name, address))
             observed = MessageDataObservation(
                 sync_timestamp(data_fields.get("ReceivedTime", "")),
                 boolean(data_fields.get("Read")),
@@ -274,6 +288,8 @@ class SyncFolderIndex:
                 stamp,
                 network_id(data_fields.get("NetworkMessageId_Substrate")),
                 in_reply_to,
+                tuple(dict.fromkeys(reply_to)),
+                redacted_reply_to,
             )
             previous_data = self._message_data.get(key)
             if previous_data is None or stamp > previous_data[0]:

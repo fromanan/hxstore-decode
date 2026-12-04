@@ -399,3 +399,24 @@ def test_reads_explicit_follow_up_details_from_sync_header(tmp_path):
     assert metadata.follow_up_completed_at == datetime(2026, 10, 2, 4, tzinfo=timezone.utc)
     assert metadata.reminder_is_set is False
     assert metadata.reminder_due_at is None
+
+
+
+def test_reply_to_is_separate_from_to_and_preserves_redaction_counts(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    data = (
+        "<MessageData><ImmId>item-1</ImmId>"
+        "<ReplyTo><EmailAddress>reply@example.test</EmailAddress></ReplyTo>"
+        "<ReplyTo><EmailAddress>pii:abc123</EmailAddress></ReplyTo>"
+        "</MessageData>"
+    )
+    write_log(tmp_path, "GetMessage", 2, f"<FlattenedMessage>{message('item-1')}{data}</FlattenedMessage>")
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    index = SyncFolderIndex(tmp_path)
+    match = index.resolve(["<fixture@example.test>"], when)
+    state = index.data_observation(match)
+    assert [(entry.kind, entry.address) for entry in state.reply_to_recipients] == [
+        ("reply_to", "reply@example.test"),
+    ]
+    assert state.redacted_reply_to_count == 1
+    assert index.recipients(match) == (None, ())
