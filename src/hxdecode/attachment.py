@@ -3,6 +3,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 import os
+import re
 from pathlib import Path
 from stat import S_ISREG
 import struct
@@ -31,6 +32,7 @@ class AttachmentReference:
     section_offset: int | None = None
     section_filename: str | None = None
     section_size: int | None = None
+    section_media_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,11 +104,17 @@ def iter_blob_attachment_references(profile: Path, blob: BlobDecode) -> Iterator
 def _references(profile, record_id, record_offset, kind, strings, is_mail, is_message_header, data):
     section_references = defaultdict(dict)
     section_sizes = {}
+    section_types = {}
     if is_message_header and "/Attachments/".encode("utf-16-le") in data:
         for section in iter_mixed_section_headers(record_id, data):
             if (section.subtype, section.object_type) == (0x031E, 0x016A):
                 payload = section.payload(data)
                 section_strings = extract_utf16le_strings(payload)
+                if section_strings and re.fullmatch(
+                    r"(?:application|audio|font|image|message|model|text|video)/[a-z0-9!#$&^_.+-]+",
+                    section_strings[0], re.IGNORECASE,
+                ):
+                    section_types[section.offset] = section_strings[0].lower()
                 # Confirmed against physical files in this typed layout.
                 if len(payload) >= 564:
                     candidate = struct.unpack_from("<Q", payload, 556)[0]
@@ -141,7 +149,7 @@ def _references(profile, record_id, record_offset, kind, strings, is_mail, is_me
             record_id, record_offset,
             strings[index - 1] if index > 0 else path.name,
             path, size, sender, is_mail, value, is_message_header,
-            offset, section_name, section_sizes.get(offset),
+            offset, section_name, section_sizes.get(offset), section_types.get(offset),
         )
 
 def iter_attachment_message_links(
