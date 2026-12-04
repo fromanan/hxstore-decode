@@ -912,6 +912,16 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 ---
 
 
+### Mixed object ID references at offset 48
+
+The 32-bit field at payload offset 48 can match the embedded local ID of
+another validated mixed header. A profile scan found a chain of type pairs
+`0x2A9 → 0x2A8 → 0x2A5 → 0x2A4`. The field matched a single target type for
+19, 120, and 28 physical source headers respectively. The `0x2A8` group also
+contained one unresolved reference. Duplicate physical records can share a
+local ID. These observations establish ID and type agreement, and the object
+names, direction of ownership, and live records remain unverified.
+
 ### Mixed message header body reference
 
 A validated mixed message header (object type `0x00BF`) stores a little-endian
