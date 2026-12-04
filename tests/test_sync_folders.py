@@ -362,3 +362,21 @@ def test_sync_sender_flag_requires_an_explicit_value(tmp_path):
     observed = SyncFolderIndex(tmp_path).resolve(["<fixture@example.test>"], when)
     assert observed.metadata.sender_is_me is True
     assert observed.metadata.from_address is None
+
+
+
+def test_sync_envelope_preserves_only_supported_fields(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    header = message("item-1").replace(
+        "</MessageHeader>",
+        "<Size>1234</Size><FocusedClassification>Other (1)</FocusedClassification>"
+        "<IsExternalSender_Substrate>1</IsExternalSender_Substrate>"
+        "<IsOpaqueSignedOrEncrypted>0</IsOpaqueSignedOrEncrypted></MessageHeader>",
+    )
+    write_log(tmp_path, "GetMessage", 2, header)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    metadata = SyncFolderIndex(tmp_path).resolve(["<fixture@example.test>"], when).metadata
+    assert metadata.reported_size_bytes == 1234
+    assert metadata.focused_classification == "Other"
+    assert metadata.external_sender is True
+    assert metadata.opaque_signed_or_encrypted is False

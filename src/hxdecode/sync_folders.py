@@ -133,6 +133,10 @@ class MessageMetadata:
     read_receipt_requested: bool | None = None
     read_receipt_pending: bool | None = None
     sender_is_me: bool | None = None
+    reported_size_bytes: int | None = None
+    focused_classification: str | None = None
+    external_sender: bool | None = None
+    opaque_signed_or_encrypted: bool | None = None
 
 
 def boolean(value):
@@ -338,6 +342,7 @@ class SyncFolderIndex:
             timestamp = utc_time(info.get("DisplayTime", ""))
             from_node = next((node for node in header if tag(node) == "From"), None)
             sender = fields(from_node) if from_node is not None else {}
+            size = info.get("Size", "")
             unread = info.get("UnReadCount", "")
             unread_count = int(unread) if unread.isascii() and unread.isdecimal() and len(unread) <= 9 else None
             observation = (
@@ -362,6 +367,10 @@ class SyncFolderIndex:
                         boolean(info.get("IsReadReceiptRequested")),
                         boolean(info.get("IsReadReceiptPending")),
                         boolean(sender.get("IsMe")),
+                        int(size) if size.isascii() and size.isdecimal() and len(size) <= 18 else None,
+                        {"Focused (0)": "Focused", "Other (1)": "Other"}.get(info.get("FocusedClassification")),
+                        boolean(info.get("IsExternalSender_Substrate")),
+                        boolean(info.get("IsOpaqueSignedOrEncrypted")),
                     ),
                 )
                 if catalog and timestamp else None
