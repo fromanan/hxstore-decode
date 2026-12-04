@@ -139,10 +139,12 @@ def test_blob_attachment_reference_keeps_validated_section_offset(tmp_path):
     struct.pack_into("<IIHHI", mixed, 8, 1, 100, 6, 0x0570, 21)
     struct.pack_into("<H", mixed, 44, 0xBF)
     strings = ("IPM.Note\0fixture.xlsx\0" + reference).encode("utf-16le")
-    header = struct.pack("<IHHIHH", len(strings), 5, 0x031E, len(strings), 0, 0x016A)
-    data = bytes(mixed) + bytes.fromhex("00010000000001") + header + strings
+    payload = strings.ljust(556, b"\0") + struct.pack("<Q", 12345)
+    header = struct.pack("<IHHIHH", len(payload), 5, 0x031E, len(payload), 0, 0x016A)
+    data = bytes(mixed) + bytes.fromhex("00010000000001") + header + payload
     [reference] = attachment.iter_blob_attachment_references(
         tmp_path, BlobDecode(4096, 100, len(data), "decoded", data)
     )
     assert reference.section_offset == 71
     assert reference.section_filename == "fixture.xlsx"
+    assert reference.section_size == 12345
