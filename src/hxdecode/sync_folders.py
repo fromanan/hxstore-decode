@@ -127,12 +127,22 @@ class FolderObservation:
     metadata: MessageMetadata
 
 
+@dataclass(frozen=True, slots=True)
+class FolderCatalogEntry:
+    account_id: str
+    folder_id: str
+    parent_id: str | None
+    name: str | None
+    folder_type: str | None
+    observed_at: str
+
+
 class SyncFolderIndex:
     """Corroborate a single HxStore Message-ID candidate with a display timestamp."""
 
     def __init__(self, profile: Path):
         self._by_message_id = defaultdict(dict)
-        self._folder_names = {}
+        self._folders = {}
         self._recipients = {}
         self._message_data = {}
         log_root = profile / "Osa"
@@ -165,11 +175,26 @@ class SyncFolderIndex:
             if not label or is_diagnostic_token(label):
                 label = WELL_KNOWN_FOLDERS.get(info.get("Type"))
             if key[1]:
-                previous = self._folder_names.get(key)
-                if previous is None or stamp > previous[0]:
-                    self._folder_names[key] = (stamp, label)
-                elif stamp == previous[0] and previous[1] != label:
-                    self._folder_names[key] = (stamp, None)
+                parent_id = visible_value(info.get("ImmParentId"))
+                parent_id = parent_id if parent_id != key[1] else None
+                entry = FolderCatalogEntry(
+                    account, key[1], parent_id, label, visible_value(info.get("Type")), stamp,
+                )
+                previous = self._folders.get(key)
+                if previous is None or stamp > previous.observed_at:
+                    self._folders[key] = entry
+                elif stamp == previous.observed_at and previous != entry:
+                    self._folders[key] = FolderCatalogEntry(
+                        account, key[1],
+                        parent_id if parent_id == previous.parent_id else None,
+                        label if label == previous.name else None,
+                        entry.folder_type if entry.folder_type == previous.folder_type else None,
+                        stamp,
+                    )
+
+    def folder_catalog(self):
+        """Return dated, account-scoped folder observations with explicit parents."""
+        return tuple(self._folders.values())
 
     def _scan_headers(self, path):
         root = read_response(path)
@@ -237,11 +262,11 @@ class SyncFolderIndex:
             folder_id = fields(view).get("ImmId") if view is not None else None
             if not item or not mid or not folder_id:
                 continue
-            catalog = self._folder_names.get((account, folder_id))
+            catalog = self._folders.get((account, folder_id))
             timestamp = utc_time(info.get("DisplayTime", ""))
             observation = (
                 FolderObservation(
-                    account, item, folder_id, catalog[1], timestamp, stamp,
+                    account, item, folder_id, catalog.name, timestamp, stamp,
                     MessageMetadata(
                         sync_timestamp(info.get("SentTime", "")),
                         sync_timestamp(info.get("ReceivedOrRenewTime", "")),

@@ -141,3 +141,24 @@ def test_observed_header_ids_and_reply_flags_preserve_provenance(tmp_path):
     assert matched.metadata.thread_id is None
     assert matched.metadata.replied is True and matched.metadata.forwarded is False
     assert index.data_observation(matched).network_message_id == "6fd3ddb5-ef30-444a-9d81-030da0c24b13"
+
+
+def test_folder_catalog_preserves_parent_and_drops_conflicting_evidence(tmp_path):
+    def folder_view(parent, label):
+        return (
+            "<View><ImmId>folder-1</ImmId>"
+            f"<ImmParentId>{parent}</ImmParentId><DisplayName>{label}</DisplayName>"
+            "<Type>NotSpecial (0)</Type></View>"
+        )
+    write_log(tmp_path, "GetFolder", 1, folder_view("parent-1", "pii:123"))
+    entry, = SyncFolderIndex(tmp_path).folder_catalog()
+    assert (entry.account_id, entry.folder_id, entry.parent_id, entry.name) == (
+        "account", "folder-1", "parent-1", None,
+    )
+    write_log(tmp_path, "GetFolder", 2, folder_view("parent-2", "pii:123"))
+    entry, = SyncFolderIndex(tmp_path).folder_catalog()
+    assert entry.parent_id is None
+    write_log(tmp_path, "GetFolder", 3, folder_view("parent-3", "Known"),
+              "2026-10-03T03:04:05Z")
+    entry, = SyncFolderIndex(tmp_path).folder_catalog()
+    assert entry.parent_id == "parent-3" and entry.name == "Known"
