@@ -78,3 +78,11 @@ def test_unique_sibling_retains_provenance(tmp_path, monkeypatch):
     ])
     result = body.BodyIndex(store).get_body(23)
     assert (result.record_id, result.source, result.text) == (24, "sibling", "Fixture body")
+
+
+def test_html_closing_tag_does_not_treat_a_partial_body_as_closed():
+    from hxdecode.body import has_closed_html
+
+    assert has_closed_html("<html><body>fixture</body></HTML>\n")
+    assert not has_closed_html("<html><body>fixture</body>")
+    assert not has_closed_html("<html><body>fixture</body>&lt;/html&gt;")

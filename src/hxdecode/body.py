@@ -62,6 +62,11 @@ def extract_html_body(decompressed: bytes) -> str | None:
     return decompressed[start.start():].split(b"\0", 1)[0].decode("utf-8", errors="replace")
 
 
+def has_closed_html(html: str) -> bool:
+    """Report whether the recovered HTML has an outer closing tag."""
+    return re.search(r"</html\s*>\s*$", html, re.IGNORECASE) is not None
+
+
 def html_to_text(html: str) -> str:
     """Simple HTML-to-text conversion by stripping tags."""
     text = re.sub(r"<style[^>]*>.*?</style>", "", html, flags=re.DOTALL)
