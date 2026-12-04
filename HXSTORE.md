@@ -266,7 +266,7 @@ The first 4 bytes of the LZ4 compressed stream (i.e., the uint32_le at `record_d
 | 0x03B1 | 945 | **Email records** (variant) | Email records, similar structure to 0x03B0 |
 | 0x10013 | 65,555 | **Mixed records** | 41% emails, 59% metadata/folders/settings |
 | 0x0191 | 401 | **Email summary records** | 48% contain IPM.Note. Sender, subject, body preview. |
-| 0x0190 | 400 | **Entity/container records** | Mixed: entity extraction data (URLs, metadata) AND large account container records with folder definitions. Small records (~1-8 KB) contain JSON-like entity data. Large records (~50-100 KB) contain the complete folder hierarchy with name tables. |
+| 0x0190 | 400 | **Entity/container records** | Includes account containers with folder name tables. Other payloads remain unclassified. |
 | 0x310F4 | 200,948 | **Rich email records** | Full HTML bodies, ~90% readable content |
 | 0x30FF1 | 200,689 | **Rich email records** | Full HTML bodies, ~90% readable content |
 | 0x0150 | 336 | **Small metadata records** | ~6% readable, compact binary metadata |
@@ -420,9 +420,16 @@ subject               (repeated)
 IPM.Note              (repeated)
 ```
 
-#### Format 0x0190 (Entity Extraction Data)
+#### Format 0x0190 (Account Containers and Unclassified Data)
 
-Contains structured metadata extracted from emails: URLs, anchor text, link destinations, and timestamps. The content is JSON-like with fields such as URLs (`https://...`) and ISO 8601 timestamps (`2026-03-17T08:11:17`). Does not follow the IPM.Note string sequence pattern.
+The legacy folder reader searches large records of this format for folder
+name tables. Record size is a search filter and does not classify the payload.
+In one read-only audit, 1,697 slots used this format. Of those, 109 decoded
+payloads were at least 10,000 bytes. None contained the exact `IPM.Note`
+string, and none of the extracted UTF-16LE strings parsed as a JSON object or
+array. Two slots contained a UTF-16LE string beginning with an HTTP or HTTPS
+URL. These observations do not establish the schema or ownership of the
+unclassified records.
 
 #### Format 0x310F4 / 0x30FF1 (Rich Email Records)
 
