@@ -1273,3 +1273,15 @@ Other encodings and property identifiers remain unverified.
 
 In the sampled GetMessage logs, all 5,664 observed `MipLabelId`
 fields were empty. This field yielded no message category evidence.
+
+### Local category labels in an untyped blob
+
+An exact UTF-16LE label scan across the same 5,462 slots and
+12,061 blobs found all six distinct local OMC category names together
+in one untyped 10,989-byte blob. Each name occurred once. The five
+successive label starts were 264 to 270 bytes apart. The blob did not
+contain any of the six exact textual catalog IDs, an Internet
+Message-ID candidate, or an `IPM.Note` marker. It had no verified
+index target or cached message body link. The repeated layout is
+evidence of a category-bearing record and warrants further format
+analysis. Message assignment semantics remain unverified.
