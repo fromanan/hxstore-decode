@@ -171,6 +171,7 @@ class SyncFolderIndex:
         self._folders = {}
         self._recipients = {}
         self._redacted_recipients = {}
+        self._recipient_tokens = {}
         self._attachments = {}
         self._meeting_references = {}
         self._message_data = {}
@@ -273,6 +274,7 @@ class SyncFolderIndex:
             # Absence of recipient elements can mean the response omitted them.
             recipients = []
             redactions = {}
+            tokens = []
             for node in data:
                 kind = tag(node).lower()
                 if kind not in ("to", "cc", "bcc"):
@@ -281,6 +283,7 @@ class SyncFolderIndex:
                 address = person.get("EmailAddress", "")
                 if is_diagnostic_token(address):
                     redactions[kind] = redactions.get(kind, 0) + 1
+                    tokens.append((kind, address))
                 elif address:
                     display_name = person.get("DisplayName", "")
                     if is_diagnostic_token(display_name):
@@ -289,6 +292,13 @@ class SyncFolderIndex:
             if redactions or recipients:
                 previous = self._redacted_recipients.get(key)
                 counts = tuple(sorted(redactions.items()))
+                token_observation = tuple(sorted(tokens))
+                previous_tokens = self._recipient_tokens.get(key)
+                if previous_tokens is None or stamp > previous_tokens[0]:
+                    self._recipient_tokens[key] = stamp, token_observation
+                elif stamp == previous_tokens[0] and token_observation != previous_tokens[1]:
+                    self._recipient_tokens[key] = stamp, ()
+
                 if previous is None or stamp > previous[0]:
                     self._redacted_recipients[key] = (stamp, counts)
                 elif stamp == previous[0] and previous[1] != counts:
@@ -433,6 +443,10 @@ class SyncFolderIndex:
         """Return attachment descriptors from corroborated message data."""
         for _, attachments in self._attachments.values():
             yield from attachments.values()
+
+    def recipient_tokens(self, account_id, item_id):
+        """Return exact redaction tokens from an unambiguous sync observation."""
+        return self._recipient_tokens.get((account_id, item_id), (None, ()))[1]
 
     def recipient_redactions(self, observation):
         """Count placeholder entries by role without retaining the tokens."""

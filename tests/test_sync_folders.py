@@ -111,6 +111,7 @@ def test_diagnostic_tokens_are_not_folder_labels_or_recipients(tmp_path):
     assert observed.folder_name == "Inbox"
     _, recipients = index.recipients(observed)
     assert [(r.kind, r.name, r.address) for r in recipients] == [("cc", "", "valid@example.test")]
+    assert index.recipient_tokens("account", "item-1") == (("to", "pii:abc123 (EX)"),)
     assert index.recipient_redactions(observed) == ("2026-10-02T03:04:05Z", (("to", 1),))
 
     write_log(tmp_path, "GetFolder", 3,
