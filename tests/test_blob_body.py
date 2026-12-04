@@ -98,3 +98,29 @@ def test_preview_allows_whitespace_differences_without_dropping_other_characters
     preview = "A complete invoice number 42 appears in this synthetic message."
     assert index.resolve_preview(ids, WHEN, preview).offset == 512
     assert index.resolve_preview(ids, WHEN, preview.replace("42", "43")) is None
+
+
+def test_indexed_time_mismatch_requires_exact_ids_and_matching_preview():
+    prefix = "A long preview from the indexed synthetic message."
+    index = BlobBodyIndex()
+    index.add(blob(text=prefix))
+    different_time = WHEN.replace(day=2)
+    ids = frozenset({MSG_ID})
+    assert index.resolve_indexed({512}, different_time, None, ids, prefix).offset == 512
+    assert index.resolve_indexed({512}, different_time, None, ids, prefix[:20]) is None
+    assert index.resolve_indexed({512}, different_time, None, ids, prefix + " extra") is None
+    assert index.resolve_indexed(
+        {512}, different_time, None, ids | {"<extra@example.test>"}, prefix
+    ) is None
+
+
+def test_indexed_missing_timestamps_require_exact_identity_and_preview():
+    prefix = "A long preview from the indexed synthetic message."
+    original = blob(text=prefix)
+    payload = original.payload.replace(DOTNET_SENTINEL, bytes(8))
+    index = BlobBodyIndex()
+    index.add(BlobDecode(512, 20, len(payload), "decoded", payload))
+    ids = frozenset({MSG_ID})
+    assert index.resolve(MSG_ID, WHEN) is None
+    assert index.resolve_indexed({512}, None, None, ids) is None
+    assert index.resolve_indexed({512}, None, None, ids, prefix).offset == 512

@@ -30,7 +30,7 @@ class BlobBodyIndex:
         self._bodies: dict[tuple[str, datetime], BlobBody | None] = {}
 
         self._offsets_by_identity: dict[tuple[str, datetime], set[int]] = {}
-        self._by_offset: dict[int, tuple[BlobBody, frozenset[str], datetime]] = {}
+        self._by_offset: dict[int, tuple[BlobBody, frozenset[str], datetime | None]] = {}
 
     def add(self, blob: BlobDecode):
         payload = blob.payload
@@ -47,10 +47,12 @@ class BlobBodyIndex:
             return
         message_ids = message_id_candidates(strings)
         when = extract_dotnet_timestamp(payload)
-        if not message_ids or when is None:
+        if not message_ids:
             return
         candidate = BlobBody(blob.offset, html)
         self._by_offset[blob.offset] = (candidate, message_ids, when)
+        if when is None:
+            return
         for message_id in message_ids:
             self._offsets_by_identity.setdefault((message_id, when), set()).add(blob.offset)
         if len(message_ids) != 1:
@@ -72,21 +74,28 @@ class BlobBodyIndex:
         return self._bodies.get((confirmed_message_id, display_time))
 
     def resolve_indexed(
-        self, offsets: set[int], display_time: datetime, confirmed_message_id: str | None,
-        header_message_ids: frozenset[str] = frozenset(),
+        self, offsets: set[int], display_time: datetime | None, confirmed_message_id: str | None,
+        header_message_ids: frozenset[str] = frozenset(), preview: str = "",
     ) -> BlobBody | None:
-        """Require a unique verified index address and independent timestamp agreement."""
+        """Require a unique verified address with timestamp or exact identity and preview evidence."""
         if len(offsets) != 1:
             return None
         candidate = self._by_offset.get(next(iter(offsets)))
         if candidate is None:
             return None
         body, message_ids, when = candidate
-        if display_time != when or (confirmed_message_id and confirmed_message_id not in message_ids):
+        if confirmed_message_id and confirmed_message_id not in message_ids:
             return None
         if len(message_ids) > 1 and not message_ids.issubset(header_message_ids):
             return None
-        return body if has_closed_html(body.html) else None
+        if not has_closed_html(body.html):
+            return None
+        if display_time is not None and display_time == when:
+            return body
+        prefix = " ".join(unescape(preview).split()).casefold()
+        if message_ids == header_message_ids and len(prefix) >= 40 and _matches_preview(body.html, prefix):
+            return body
+        return None
 
     def resolve_preview(
         self, header_ids: frozenset[str], display_time: datetime, preview: str,
@@ -109,13 +118,17 @@ class BlobBodyIndex:
         body = next(iter(candidates.values()))
         if not has_closed_html(body.html):
             return None
-        body_text = " ".join(unescape(html_to_text(body.html)).split()).casefold()
-        if body_text.startswith(prefix):
-            return body
+        return body if _matches_preview(body.html, prefix) else None
 
-        # Preview rendering and HTML extraction can place whitespace at
-        # different boundaries, particularly around inline tags and cells.
-        compact_prefix = "".join(prefix.split())
-        if len(compact_prefix) >= 40 and "".join(body_text.split()).startswith(compact_prefix):
-            return body
-        return None
+
+def _matches_preview(html: str, prefix: str) -> bool:
+    body_text = " ".join(unescape(html_to_text(html)).split()).casefold()
+    if body_text.startswith(prefix):
+        return True
+
+    # Preview rendering and HTML extraction can place whitespace at
+    # different boundaries, particularly around inline tags and cells.
+    compact_prefix = "".join(prefix.split())
+    if len(compact_prefix) >= 40 and "".join(body_text.split()).startswith(compact_prefix):
+        return True
+    return False

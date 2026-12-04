@@ -911,6 +911,9 @@ timestamps, complete HTML, and agreement with any independently confirmed
 Internet Message-ID. If the blob contains several Message-ID candidates, the
 header must contain every one of those candidates. Additional header candidates
 are allowed because the header can contain strings absent from the rich blob.
+When the timestamps differ or are missing, the verified address can still recover the body
+if the header and blob carry identical Message-ID candidate sets and the
+stored preview matches the beginning of the body text under the rules below.
 Index address and size agreement does not establish entry liveness.
 
 A separate recovery path matches a rich blob to the header by display time,
