@@ -92,19 +92,29 @@ def decode_message_folder_reference(record_id, data):
     return header.account_root_id, ref, offset
 
 
-def decode_rich_message_folder_reference(data: bytes) -> tuple[int, int, int] | None:
+def decode_rich_message_folder_reference(
+    data: bytes, record_format: int | None = None,
+) -> tuple[int, int, int] | None:
     """Read the alternate slot pointer after its corroborating timestamp fields."""
     block = _display_time_block(data)
     if block is None:
         return None
     anchor, received = block
-    offset = anchor + 628
-    if len(data) < offset + 16 or struct.unpack_from("<Q", data, anchor + 552)[0] != received:
+    short_layout = record_format in (0x108F1, 0x104F5) and anchor == 311 and data[:4] == b"\x01\0\0\0"
+    pointer_delta, receive_delta = (316, 456) if short_layout else (628, 552)
+    offset = anchor + pointer_delta
+    end = anchor + max(pointer_delta + 16, receive_delta + 8)
+    if len(data) < end or struct.unpack_from("<Q", data, anchor + receive_delta)[0] != received:
         return None
     ref, zero, marker, root = struct.unpack_from("<IIII", data, offset)
-    if ref and root and ref != root and zero == 0 and marker == 2:
-        return root, ref, offset
-    return None
+    if not ref or not root or ref == root or zero != 0 or marker != 2:
+        return None
+    if short_layout:
+        first = struct.unpack_from("<I", data, anchor - 24)[0]
+        second = struct.unpack_from("<I", data, anchor - 8)[0]
+        if first != root or second != root:
+            return None
+    return root, ref, offset
 
 
 class FolderIndex:

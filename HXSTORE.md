@@ -1059,3 +1059,8 @@ reference at `+628` from the validated display-time sentinel. Require the
 receive-time copy at `+552` to match the sentinel value. The cache resolves
 the pointer against a typed folder with the same account root and preserves
 any independent sync folder unless the existing folder bridge agrees.
+
+Slot formats `0x108F1` and `0x104F5` can use a shorter layout anchored at
+payload offset 311. The folder pointer is at `+316`. The receive-time copy
+is at `+456`, and two independent root fields at `-24` and `-8` must agree
+with the account root in the pointer.
