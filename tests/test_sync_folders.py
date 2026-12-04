@@ -67,3 +67,28 @@ def test_metadata_and_recipients_require_same_remote_item(tmp_path):
     index = SyncFolderIndex(tmp_path)
     _, values = index.recipients(index.resolve(mid, when))
     assert [(v.kind, v.address) for v in values] == [("to", "fixture@example.test")]
+
+
+def test_tick_times_and_body_flags_from_matching_message_data(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    ticks = ((when - datetime(1, 1, 1, tzinfo=timezone.utc)).days * 86400 + 3 * 3600 + 4 * 60 + 5) * 10_000_000
+    header = message("item-1").replace(
+        "</MessageHeader>", f"<ReceivedOrRenewTime>{ticks}</ReceivedOrRenewTime></MessageHeader>"
+    )
+    def data(item, flags, received=ticks):
+        return (f"<FlattenedMessage>{header}<MessageData><ImmId>{item}</ImmId>"
+                f"<ReceivedTime>{received}</ReceivedTime>{flags}</MessageData></FlattenedMessage>")
+
+    flags = "<Read>0</Read><IsPartial>1</IsPartial><IsTruncated>0</IsTruncated>"
+    write_log(tmp_path, "GetMessage", 2, data("other-item", flags))
+    index = SyncFolderIndex(tmp_path)
+    mid = ["<fixture@example.test>"]
+    matched = index.resolve(mid, when)
+    assert matched.metadata.received_at == when
+    assert index.data_observation(matched) is None
+    write_log(tmp_path, "GetMessage", 3, data("item-1", flags))
+    index = SyncFolderIndex(tmp_path)
+    status = index.data_observation(index.resolve(mid, when))
+    assert status.received_at == when
+    assert (status.is_read, status.is_partial, status.is_truncated) == (False, True, False)

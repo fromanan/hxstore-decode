@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import gzip
 from pathlib import Path
 import re
@@ -46,6 +46,24 @@ def utc_time(value):
     return parsed.astimezone(timezone.utc) if parsed.tzinfo is not None else None
 
 
+def sync_timestamp(value):
+    """Decode the ISO or .NET tick representations used by sync responses."""
+    if len(value) == 18 and value.isascii() and value.isdecimal():
+        parsed = datetime(1, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=int(value) // 10)
+    else:
+        parsed = utc_time(value)
+    return parsed if parsed and 1990 <= parsed.year <= 2100 else None
+
+
+@dataclass(frozen=True)
+class MessageDataObservation:
+    received_at: datetime | None
+    is_read: bool | None
+    is_partial: bool | None
+    is_truncated: bool | None
+    observed_at: str
+
+
 @dataclass(frozen=True)
 class ObservedRecipient:
     kind: str
@@ -84,6 +102,7 @@ class SyncFolderIndex:
         self._by_message_id = defaultdict(dict)
         self._folder_names = {}
         self._recipients = {}
+        self._message_data = {}
         log_root = profile / "Osa"
         files = []
         for path in log_root.rglob("*.res.xmlgz"):
@@ -135,8 +154,22 @@ class SyncFolderIndex:
             if header is None or data is None:
                 continue
             item = fields(header).get("ImmId")
-            if not item or item != fields(data).get("ImmId"):
+            data_fields = fields(data)
+            if not item or item != data_fields.get("ImmId"):
                 continue
+            key = (account, item)
+            observed = MessageDataObservation(
+                sync_timestamp(data_fields.get("ReceivedTime", "")),
+                boolean(data_fields.get("Read")),
+                boolean(data_fields.get("IsPartial")),
+                boolean(data_fields.get("IsTruncated")),
+                stamp,
+            )
+            previous_data = self._message_data.get(key)
+            if previous_data is None or stamp > previous_data[0]:
+                self._message_data[key] = (stamp, observed)
+            elif stamp == previous_data[0] and observed != previous_data[1]:
+                self._message_data[key] = (stamp, None)
             # Absence of recipient elements can mean the response omitted them.
             recipients = []
             for node in data:
@@ -149,7 +182,6 @@ class SyncFolderIndex:
                     recipients.append(ObservedRecipient(kind, person.get("DisplayName", ""), address))
             if not recipients:
                 continue
-            key = (account, item)
             previous = self._recipients.get(key)
             values = tuple(dict.fromkeys(recipients))
             if previous is None or stamp > previous[0]:
@@ -173,8 +205,8 @@ class SyncFolderIndex:
                 FolderObservation(
                     account, item, folder_id, name, timestamp, stamp,
                     MessageMetadata(
-                        utc_time(info.get("SentTime", "")),
-                        utc_time(info.get("ReceivedOrRenewTime", "")),
+                        sync_timestamp(info.get("SentTime", "")),
+                        sync_timestamp(info.get("ReceivedOrRenewTime", "")),
                         boolean(info.get("HasAttachment")),
                         boolean(info.get("IsPinned")),
                         info.get("Importance") or None,
@@ -204,3 +236,8 @@ class SyncFolderIndex:
     def recipients(self, observation):
         """Return the last explicit recipient observation for a corroborated item."""
         return self._recipients.get((observation.account_id, observation.item_id), (None, ()))
+
+
+    def data_observation(self, observation):
+        """Return read and body-state metadata for the corroborated immutable item."""
+        return self._message_data.get((observation.account_id, observation.item_id), (None, None))[1]
