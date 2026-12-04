@@ -125,3 +125,16 @@ def test_alternate_mixed_header_times_require_sync_match():
     assert corroborate_mixed_header_rich_times(
         17, bytes(data), ids, SimpleNamespace(resolve_with_message_times=lambda *_: None),
     ) is None
+
+
+
+def test_rich_meeting_slot_requires_a_supported_format_and_complete_body():
+    from hxdecode.blob_mail import is_rich_meeting_slot
+
+    strings = ["IPM.Schedule.Meeting.Request"]
+    body = b"\x02\0\0\0<html><body>Meeting fixture</body></html>"
+    assert is_rich_meeting_slot(0x04B0, body, strings)
+    assert is_rich_meeting_slot(0x50FF1, body, strings)
+    assert not is_rich_meeting_slot(0x04B0, body[:-7], strings)
+    assert not is_rich_meeting_slot(0x02B0, body, strings)
+    assert not is_rich_meeting_slot(0x04B0, body, strings + ["IPM.Note"])

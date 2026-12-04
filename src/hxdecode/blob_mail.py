@@ -6,7 +6,7 @@ import re
 import struct
 
 from hxdecode.blob import BlobDecode
-from hxdecode.body import message_id_candidates
+from hxdecode.body import extract_html_body, has_closed_html, message_id_candidates
 from hxdecode.extract import (
     decode_rich_message_times, decode_rich_recipient_candidates, extract_dotnet_timestamp, extract_utf16le_strings,
 )
@@ -39,6 +39,15 @@ def meeting_message_class(strings) -> str | None:
                      "IPM.Schedule.Meeting.Resp.Tent"}
     }
     return next(iter(classes)) if len(classes) == 1 and "IPM.Note" not in strings else None
+
+
+def is_rich_meeting_slot(record_format, payload, strings):
+    """Recognize the observed rich meeting layouts with a complete HTML body."""
+    if record_format not in (0x04B0, 0x50FF1) or meeting_message_class(strings) is None:
+        return False
+    html = extract_html_body(payload)
+    return bool(html and has_closed_html(html))
+
 
 
 def corroborate_blob_mail(blob, record_id, header, sync_folders):
