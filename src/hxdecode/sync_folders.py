@@ -147,6 +147,7 @@ class MessageMetadata:
     reminder_is_set: bool | None = None
     reminder_next_at: datetime | None = None
     reminder_due_at: datetime | None = None
+    subject: str | None = None
 
 
 def boolean(value):
@@ -414,6 +415,7 @@ class SyncFolderIndex:
                         boolean(flag.get("ReminderIsSet_Substrate")),
                         sync_timestamp(flag.get("ReminderNextTime", "")),
                         sync_timestamp(flag.get("ReminderDueBy_Substrate", "")),
+                        subject=visible_value(info.get("Subject")),
                     ),
                 )
                 if catalog and timestamp else None
@@ -424,6 +426,20 @@ class SyncFolderIndex:
                 self._by_message_id[mid][key] = (stamp, observation)
             elif stamp == previous[0] and previous[1] != observation:
                 self._by_message_id[mid][key] = (stamp, None)
+
+    def header_observations(self):
+        """Yield the latest unambiguous header observation per account and item."""
+        latest = {}
+        for bucket in self._by_message_id.values():
+            for key, (stamp, observation) in bucket.items():
+                previous = latest.get(key)
+                if previous is None or stamp > previous[0]:
+                    latest[key] = stamp, observation
+                elif stamp == previous[0] and observation != previous[1]:
+                    latest[key] = stamp, None
+        for _, observation in latest.values():
+            if observation is not None:
+                yield observation
 
     def resolve(self, message_ids, timestamp):
         if timestamp is None or len(message_ids) != 1:
