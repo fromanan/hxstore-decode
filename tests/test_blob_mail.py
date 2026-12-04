@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import gzip
 import struct
 from types import SimpleNamespace
 
@@ -52,3 +53,47 @@ def test_typed_meeting_blob_requires_the_same_sync_identity_checks():
     assert corroborate(meeting, accept=False) is None
     assert corroborate(meeting).message_id == "<fixture@example.test>"
     assert corroborate(blob(message_class="IPM.Appointment")) is None
+
+
+def test_rich_blob_recipient_evidence_requires_exact_sync_identity(tmp_path):
+    from hxdecode.blob_mail import corroborate_blob_recipients
+    from hxdecode.sync_folders import ObservedRecipient, SyncFolderIndex
+
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    delta = when - datetime(1, 1, 1, tzinfo=timezone.utc)
+    ticks = (delta.days * 86400 + delta.seconds) * 10_000_000
+    payload = b"\x02\0\0\0<html>Fixture</html>"
+    payload += "first@example.test\0First Person".encode("utf-16-le")
+    payload += DOTNET_SENTINEL + struct.pack("<Q", ticks) + DOTNET_SENTINEL
+    payload += "<fixture@example.test>".encode("utf-16-le")
+    source = BlobDecode(512, 32, len(payload), "decoded", payload)
+    assert corroborate_blob_recipients(source, SyncFolderIndex(tmp_path)) is None
+
+    osa = tmp_path / "Osa"
+    osa.mkdir()
+    def write_log(operation, sequence, payload):
+        path = osa / f"sync.{operation}.{sequence}.res.xmlgz"
+        with gzip.open(path, "wt") as out:
+            out.write(f"<response><AccountId>account</AccountId><LogTime>2026-10-02T03:04:05Z</LogTime>{payload}</response>")
+
+    def message(item):
+        return (
+            f"<MessageHeader><ImmId>{item}</ImmId><InternetMessageId>&lt;fixture@example.test&gt;</InternetMessageId>"
+            "<ViewId><ImmId>folder-1</ImmId></ViewId><DisplayTime>2026-10-01T03:04:05Z</DisplayTime></MessageHeader>"
+        )
+
+    write_log("GetFolder", 1, "<View><ImmId>folder-1</ImmId><DisplayName>Inbox</DisplayName></View>")
+    recipient = "<To><EmailAddress>pii:0123456789abcdef</EmailAddress></To>"
+    write_log("GetMessage", 2, (
+        f"<FlattenedMessage>{message('item-1')}<MessageData><ImmId>item-1</ImmId>"
+        f"{recipient}</MessageData></FlattenedMessage>"
+    ))
+    evidence = corroborate_blob_recipients(source, SyncFolderIndex(tmp_path))
+    assert evidence is not None
+    assert evidence.recipients == (ObservedRecipient("to", "First Person", "first@example.test"),)
+    assert (evidence.item_id, evidence.expected_count, evidence.identity_match_kind) == (
+        "item-1", 1, "display_time",
+    )
+
+    write_log("GetMessage", 3, message("item-2"))
+    assert corroborate_blob_recipients(source, SyncFolderIndex(tmp_path)) is None

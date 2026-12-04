@@ -2,13 +2,16 @@
 
 from dataclasses import dataclass
 import hashlib
+import re
 import struct
 
 from hxdecode.blob import BlobDecode
 from hxdecode.body import message_id_candidates
-from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
+from hxdecode.extract import (
+    decode_rich_message_times, decode_rich_recipient_candidates, extract_dotnet_timestamp, extract_utf16le_strings,
+)
 from hxdecode.mixed import decode_mixed_header, decode_mixed_message_times
-from hxdecode.sync_folders import FolderObservation
+from hxdecode.sync_folders import FolderObservation, ObservedRecipient, SyncFolderIndex
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,3 +81,61 @@ def select_blob_mail(candidates, existing_record_ids, existing_message_ids):
     for key, (_, candidate) in grouped.items():
         if key not in conflicts:
             yield candidate
+
+@dataclass(frozen=True, slots=True)
+class BlobRecipientEvidence:
+    source_offset: int
+    account_id: str
+    item_id: str
+    recipients: tuple[ObservedRecipient, ...]
+    expected_count: int
+    identity_match_kind: str
+
+
+def recover_rich_recipients(
+    record_format: int, data: bytes, redactions: tuple[tuple[str, int], ...],
+) -> tuple[ObservedRecipient, ...]:
+    """Recover bounded address pairs and retain only independently known roles."""
+    if not redactions:
+        return ()
+    role = redactions[0][0] if len(redactions) == 1 else "recipient"
+    expected = sum(count for _, count in redactions)
+    return tuple(
+        ObservedRecipient(role, name, address)
+        for address, name in decode_rich_recipient_candidates(
+            record_format, data, expected, allow_partial=True,
+        )
+    )
+
+
+def corroborate_blob_recipients(
+    blob: BlobDecode, sync_folders: SyncFolderIndex,
+) -> BlobRecipientEvidence | None:
+    """Tie a rich blob's address pairs to one independently observed sync item."""
+    data = blob.payload
+    if blob.status != "decoded" or not data or not data.startswith(b"\x02\0\0\0"):
+        return None
+    if re.search(rb"<html", data, re.I) is None:
+        return None
+    timestamp = extract_dotnet_timestamp(data)
+    candidates = sorted(message_id_candidates(extract_utf16le_strings(data)))
+    observation = sync_folders.resolve(candidates, timestamp)
+    match_kind = "display_time"
+    if observation is None:
+        times = decode_rich_message_times(0x02B0, data)
+        if times is None:
+            return None
+        observation = sync_folders.resolve_with_message_times(
+            candidates, times.sent_at, times.received_at, timestamp,
+        )
+        if observation is None:
+            return None
+        match_kind = "sent_received"
+    _, redactions = sync_folders.recipient_redactions(observation)
+    recipients = recover_rich_recipients(0x02B0, data, redactions)
+    if not recipients:
+        return None
+    return BlobRecipientEvidence(
+        blob.offset, observation.account_id, observation.item_id, recipients,
+        sum(count for _, count in redactions), match_kind,
+    )
