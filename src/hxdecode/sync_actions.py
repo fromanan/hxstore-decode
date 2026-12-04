@@ -27,7 +27,7 @@ def _iter_acknowledged_requests(root, operation, payload_tag):
         context = fields(response)
         key = context.get("AccountId"), context.get("RequestGuid")
         if all(key):
-            responses[key].append((context, any(tag(node) == payload_tag for node in response)))
+            responses[key].append((context, [node for node in response if tag(node) == payload_tag]))
 
     requests = defaultdict(list)
     for path in root.rglob(f"*.{operation}.*.req.xmlgz"):
@@ -43,14 +43,14 @@ def _iter_acknowledged_requests(root, operation, payload_tag):
         matching_responses = responses[account, guid]
         if len(matching_requests) != 1 or len(matching_responses) != 1:
             continue
-        context, acknowledged = matching_responses[0]
+        context, reply_payloads = matching_responses[0]
         stamp = utc_time(context.get("LogTime", ""))
-        if not acknowledged or context.get("StatusCode") != "Success" or stamp is None:
+        if len(reply_payloads) != 1 or context.get("StatusCode") != "Success" or stamp is None:
             continue
         payloads = [node for node in matching_requests[0] if tag(node) == payload_tag]
         if len(payloads) != 1:
             continue
-        yield account, guid, stamp.isoformat(), payloads[0]
+        yield account, guid, stamp.isoformat(), payloads[0], reply_payloads[0]
 
 
 def iter_message_actions(profile: Path):
@@ -60,7 +60,7 @@ def iter_message_actions(profile: Path):
         ("MoveMessage", "MoveMessage"), ("UpdateReaction", "UpdateReaction_Substrate"),
         ("DeleteMessage", "DeleteMessage"),
     ):
-        for account, guid, observed_at, payload in _iter_acknowledged_requests(root, operation, payload_tag):
+        for account, guid, observed_at, payload, _ in _iter_acknowledged_requests(root, operation, payload_tag):
             destination = None
             if operation == "MoveMessage":
                 if boolean(fields(payload).get("IsCrossMailboxMove_Substrate")) is not False:
@@ -103,10 +103,40 @@ class FolderReadAction:
 
 def iter_folder_read_actions(profile: Path):
     """Yield explicit folder-wide operations without attributing them to individual messages."""
-    for account, guid, observed_at, payload in _iter_acknowledged_requests(
+    for account, guid, observed_at, payload, _ in _iter_acknowledged_requests(
         profile / "Osa", "MarkFolderRead", "MarkFolderRead",
     ):
         folders = [visible_value((node.text or "").strip()) for node in payload if tag(node) == "FolderId"]
         values = [boolean((node.text or "").strip()) for node in payload if tag(node) == "IsRead"]
         if len(folders) == 1 and folders[0] and len(values) == 1 and values[0] is not None:
             yield FolderReadAction(account, guid, folders[0], values[0], observed_at)
+
+
+
+@dataclass(frozen=True, slots=True)
+class DraftSaveAction:
+    account_id: str
+    request_guid: str
+    draft_item_id: str
+    reference_item_id: str | None
+    conversation_id: str | None
+    draft_type: str | None
+    observed_at: str
+
+
+def iter_draft_save_actions(profile: Path):
+    """Yield draft identity and explicit relationships without extracting draft content."""
+    for account, guid, observed_at, request, response in _iter_acknowledged_requests(
+        profile / "Osa", "SaveDraft", "SaveDraft",
+    ):
+        sent = fields(request)
+        acknowledged = fields(response)
+        draft_id = visible_value(acknowledged.get("ImmMessageDraftId"))
+        message_id = visible_value(acknowledged.get("ImmMessageId"))
+        reference = visible_value(sent.get("ImmReferenceMessageId"))
+        if not draft_id or (message_id and message_id != draft_id) or reference == draft_id:
+            continue
+        yield DraftSaveAction(
+            account, guid, draft_id, reference, visible_value(acknowledged.get("ImmConversationId")),
+            visible_value(sent.get("DraftType")), observed_at,
+        )

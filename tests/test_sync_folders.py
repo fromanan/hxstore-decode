@@ -484,3 +484,30 @@ def test_folder_read_action_requires_matching_acknowledgment(tmp_path):
     write_log(tmp_path, operation, 1,
               "<RequestGuid>different-guid</RequestGuid><StatusCode>Success</StatusCode><MarkFolderRead/>")
     assert not list(iter_folder_read_actions(tmp_path))
+
+
+
+def test_draft_save_uses_the_acknowledged_id_and_explicit_reference(tmp_path):
+    from hxdecode.sync_actions import iter_draft_save_actions
+
+    def response(message_id):
+        write_log(tmp_path, "SaveDraft", 1,
+                  "<RequestGuid>guid</RequestGuid><StatusCode>Success</StatusCode>"
+                  f"<SaveDraft><ImmMessageDraftId>draft</ImmMessageDraftId><ImmMessageId>{message_id}</ImmMessageId>"
+                  "<ImmConversationId>conversation</ImmConversationId></SaveDraft>")
+
+    response("draft")
+    path = tmp_path / "Osa" / "sync.SaveDraft.1.req.xmlgz"
+    with gzip.open(path, "wt") as stream:
+        stream.write(
+            "<request><AccountId>account</AccountId><RequestGuid>guid</RequestGuid>"
+            "<SaveDraft><ImmReferenceMessageId>parent</ImmReferenceMessageId>"
+            "<DraftType>Reply (1)</DraftType><MessageDraft>private fixture</MessageDraft></SaveDraft></request>"
+        )
+    [action] = iter_draft_save_actions(tmp_path)
+    assert (action.draft_item_id, action.reference_item_id, action.conversation_id) == (
+        "draft", "parent", "conversation",
+    )
+    assert "private fixture" not in repr(action)
+    response("different")
+    assert not list(iter_draft_save_actions(tmp_path))
