@@ -351,3 +351,14 @@ def test_recipient_token_elimination_requires_shared_complete_lists():
         ("account", "known"): first,
         ("account", "unknown"): second,
     }
+
+
+
+def test_sync_sender_flag_requires_an_explicit_value(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    header = message("item-1").replace("</MessageHeader>", "<From><IsMe>1</IsMe></From></MessageHeader>")
+    write_log(tmp_path, "GetMessage", 2, header)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    observed = SyncFolderIndex(tmp_path).resolve(["<fixture@example.test>"], when)
+    assert observed.metadata.sender_is_me is True
+    assert observed.metadata.from_address is None

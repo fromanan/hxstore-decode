@@ -132,6 +132,7 @@ class MessageMetadata:
     has_draft: bool | None = None
     read_receipt_requested: bool | None = None
     read_receipt_pending: bool | None = None
+    sender_is_me: bool | None = None
 
 
 def boolean(value):
@@ -360,6 +361,7 @@ class SyncFolderIndex:
                         boolean(info.get("HasDraft")),
                         boolean(info.get("IsReadReceiptRequested")),
                         boolean(info.get("IsReadReceiptPending")),
+                        boolean(sender.get("IsMe")),
                     ),
                 )
                 if catalog and timestamp else None
