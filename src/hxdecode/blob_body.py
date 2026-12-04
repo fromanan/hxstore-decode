@@ -110,4 +110,12 @@ class BlobBodyIndex:
         if not has_closed_html(body.html):
             return None
         body_text = " ".join(unescape(html_to_text(body.html)).split()).casefold()
-        return body if body_text.startswith(prefix) else None
+        if body_text.startswith(prefix):
+            return body
+
+        # Preview rendering and HTML extraction can place whitespace at
+        # different boundaries, particularly around inline tags and cells.
+        compact_prefix = "".join(prefix.split())
+        if len(compact_prefix) >= 40 and "".join(body_text.split()).startswith(compact_prefix):
+            return body
+        return None

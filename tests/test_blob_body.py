@@ -89,3 +89,12 @@ def test_preview_requires_long_prefix_and_rejects_conflicting_bodies():
     assert index.resolve_preview(ids, WHEN.replace(day=2), prefix) is None
     index.add(blob(1024, text="A different synthetic body."))
     assert index.resolve_preview(ids, WHEN, prefix) is None
+
+
+def test_preview_allows_whitespace_differences_without_dropping_other_characters():
+    index = BlobBodyIndex()
+    index.add(blob(text="A complete invoice <span>number</span>42 appears in this synthetic message."))
+    ids = frozenset({MSG_ID})
+    preview = "A complete invoice number 42 appears in this synthetic message."
+    assert index.resolve_preview(ids, WHEN, preview).offset == 512
+    assert index.resolve_preview(ids, WHEN, preview.replace("42", "43")) is None

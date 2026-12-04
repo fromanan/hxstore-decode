@@ -916,7 +916,9 @@ Index address and size agreement does not establish entry liveness.
 A separate recovery path matches a rich blob to the header by display time,
 Message-ID candidates, and the stored preview. It requires a single distinct
 HTML candidate with a closing tag. The normalized preview must match the
-beginning of the body text and contain at least 40 characters. Conflicting
+beginning of the body text and contain at least 40 characters. If spacing
+differs between the preview and the HTML rendering, the matcher can ignore
+whitespace when at least 40 non-whitespace characters match. Conflicting
 HTML candidates leave the preview in place.
 
 ## 17. Approach to Further Reverse Engineering
