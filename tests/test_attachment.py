@@ -145,3 +145,4 @@ def test_blob_attachment_reference_keeps_validated_section_offset(tmp_path):
         tmp_path, BlobDecode(4096, 100, len(data), "decoded", data)
     )
     assert reference.section_offset == 71
+    assert reference.section_filename == "fixture.xlsx"

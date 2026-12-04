@@ -29,6 +29,7 @@ class AttachmentReference:
     cache_reference: str = ""
     is_message_header: bool = False
     section_offset: int | None = None
+    section_filename: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,13 +99,19 @@ def iter_blob_attachment_references(profile: Path, blob: BlobDecode) -> Iterator
 
 
 def _references(profile, record_id, record_offset, kind, strings, is_mail, is_message_header, data):
-    section_offsets = defaultdict(set)
+    section_references = defaultdict(dict)
     if is_message_header and "/Attachments/".encode("utf-16-le") in data:
         for section in iter_mixed_section_headers(record_id, data):
             if (section.subtype, section.object_type) == (0x031E, 0x016A):
-                for value in extract_utf16le_strings(section.payload(data)):
-                    if "/Attachments/" in value:
-                        section_offsets[value].add(section.offset)
+                section_strings = extract_utf16le_strings(section.payload(data))
+                for index, value in enumerate(section_strings):
+                    if "/Attachments/" not in value:
+                        continue
+                    name = section_strings[index - 1] if index else ""
+                    suffix = Path(value).suffix.casefold()
+                    if not suffix or Path(name).suffix.casefold() != suffix or "/" in name or "\\" in name:
+                        name = None
+                    section_references[value].setdefault(section.offset, set()).add(name)
     paths = set()
     for index, value in enumerate(strings):
         if "/Attachments/" not in value:
@@ -119,12 +126,14 @@ def _references(profile, record_id, record_offset, kind, strings, is_mail, is_me
         except OSError:
             size = None
         sender, _, _ = extract_email_fields(strings, kind)
-        offsets = section_offsets[value]
+        evidence = section_references[value]
+        offset, names = next(iter(evidence.items())) if len(evidence) == 1 else (None, set())
+        section_name = next(iter(names)) if len(names) == 1 else None
         yield AttachmentReference(
             record_id, record_offset,
             strings[index - 1] if index > 0 else path.name,
             path, size, sender, is_mail, value, is_message_header,
-            next(iter(offsets)) if len(offsets) == 1 else None,
+            offset, section_name,
         )
 
 def iter_attachment_message_links(
