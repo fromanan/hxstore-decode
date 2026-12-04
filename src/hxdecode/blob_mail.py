@@ -1,0 +1,61 @@
+"""Identify independently corroborated mail headers carried in HxStore blobs."""
+
+from dataclasses import dataclass
+import hashlib
+import struct
+
+from hxdecode.blob import BlobDecode
+from hxdecode.body import message_id_candidate
+from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
+from hxdecode.mixed import decode_mixed_header
+from hxdecode.sync_folders import FolderObservation
+
+
+@dataclass(frozen=True, slots=True)
+class BlobMailCandidate:
+    blob: BlobDecode
+    record_id: int
+    message_id: str
+    observation: FolderObservation
+
+
+def decode_blob_header(blob):
+    if blob.status != "decoded" or blob.payload is None or len(blob.payload) < 64:
+        return None
+    record_id = struct.unpack_from("<I", blob.payload, 20)[0]
+    header = decode_mixed_header(record_id, blob.payload)
+    return (record_id, header) if header and record_id else None
+
+
+def corroborate_blob_mail(blob, record_id, header, sync_folders):
+    if header.object_name != "message_header":
+        return None
+    strings = extract_utf16le_strings(blob.payload)
+    if "IPM.Note" not in strings:
+        return None
+    candidate = message_id_candidate(strings)
+    if not candidate:
+        return None
+    observation = sync_folders.resolve([candidate], extract_dotnet_timestamp(blob.payload))
+    return BlobMailCandidate(blob, record_id, candidate, observation) if observation else None
+
+
+def select_blob_mail(candidates, existing_record_ids, existing_message_ids):
+    """Yield one blob-only row per observed remote item, excluding conflicts."""
+    grouped = {}
+    conflicts = set()
+    for candidate in candidates:
+        observed = candidate.observation
+        key = observed.account_id, observed.item_id
+        if candidate.record_id in existing_record_ids or candidate.message_id in existing_message_ids:
+            conflicts.add(key)
+            continue
+        digest = hashlib.sha256(candidate.blob.payload).digest()
+        previous = grouped.get(key)
+        if previous and previous[0] != digest:
+            conflicts.add(key)
+        elif previous is None or candidate.blob.offset < previous[1].blob.offset:
+            grouped[key] = digest, candidate
+    for key, (_, candidate) in grouped.items():
+        if key not in conflicts:
+            yield candidate
