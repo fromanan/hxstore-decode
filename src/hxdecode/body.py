@@ -38,6 +38,14 @@ _HTML_START = re.compile(rb"<html(?=[\s>])", re.IGNORECASE)
 _HTML_END = re.compile(rb"</html\s*>", re.IGNORECASE)
 
 
+_MESSAGE_ID = re.compile(r"<[^<>\s@]+@[^<>\s@]+>")
+
+
+def message_id_candidate(strings: list[str]) -> str | None:
+    candidates = {value for value in strings if _MESSAGE_ID.fullmatch(value)}
+    return next(iter(candidates)) if len(candidates) == 1 else None
+
+
 def extract_html_body(decompressed: bytes) -> str | None:
     """Extract the HTML body from decompressed record data.
 
@@ -125,15 +133,9 @@ class BodyIndex:
 
     def __init__(self, store: HxStoreFile) -> None:
         self._store = store
-        # message_id -> (record_id, decompressed_bytes)
-        self._html_by_msgid: dict[str, tuple[int, bytes]] = {}
-        # record_id -> decompressed_bytes (for records with inline HTML)
-        self._html_by_rid: dict[int, bytes] = {}
-        # record_id -> (format_type, decompressed_bytes, utf16_strings)
         self._all_records: dict[int, tuple[int, bytes, list[str]]] = {}
-        # record_id -> list of EFMData file paths
+        self._html_by_rid: dict[int, str] = {}
         self._efm_by_rid: dict[int, list[Path]] = {}
-        # message_id -> list of record_ids (for fast sibling lookup)
         self._rids_by_msgid: dict[str, list[int]] = {}
         self._built = False
 
@@ -143,6 +145,7 @@ class BodyIndex:
             return
 
         profile_dir = self._store.path.parent
+        ambiguous_ids: set[int] = set()
 
         for rec in self._store.iter_data_records():
             if len(rec.raw_data) < 12:
@@ -150,22 +153,24 @@ class BodyIndex:
             raw_ft = struct.unpack_from("<I", rec.raw_data, 8)[0]
             rid, decompressed, _ = decode_store_record(self._store, rec)
             utf16 = extract_utf16le_strings(decompressed)
-            self._all_records[rid] = (raw_ft, decompressed, utf16)
+            previous = self._all_records.get(rid)
+            if rid in ambiguous_ids:
+                continue
+            if previous is not None:
+                if previous[:2] != (raw_ft, decompressed):
+                    del self._all_records[rid]
+                    ambiguous_ids.add(rid)
+                continue
+            self._all_records[rid] = raw_ft, decompressed, utf16
 
-            # Index all message-IDs for fast sibling lookup
-            for s in utf16:
-                if s.startswith("<") and "@" in s and s.endswith(">"):
-                    if s not in self._rids_by_msgid:
-                        self._rids_by_msgid[s] = []
-                    if rid not in self._rids_by_msgid[s]:
-                        self._rids_by_msgid[s].append(rid)
-
-            is_mail = "IPM.Note" in utf16
-            if (is_mail or raw_ft in _HTML_FORMATS) and _HTML_START.search(decompressed):
-                self._html_by_rid[rid] = decompressed
-                for s in utf16:
-                    if s.startswith("<") and "@" in s and s.endswith(">"):
-                        self._html_by_msgid[s] = (rid, decompressed)
+        for rid, (raw_ft, decompressed, utf16) in self._all_records.items():
+            if "IPM.Note" in utf16 or raw_ft in _HTML_FORMATS:
+                html = extract_html_body(decompressed)
+                if html:
+                    self._html_by_rid[rid] = html
+                message_id = message_id_candidate(utf16)
+                if message_id:
+                    self._rids_by_msgid.setdefault(message_id, []).append(rid)
 
             # Use the path stored in the record, including its account directory.
             for value in utf16:
@@ -182,92 +187,76 @@ class BodyIndex:
     def get_body(self, record_id: int) -> EmailBody | None:
         """Get the best available body for a record.
 
-        Tries in order:
-        1. Inline HTML body in this record
-        2. HTML body from a sibling record (same message-ID)
-        3. EFMData gzip file on disk (referenced by record or sibling)
-        4. Body preview text from UTF-16LE strings
+        Prefer content attached directly to the record. Cross-record links
+        require unambiguous identifiers and a single recovered body.
         """
         self.build()
-
-        if record_id not in self._all_records:
+        entry = self._all_records.get(record_id)
+        if entry is None:
             return None
 
-        raw_ft, decompressed, utf16 = self._all_records[record_id]
+        raw_ft, decompressed, utf16 = entry
+        inline = self._html_by_rid.get(record_id)
+        if inline:
+            return EmailBody(record_id, inline, html_to_text(inline), "inline")
 
-        # 1. Inline HTML
-        if record_id in self._html_by_rid:
-            html = extract_html_body(decompressed)
-            if html:
-                return EmailBody(
-                    record_id=record_id,
-                    html=html,
-                    text=html_to_text(html),
-                    source="inline",
-                )
+        external = self._external_body(record_id)
+        if external:
+            return external
 
-        # 2a. _messageDataId link (0x10013 -> 0x03B0)
-        for offset in MSG_DATA_ID_OFFSETS:
-            if offset + 4 > len(decompressed):
-                continue
-            data_id = struct.unpack_from("<I", decompressed, offset)[0]
-            if data_id != record_id and data_id in self._html_by_rid:
-                html = extract_html_body(self._html_by_rid[data_id])
+        if raw_ft == 0x10013:
+            linked = self._message_data_body(record_id, decompressed, utf16)
+            if linked:
+                return linked
+
+        candidate = message_id_candidate(utf16)
+        if candidate:
+            siblings = []
+            for sibling_id in self._rids_by_msgid.get(candidate, ()):
+                if sibling_id == record_id:
+                    continue
+                html = self._html_by_rid.get(sibling_id)
                 if html:
-                    return EmailBody(
-                        record_id=data_id,
-                        html=html,
-                        text=html_to_text(html),
-                        source="messagedata",
-                    )
+                    siblings.append(EmailBody(sibling_id, html, html_to_text(html), "sibling"))
+                else:
+                    body = self._external_body(sibling_id)
+                    if body:
+                        siblings.append(body)
+            if len({body.html for body in siblings}) == 1:
+                return siblings[0]
 
-        # 2b. Sibling via message-ID (check inline HTML and EFMData)
-        sibling_rid = None
-        for s in utf16:
-            if s.startswith("<") and "@" in s and s.endswith(">"):
-                if s in self._html_by_msgid:
-                    sibling_rid, sibling_data = self._html_by_msgid[s]
-                    html = extract_html_body(sibling_data)
-                    if html:
-                        return EmailBody(
-                            record_id=sibling_rid,
-                            html=html,
-                            text=html_to_text(html),
-                            source="sibling",
-                        )
-
-        # 3. EFMData gzip files (on this record or sibling)
-        efm_rids = [record_id]
-        if sibling_rid and sibling_rid != record_id:
-            efm_rids.append(sibling_rid)
-        # Also check all records with same message-ID (using pre-built index)
-        for s in utf16:
-            if s.startswith("<") and "@" in s and s.endswith(">"):
-                for rid2 in self._rids_by_msgid.get(s, ()):
-                    if rid2 not in efm_rids:
-                        efm_rids.append(rid2)
-
-        for rid in efm_rids:
-            for path in self._efm_by_rid.get(rid, ()):
-                html = self._read_efm_body(path)
-                if html:
-                    return EmailBody(
-                        record_id=rid,
-                        html=html,
-                        text=html_to_text(html),
-                        source="efmdata",
-                    )
-
-        # 4. Body preview
         preview = extract_body_preview(utf16, raw_ft)
         if preview:
-            return EmailBody(
-                record_id=record_id,
-                html="",
-                text=preview,
-                source="preview",
-            )
+            return EmailBody(record_id, "", preview, "preview")
+        return None
 
+    def _message_data_body(self, record_id: int, data: bytes, strings: list[str]) -> EmailBody | None:
+        source_message_id = message_id_candidate(strings)
+        if not source_message_id:
+            return None
+        candidates = {}
+        for offset in MSG_DATA_ID_OFFSETS:
+            if offset + 4 > len(data):
+                continue
+            data_id = struct.unpack_from("<I", data, offset)[0]
+            if data_id == record_id or data_id not in self._html_by_rid:
+                continue
+            target_format, _, target_strings = self._all_records[data_id]
+            if target_format not in _HTML_FORMATS:
+                continue
+            # Require agreement from an independently recovered identifier.
+            if source_message_id == message_id_candidate(target_strings):
+                candidates[data_id] = self._html_by_rid[data_id]
+        if len(candidates) == 1:
+            target, html = next(iter(candidates.items()))
+            return EmailBody(target, html, html_to_text(html), "messagedata")
+        return None
+
+    def _external_body(self, record_id: int) -> EmailBody | None:
+        for path in self._efm_by_rid.get(record_id, ()):
+            html = self._read_efm_body(path)
+            if html:
+                return EmailBody(record_id, html, html_to_text(html), "efmdata")
         return None
 
     @staticmethod
@@ -287,8 +276,7 @@ class BodyIndex:
     def iter_bodies(self) -> Iterator[tuple[int, EmailBody]]:
         """Yield (record_id, EmailBody) for all email records."""
         self.build()
-        for rid in self._all_records:
-            raw_ft, decompressed, utf16 = self._all_records[rid]
+        for rid, (_, _, utf16) in self._all_records.items():
             if "IPM.Note" not in utf16:
                 continue
             body = self.get_body(rid)

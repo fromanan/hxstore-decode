@@ -49,3 +49,32 @@ def test_path_resolver_rejects_traversal_and_symlinks(tmp_path):
     assert resolve_profile_file(tmp_path, "~/Files/EFMData/../../outside.dat", "EFMData") is None
     assert resolve_profile_file(tmp_path, "~/Files/EFMData/link.dat", "EFMData") is None
     assert resolve_profile_file(tmp_path, "~/Files/EFMData/missing.dat", "EFMData") == directory / "missing.dat"
+
+
+def test_ambiguous_sibling_bodies_fall_back_to_preview(tmp_path, monkeypatch):
+    ids = ("IPM.Note", "<shared@example.invalid>")
+    store = fake_store(monkeypatch, tmp_path, [
+        (0x10013, 23, utf16_strings(*ids, "Fixture preview")),
+        (0x03B0, 24, utf16_strings(*ids) + b"<html>First candidate</html>"),
+        (0x03B0, 25, utf16_strings(*ids) + b"<html>Second candidate</html>"),
+    ])
+    result = body.BodyIndex(store).get_body(23)
+    assert (result.source, result.text) == ("preview", "Fixture preview")
+
+
+def test_duplicate_record_id_does_not_return_unrelated_body(tmp_path, monkeypatch):
+    store = fake_store(monkeypatch, tmp_path, [
+        (0x10013, 23, utf16_strings("IPM.Note") + b"<html>First candidate</html>"),
+        (0x10013, 23, utf16_strings("IPM.Note") + b"<html>Second candidate</html>"),
+    ])
+    assert body.BodyIndex(store).get_body(23) is None
+
+
+def test_unique_sibling_retains_provenance(tmp_path, monkeypatch):
+    ids = ("IPM.Note", "<shared@example.invalid>")
+    store = fake_store(monkeypatch, tmp_path, [
+        (0x10013, 23, utf16_strings(*ids, "Fixture preview")),
+        (0x03B0, 24, utf16_strings(*ids) + b"<html>Fixture body</html>"),
+    ])
+    result = body.BodyIndex(store).get_body(23)
+    assert (result.record_id, result.source, result.text) == (24, "sibling", "Fixture body")
