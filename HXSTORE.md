@@ -1302,3 +1302,13 @@ before the name, respectively. They match the little- and big-endian
 representations. The significant bytes in the observed small IDs do not
 establish the native width or byte order for larger values. The matches
 verify the label-to-catalog-ID association without identifying messages.
+
+A separate read-only pass checked for the two binary ID windows at
+the catalog's 44-byte separation without requiring a label. The
+pattern appeared in 18 blobs besides the verified catalog in that
+snapshot. None of the 18 had an Internet Message-ID candidate or
+a cached message body link. One had a verified Cola index link to
+the blob itself. The verified catalog had seven such pairs and six
+corroborated labels, so a bare ID pair can occur outside the decoded
+label layout even within the catalog. No message assignments were
+inferred from these pairs.
