@@ -132,3 +132,19 @@ def test_preserves_weekly_pattern_and_rejects_invalid_day_masks(tmp_path):
     assert (recurrence.interval_weeks, recurrence.days_mask, recurrence.first_day_bit) == (2, 62, 1)
     assert recurrence.end_date == datetime(2026, 3, 1, tzinfo=timezone.utc)
     assert invalid.weekly_recurrence is None
+
+
+
+def test_calendar_participants_preserve_role_and_hide_raw_redaction_token(tmp_path):
+    parties = (
+        "<Organizer><SmtpAddress>organizer@example.test</SmtpAddress></Organizer>"
+        "<Attendee><PersonInfo><SmtpAddress>pii:participant</SmtpAddress></PersonInfo>"
+        "<Status>Accepted (3)</Status><AttendeeType>Required (1)</AttendeeType></Attendee>"
+    )
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}{parties}</Item>")
+    [event] = iter_appointment_observations(tmp_path)
+    organizer, attendee = event.participants
+    assert (organizer.role, organizer.address) == ("Organizer", "organizer@example.test")
+    assert (attendee.role, attendee.response_status) == ("Required (1)", "Accepted (3)")
+    assert attendee.address is None and attendee.address_token == "pii:participant"
+    assert "pii:participant" not in repr(event)

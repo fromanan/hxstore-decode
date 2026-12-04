@@ -1,6 +1,6 @@
 """Read typed appointment observations from local Outlook sync responses."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 import re
@@ -61,6 +61,38 @@ def _weekly_recurrence(node):
 
 
 @dataclass(frozen=True, slots=True)
+class AppointmentParticipant:
+    role: str
+    response_status: str | None
+    name: str | None
+    address: str | None
+    address_token: str | None = field(default=None, repr=False)
+
+
+def _appointment_participants(node):
+    organizers = [child for child in node if tag(child) == "Organizer"]
+    parties = [(organizers[0], "Organizer", None)] if len(organizers) == 1 else []
+    for attendee in node:
+        if tag(attendee) != "Attendee":
+            continue
+        people = [child for child in attendee if tag(child) == "PersonInfo"]
+        if len(people) != 1:
+            continue
+        details = fields(attendee)
+        parties.append((people[0], visible_value(details.get("AttendeeType")) or "Attendee",
+                        visible_value(details.get("Status"))))
+    participants = []
+    for person, role, status in parties:
+        values = fields(person)
+        address = values.get("SmtpAddress", "")
+        token = address if is_diagnostic_token(address) else None
+        name = visible_value(values.get("DisplayName"))
+        if name or address:
+            participants.append(AppointmentParticipant(role, status, name, visible_value(address), token))
+    return tuple(participants)
+
+
+@dataclass(frozen=True, slots=True)
 class AppointmentObservation:
     """A historical server observation, independent of HxStore record identity."""
 
@@ -86,6 +118,7 @@ class AppointmentObservation:
     global_object_id: str | None = None
     catalog_category_ids: tuple[str, ...] = ()
     weekly_recurrence: WeeklyRecurrence | None = None
+    participants: tuple[AppointmentParticipant, ...] = ()
 
 
 def iter_appointment_observations(
@@ -162,6 +195,7 @@ def iter_appointment_observations(
                 global_object_id=visible_value(entry.get("GlobalObjectId")),
                 catalog_category_ids=tuple(sorted(matching_ids)),
                 weekly_recurrence=_weekly_recurrence(node),
+                participants=_appointment_participants(node),
             )
 
 
