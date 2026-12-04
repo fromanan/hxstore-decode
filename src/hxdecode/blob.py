@@ -27,6 +27,8 @@ class BlobDecode:
     declared_size: int
     status: str
     payload: bytes | None = field(default=None, repr=False)
+    first_non_blob_page: int | None = None
+    overlap_has_declared_length: bool | None = None
 
 
 def iter_blob_decodes(
@@ -68,9 +70,11 @@ def iter_blob_decodes(
             if page_number * PAGE_SIZE + end > store.file_size:
                 yield BlobDecode(offset, compressed_size, declared_size, "outside_store")
                 continue
-            if any(page_types[index] != PageType.BLOB for index in range(page_number + 1, last_page + 1)):
-                yield BlobDecode(offset, compressed_size, declared_size, "overlaps_non_blob")
-                continue
+            first_non_blob_page = next(
+                (index for index in range(page_number + 1, last_page + 1)
+                 if page_types[index] != PageType.BLOB),
+                None,
+            )
 
             start = slot + _BLOB_HEADER_SIZE
             if last_page == page_number:
@@ -84,6 +88,15 @@ def iter_blob_decodes(
             try:
                 payload = decompress(compressed, uncompressed_size=declared_size)
             except LZ4BlockError:
+                payload = None
+            if first_non_blob_page is not None:
+                yield BlobDecode(
+                    offset, compressed_size, declared_size, "overlaps_non_blob",
+                    first_non_blob_page=first_non_blob_page,
+                    overlap_has_declared_length=payload is not None and len(payload) == declared_size,
+                )
+                continue
+            if payload is None:
                 yield BlobDecode(offset, compressed_size, declared_size, "invalid_lz4")
                 continue
             if len(payload) != declared_size:

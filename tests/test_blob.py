@@ -98,3 +98,18 @@ def test_reads_independent_blobs_in_final_partial_page(tmp_path):
     with store_with(tmp_path, b"", tail=tail[:-1]) as store:
         [item] = iter_blob_decodes(store)
         assert item.status == "outside_store" and item.payload is None
+
+
+def test_exact_lz4_length_does_not_validate_a_cross_page_candidate(tmp_path):
+    literal_size = PAGE_SIZE
+    quotient, remainder = divmod(literal_size - 15, 255)
+    compressed = b"\xf0" + b"\xff" * quotient + bytes([remainder]) + bytes(literal_size)
+    candidate = header(len(compressed), literal_size) + compressed
+    primary = bytes(8) + b"DATA0001" + struct.pack("<I", 8)
+    tail = primary + candidate[PAGE_SIZE + len(primary):]
+    with store_with(tmp_path, candidate[:PAGE_SIZE], tail=tail) as store:
+        [item] = iter_blob_decodes(store)
+        assert item.status == "overlaps_non_blob"
+        assert item.first_non_blob_page == 3
+        assert item.overlap_has_declared_length is True
+        assert item.payload is None
