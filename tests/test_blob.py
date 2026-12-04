@@ -75,3 +75,14 @@ def test_rejects_source_overrun_and_non_blob_page_overlap(tmp_path):
     primary = (bytes(8) + b"DATA0001" + struct.pack("<I", 8)).ljust(PAGE_SIZE, b"\0")
     with store_with(tmp_path, source, tail=primary) as store:
         assert next(iter_blob_decodes(store)).status == "overlaps_non_blob"
+
+
+def test_reads_payload_continuation_in_final_partial_page(tmp_path):
+    payload = random.Random(9).randbytes(PAGE_SIZE + 300)
+    encoded = block(payload)
+    with store_with(tmp_path, encoded[:PAGE_SIZE], tail=encoded[PAGE_SIZE:]) as store:
+        [item] = iter_blob_decodes(store)
+        assert item.status == "decoded" and item.payload == payload
+    with store_with(tmp_path, encoded[:PAGE_SIZE], tail=encoded[PAGE_SIZE:-1]) as store:
+        [item] = iter_blob_decodes(store)
+        assert item.status == "outside_store" and item.payload is None

@@ -42,6 +42,10 @@ def iter_blob_decodes(
         raise ValueError("max_payload_bytes must be positive")
 
     page_types = dict(store.iter_pages())
+    partial_page = store.num_pages
+    tail = store.page_data(partial_page)
+    if tail:
+        page_types[partial_page] = store.classify_page(partial_page) if len(tail) >= 20 else PageType.BLOB
     occupied_until = 0
     for page_number, page_type in page_types.items():
         if page_type != PageType.BLOB or (page_number + 1) * PAGE_SIZE <= occupied_until:
@@ -63,7 +67,7 @@ def iter_blob_decodes(
 
             end = slot + _BLOB_HEADER_SIZE + compressed_size
             last_page = page_number + (end - 1) // PAGE_SIZE
-            if last_page >= store.num_pages:
+            if page_number * PAGE_SIZE + end > store.file_size:
                 yield BlobDecode(offset, compressed_size, declared_size, "outside_store")
                 continue
             if any(page_types[index] != PageType.BLOB for index in range(page_number + 1, last_page + 1)):
