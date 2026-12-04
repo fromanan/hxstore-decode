@@ -1040,3 +1040,9 @@ on 3,108 cached mixed message headers in the audited snapshot. An attachment
 reference retains the section offset only when its exact stored path occurs
 in one such bounded section. This evidence does not interpret size fields
 inside the section.
+
+The main `0x060F/0x00C9` section at offset 270 also carries .NET tick
+timestamps at absolute offsets 562 (received) and 1002 (sent). The decoder
+requires that both offsets lie inside the recognized section. Both fields
+were corroborated against independent sync observations, including records
+where sent and display timestamps differ.

@@ -39,3 +39,26 @@ def test_section_headers_require_validated_envelope_and_bounded_matching_lengths
     data = bytes(data) + valid + invalid + repeated_wrong
     assert list(iter_mixed_section_headers(21, data)) == [MixedSectionHeader(71, 4, 0x60F, 0xC9)]
     assert not list(iter_mixed_section_headers(22, data))
+
+
+def test_message_times_require_validated_main_message_section():
+    from datetime import datetime, timezone
+
+    from hxdecode.mixed import MixedMessageTimes, decode_mixed_message_times
+
+    data = bytearray(1100)
+    struct.pack_into("<IIHHI", data, 8, 1, len(data), 6, 0x0570, 21)
+    struct.pack_into("<H", data, 44, 0x00BF)
+    data[263:270] = bytes.fromhex("00010000000001")
+    struct.pack_into("<IHHIHH", data, 270, 800, 5, 0x060F, 800, 0, 0x00C9)
+    epoch = datetime(1, 1, 1, tzinfo=timezone.utc)
+    sent = datetime(2026, 12, 4, 15, 10, 2, 123456, tzinfo=timezone.utc)
+    received = sent.replace(second=4)
+    for offset, timestamp in ((1002, sent), (562, received)):
+        delta = timestamp - epoch
+        ticks = (delta.days * 86400 + delta.seconds) * 10_000_000 + delta.microseconds * 10 + 9
+        struct.pack_into("<Q", data, offset, ticks)
+    assert decode_mixed_message_times(21, data) == MixedMessageTimes(sent, received)
+    assert decode_mixed_message_times(22, data) is None
+    struct.pack_into("<Q", data, 562, (1 << 64) - 1)
+    assert decode_mixed_message_times(21, data) == MixedMessageTimes(sent, None)
