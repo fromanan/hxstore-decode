@@ -1002,3 +1002,12 @@ with unique success responses by account, operation, and request GUID. It
 preserves the explicit immutable item IDs, action values, and observation
 times. Acknowledged same-mailbox `MoveMessage` requests additionally preserve
 the explicit destination folder ID. These events describe historical acknowledged actions.
+
+### Folder corroboration through shared body blobs
+
+A local cache can recover some folder placements from a directly filed or
+sync-bridged sibling when both records resolve to the same complete HTML
+blob. Require exact display time, sender address, subject, and at least one
+shared Message-ID candidate. Retain the source record offset, reject
+conflicting folder or account evidence, and preserve any independent folder
+observation on the candidate message.
