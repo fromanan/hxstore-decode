@@ -1192,3 +1192,19 @@ and bounded mixed sections without printing their contents.
 Unclassified top-level `0x00C9` blobs commonly contain one
 `0x01B2 / 0x01B1` section. A repeated section layout does not
 establish its semantic type or relationship to a message.
+
+### Category ID namespaces
+
+The account category catalog and the local OMC catalog use the same
+16-digit identifiers for six definitions in this profile. The master
+catalog uses a different identifier format. The catalogs did not
+share exact IDs or exact diagnostic name tokens within the same
+account.
+
+A read-only scan of decoded slots and blobs found none of the 13
+master IDs as exact ASCII or UTF-16LE strings, as ASCII hexadecimal
+suffixes, or as the eight-byte value of the hexadecimal suffix in
+either byte order. The account IDs have seven zero bytes when
+interpreted as eight-byte hexadecimal values, and those byte patterns
+occur tens of thousands of times. Their occurrence alone supplies no
+evidence of a category assignment.
