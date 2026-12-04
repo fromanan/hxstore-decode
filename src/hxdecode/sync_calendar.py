@@ -18,8 +18,11 @@ from hxdecode.sync_folders import (
 
 
 _OPERATIONS = {
-    "SyncAppointmentHeader": ("AppointmentHeader", "ViewItem"),
-    "GetAppointmentBody": ("Item",),
+    "SyncAppointmentHeader": (
+        ("AppointmentHeader", "ViewItem"),
+        ("AppointmentHeader", "ExceptionalOccurrence"),
+    ),
+    "GetAppointmentBody": (("Item",),),
 }
 
 
@@ -61,8 +64,8 @@ def iter_appointment_observations(
     for path in sorted((profile / "Osa").rglob("*.res.xmlgz")):
         match = RESPONSE_NAME.search(path.name)
         operation = match.group(1) if match else ""
-        child_path = _OPERATIONS.get(operation)
-        if child_path is None:
+        child_paths = _OPERATIONS.get(operation)
+        if child_paths is None:
             continue
         root = read_response(path)
         if root is None:
@@ -73,16 +76,23 @@ def iter_appointment_observations(
         if not account or observed is None or context.get("StatusCode") != "Success":
             continue
 
-        nodes = [node for node in root if tag(node) == operation]
-        for element_name in child_path:
-            nodes = [child for node in nodes for child in node if tag(child) == element_name]
-        for node in nodes:
+        response_nodes = [node for node in root if tag(node) == operation]
+        entries = []
+        for child_path in child_paths:
+            nodes = response_nodes
+            for element_name in child_path:
+                nodes = [child for node in nodes for child in node if tag(child) == element_name]
+            entries.extend(nodes)
+        for node in entries:
             entry = fields(node)
             item_id = visible_value(entry.get("ImmId"))
             calendar_id = visible_value(entry.get("ImmCalendarId"))
             start = sync_timestamp(entry.get("StartTime", ""))
             end = sync_timestamp(entry.get("EndTime", ""))
             if not item_id or not calendar_id or start is None or end is None or end < start:
+                continue
+            original_start = sync_timestamp(entry.get("OriginalStartDate", ""))
+            if tag(node) == "ExceptionalOccurrence" and original_start is None:
                 continue
             categories = tuple(dict.fromkeys(
                 child.text.strip() for child in node
@@ -106,7 +116,7 @@ def iter_appointment_observations(
                 location=visible_value(entry.get("Location")),
                 item_type=visible_value(entry.get("CalendarItemType")),
                 series_master_id=visible_value(entry.get("ImmSeriesMasterId")),
-                original_start=sync_timestamp(entry.get("OriginalStartDate", "")),
+                original_start=original_start,
                 all_day=boolean(entry.get("IsAllDay")),
                 cancelled=boolean(entry.get("IsCancelled")),
                 meeting=boolean(entry.get("IsMeeting")),

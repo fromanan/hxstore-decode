@@ -90,3 +90,19 @@ def test_binary_calendar_reference_requires_full_identifier_and_both_interval_ti
     [ref] = index.references(data + ticks(event.ends_at))
     assert ref.matching_intervals == ((event.starts_at.isoformat(), event.ends_at.isoformat()),)
     assert not list(index.references(data[2:]))
+
+
+def test_reads_category_assignments_on_typed_exceptional_occurrences(tmp_path):
+    occurrence = event_fields().replace("fixture-event", "exception-item")
+    original = "<OriginalStartDate>2026-01-25T08:00:00Z</OriginalStartDate>"
+    write_response(tmp_path, "SyncAppointmentHeader", (
+        f"<AppointmentHeader><ExceptionalOccurrence>{occurrence}{original}</ExceptionalOccurrence>"
+        f"<ExceptionalOccurrence>{occurrence}</ExceptionalOccurrence></AppointmentHeader>"
+        f"<ExceptionalOccurrence>{occurrence}{original}</ExceptionalOccurrence>"
+    ))
+    [event] = iter_appointment_observations(
+        tmp_path, category_catalog={("fixture-account", "Planning"): {"planning"}},
+    )
+    assert event.item_id == "exception-item"
+    assert event.original_start == datetime(2026, 1, 25, 8, tzinfo=timezone.utc)
+    assert event.catalog_category_ids == ("planning",)
