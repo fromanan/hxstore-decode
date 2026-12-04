@@ -102,3 +102,18 @@ def test_blob_attachment_requires_validated_mail_header(tmp_path):
     assert not list(attachment.iter_blob_attachment_references(
         tmp_path, BlobDecode(4096, 100, len(payload), "partial", payload)
     ))
+
+
+def test_local_attachment_inventory_excludes_symlinks_and_other_file_kinds(tmp_path):
+    directory = tmp_path / "Files/S0/7/Attachments"
+    (directory / "0").mkdir(parents=True)
+    (directory / "0/fixture.txt").write_bytes(b"fixture")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "external.txt").touch()
+    (directory / "external").symlink_to(outside, target_is_directory=True)
+    (directory / "linked.txt").symlink_to(outside / "external.txt")
+    (directory.parent / "other.txt").touch()
+    assert list(attachment.iter_local_attachment_files(tmp_path)) == [
+        attachment.LocalAttachmentFile("Files/S0/7/Attachments/0/fixture.txt", 7)
+    ]

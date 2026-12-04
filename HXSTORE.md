@@ -534,6 +534,10 @@ A typical Outlook profile contains 300--400 attachment files.
 
 ### Corroborated MessageHeader References
 
+`iter_local_attachment_files` inventories regular files under the profile's
+attachment directories without opening their contents or following directory
+symlinks. A physical file alone does not establish message ownership.
+
 Attachment references also occur in mixed MessageHeaders stored as standalone
 blobs. `iter_blob_attachment_references` requires a decoded blob, a validated
 MessageHeader layout, and an `IPM.Note` marker. The Outlook cache includes direct

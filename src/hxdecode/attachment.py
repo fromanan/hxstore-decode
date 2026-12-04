@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from stat import S_ISREG
 import struct
@@ -36,6 +37,34 @@ class AttachmentMessageLink:
     source: AttachmentReference
     message: AttachmentReference
     method: str = "unique_message_header_path"
+
+
+@dataclass(frozen=True, slots=True)
+class LocalAttachmentFile:
+    relative_path: str
+    size: int
+
+
+def iter_local_attachment_files(profile: Path) -> Iterator[LocalAttachmentFile]:
+    """Enumerate regular files below profile attachment directories without opening them."""
+    files = profile.resolve() / "Files"
+    if files.is_symlink():
+        return
+    for directory, subdirs, filenames in os.walk(files, followlinks=False):
+        path = Path(directory)
+        relative = path.relative_to(files)
+        if len(relative.parts) == 2:
+            subdirs[:] = [name for name in subdirs if name == "Attachments"]
+        if len(relative.parts) < 3:
+            continue
+        for name in filenames:
+            file = path / name
+            try:
+                info = file.lstat()
+            except OSError:
+                continue
+            if S_ISREG(info.st_mode):
+                yield LocalAttachmentFile(str(file.relative_to(files.parent)), info.st_size)
 
 
 def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReference]:
