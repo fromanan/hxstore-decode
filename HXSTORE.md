@@ -908,8 +908,9 @@ rich body record ID at payload offset 294. In 647 independently matched
 header/body pairs, this value agreed with the body blob's Cola index record ID.
 Recovery requires a unique verified blob address for the ID, matching display
 timestamps, complete HTML, and agreement with any independently confirmed
-Internet Message-ID. Index address and size agreement does not establish entry
-liveness.
+Internet Message-ID. If the blob contains several Message-ID candidates, the
+header must contain the exact same candidate set. Index address and size
+agreement does not establish entry liveness.
 
 ## 17. Approach to Further Reverse Engineering
 

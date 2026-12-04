@@ -41,8 +41,12 @@ _HTML_END = re.compile(rb"</html\s*>", re.IGNORECASE)
 _MESSAGE_ID = re.compile(r"<[^<>\s@]+@[^<>\s@]+>")
 
 
+def message_id_candidates(strings: list[str]) -> frozenset[str]:
+    return frozenset(value for value in strings if _MESSAGE_ID.fullmatch(value))
+
+
 def message_id_candidate(strings: list[str]) -> str | None:
-    candidates = {value for value in strings if _MESSAGE_ID.fullmatch(value)}
+    candidates = message_id_candidates(strings)
     return next(iter(candidates)) if len(candidates) == 1 else None
 
 

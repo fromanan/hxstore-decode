@@ -60,3 +60,13 @@ def test_decodes_reference_only_from_verified_message_header():
     assert decode_blob_body_reference(123, data[:-1]) is None
     struct.pack_into("<H", data, 44, 0x004D)
     assert decode_blob_body_reference(123, data) is None
+
+
+def test_indexed_multi_id_body_requires_same_candidate_set_in_header():
+    second = "<second@example.test>"
+    index = BlobBodyIndex()
+    index.add(blob(ids=f"{MSG_ID}\0{second}"))
+    assert index.resolve(MSG_ID, WHEN) is None
+    assert index.resolve_indexed({512}, WHEN, MSG_ID) is None
+    assert index.resolve_indexed({512}, WHEN, None, frozenset({MSG_ID})) is None
+    assert index.resolve_indexed({512}, WHEN, None, frozenset({MSG_ID, second})).offset == 512
