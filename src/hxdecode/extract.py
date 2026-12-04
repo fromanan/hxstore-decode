@@ -448,11 +448,29 @@ def extract_dotnet_timestamp(data: bytes) -> datetime | None:
 _RICH_TIME_FORMATS = frozenset((0x0260, 0x02B0, 0x02B1, 0x03B0, 0x101F0, 0x209F0))
 
 
+def find_rich_time_block(record_format: int | None, data: bytes) -> tuple[int, int] | None:
+    """Find the display anchor or a corroborated rich-slot variant."""
+    block = _display_time_block(data)
+    if block is not None or record_format != 0x02B0 or data[:4] != b"\x02\0\0\0":
+        return block
+
+    offset = data.find(DOTNET_SENTINEL)
+    if offset < 0 or len(data) < offset + 560:
+        return None
+    received, adjacent = struct.unpack_from("<QQ", data, offset + 8)
+    sent = struct.unpack_from("<Q", data, offset + 448)[0]
+    repeat = struct.unpack_from("<Q", data, offset + 552)[0]
+    if received == repeat and all(DOTNET_TICKS_MIN <= value <= DOTNET_TICKS_MAX
+                                   for value in (received, adjacent, sent)):
+        return offset, received
+    return None
+
+
 def decode_rich_message_times(record_format: int, data: bytes) -> MessageTimes | None:
     """Recover times in slot layouts with a repeated receive timestamp."""
     if record_format not in _RICH_TIME_FORMATS:
         return None
-    block = _display_time_block(data)
+    block = find_rich_time_block(record_format, data)
     if block is None:
         return None
     anchor, received_ticks = block

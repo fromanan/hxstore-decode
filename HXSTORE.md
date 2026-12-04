@@ -1060,7 +1060,14 @@ receive-time copy at `+552` to match the sentinel value. The cache resolves
 the pointer against a typed folder with the same account root and preserves
 any independent sync folder unless the existing folder bridge agrees.
 
-Slot formats `0x108F1` and `0x104F5` can use a shorter layout anchored at
+Slot formats `0x108F1`, `0x104F5`, and `0x104FD` can use a shorter layout anchored at
 payload offset 311. The folder pointer is at `+316`. The receive-time copy
 is at `+456`, and two independent root fields at `-24` and `-8` must agree
 with the account root in the pointer.
+
+
+Some `0x02B0` slots replace the second display-time sentinel with another
+plausible timestamp. Accept this variant only for the expected rich-slot
+prefix and a valid send timestamp, with the receive ticks repeated at the
+usual offset. This locates the folder pointer and recovers send/receive
+timestamps. The adjacent timestamp's meaning remains unverified.

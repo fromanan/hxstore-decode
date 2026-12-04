@@ -24,7 +24,7 @@ import struct
 from typing import Iterator
 
 from hxdecode.decompress import decode_store_record
-from hxdecode.extract import _display_time_block
+from hxdecode.extract import find_rich_time_block
 from hxdecode.parser import HxStoreFile
 from hxdecode.mixed import decode_mixed_header
 
@@ -96,11 +96,11 @@ def decode_rich_message_folder_reference(
     data: bytes, record_format: int | None = None,
 ) -> tuple[int, int, int] | None:
     """Read the alternate slot pointer after its corroborating timestamp fields."""
-    block = _display_time_block(data)
+    block = find_rich_time_block(record_format, data)
     if block is None:
         return None
     anchor, received = block
-    short_layout = record_format in (0x108F1, 0x104F5) and anchor == 311 and data[:4] == b"\x01\0\0\0"
+    short_layout = record_format in (0x108F1, 0x104F5, 0x104FD) and anchor == 311 and data[:4] == b"\x01\0\0\0"
     pointer_delta, receive_delta = (316, 456) if short_layout else (628, 552)
     offset = anchor + pointer_delta
     end = anchor + max(pointer_delta + 16, receive_delta + 8)
