@@ -1,0 +1,62 @@
+"""Decode acknowledged message actions from paired local sync logs."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+
+from hxdecode.sync_folders import boolean, fields, read_response, tag, utc_time, visible_value
+
+
+@dataclass(frozen=True, slots=True)
+class MessageAction:
+    account_id: str
+    request_guid: str
+    item_id: str
+    operation: str
+    value: bool
+    observed_at: str
+
+
+def iter_message_actions(profile: Path):
+    root = profile / "Osa"
+    for operation in ("FlagMessage", "MarkMessageRead"):
+        responses = defaultdict(list)
+        for path in root.rglob(f"*.{operation}.*.res.xmlgz"):
+            response = read_response(path)
+            if response is None:
+                continue
+            context = fields(response)
+            key = context.get("AccountId"), context.get("RequestGuid")
+            if all(key):
+                responses[key].append((context, any(tag(node) == operation for node in response)))
+
+        requests = defaultdict(list)
+        for path in root.rglob(f"*.{operation}.*.req.xmlgz"):
+            request = read_response(path, document_type="request")
+            if request is None:
+                continue
+            context = fields(request)
+            key = context.get("AccountId"), context.get("RequestGuid")
+            if key in responses:
+                requests[key].append(request)
+
+        for (account, guid), matching_requests in requests.items():
+            matching_responses = responses[account, guid]
+            if len(matching_requests) != 1 or len(matching_responses) != 1:
+                continue
+            context, acknowledged = matching_responses[0]
+            stamp = utc_time(context.get("LogTime", ""))
+            if not acknowledged or context.get("StatusCode") != "Success" or stamp is None:
+                continue
+            payloads = [node for node in matching_requests[0] if tag(node) == operation]
+            if len(payloads) != 1:
+                continue
+            payload = payloads[0]
+            values = [boolean((child.text or "").strip()) for child in payload if tag(child) == "Value"]
+            if len(values) != 1 or values[0] is None:
+                continue
+            items = dict.fromkeys(visible_value((child.text or "").strip())
+                                  for child in payload if tag(child) == "ImmId")
+            for item in items:
+                if item:
+                    yield MessageAction(account, guid, item, operation, values[0], stamp.isoformat())

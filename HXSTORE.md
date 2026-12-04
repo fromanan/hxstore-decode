@@ -994,3 +994,10 @@ The local `Osa` response files are independent of the HxStore binary format. An 
 `hxdecode.sync_calendar.iter_appointment_observations(profile)` reads explicit appointment structures in successful local `SyncAppointmentHeader` and `GetAppointmentBody` responses. The observations retain their account, calendar and item identities, event interval, and response timestamp, without assuming that repeated item IDs represent a single occurrence. Diagnostic placeholders are omitted from user-facing title, location, and category values. Redacted categories are counted separately. The API does not copy appointment bodies or attendees.
 
 The tested profile yielded 118 appointment observations covering 19 account/calendar/item identities and 21 observed intervals. None of those identities matched the six validated binary 0x68 mixed objects in the scan. These are distinct persisted observations, not a binary HxStore calendar decoder or a complete/current calendar.
+
+### Acknowledged mail actions
+
+`iter_message_actions` pairs local `FlagMessage` and `MarkMessageRead` requests
+with unique success responses by account, operation, and request GUID. It
+preserves the explicit immutable item IDs, action values, and observation
+times. These events describe historical acknowledged actions.

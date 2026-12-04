@@ -207,3 +207,23 @@ def test_category_list_uses_latest_snapshot_and_omits_redacted_names(tmp_path):
     [category] = iter_sync_categories(tmp_path)
     assert category.category_id == "2" and category.name is None and category.name_is_redacted
     assert (category.color, category.category_tag) == ("Blue", "0")
+
+
+def test_message_actions_require_unique_success_response_for_same_request(tmp_path):
+    from hxdecode.sync_actions import iter_message_actions
+
+    def request(guid, sequence):
+        with gzip.open(tmp_path / "Osa" / f"sync.FlagMessage.{sequence}.req.xmlgz", "wt") as out:
+            out.write(f"<request><AccountId>account</AccountId><RequestGuid>{guid}</RequestGuid>"
+                      "<FlagMessage><ImmId>item-1</ImmId><ImmId>pii:abc123</ImmId>"
+                      "<Value>1</Value></FlagMessage></request>")
+
+    write_log(tmp_path, "FlagMessage", 1, "<RequestGuid>guid-1</RequestGuid><StatusCode>Success</StatusCode><FlagMessage/>")
+    write_log(tmp_path, "FlagMessage", 2, "<RequestGuid>guid-2</RequestGuid><StatusCode>Failure</StatusCode><FlagMessage/>")
+    request("guid-1", 3)
+    request("guid-2", 4)
+    request("no-response", 5)
+    [action] = iter_message_actions(tmp_path)
+    assert (action.item_id, action.operation, action.value) == ("item-1", "FlagMessage", True)
+    write_log(tmp_path, "FlagMessage", 6, "<RequestGuid>guid-1</RequestGuid><StatusCode>Success</StatusCode><FlagMessage/>")
+    assert not list(iter_message_actions(tmp_path))

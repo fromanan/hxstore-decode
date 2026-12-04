@@ -52,7 +52,7 @@ def network_id(value):
     return None
 
 
-def read_response(path):
+def read_response(path, *, document_type="response"):
     try:
         with gzip.open(path, "rb") as response:
             payload = response.read(MAX_RESPONSE_BYTES + 1)
@@ -61,7 +61,7 @@ def read_response(path):
         root = ET.fromstring(payload)
     except (OSError, EOFError, ET.ParseError):
         return None
-    return root if tag(root) == "response" else None
+    return root if tag(root) == document_type else None
 
 
 def utc_time(value):
