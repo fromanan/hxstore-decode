@@ -29,3 +29,54 @@ def test_attachment_references_keep_provenance_and_reject_external_paths(tmp_pat
     assert [ref.disk_path.name for ref in refs] == ["one.txt", "missing.txt"]
     assert [ref.size for ref in refs] == [7, None]
     assert all(ref.record_id == 21 and ref.record_offset == 4096 and ref.in_mail_record for ref in refs)
+
+
+def test_links_only_paths_corroborated_by_one_message_header(tmp_path, monkeypatch):
+    prefix = "~/Files/S0/7/Attachments/"
+
+    def reference(record_id, offset, name, *, header=False, mail=False):
+        return attachment.AttachmentReference(
+            record_id, offset, name, tmp_path / name, None, "",
+            mail or header, prefix + name, header,
+        )
+
+    verified = reference(21, 4096, "verified.txt", header=True)
+    ambiguous_a = reference(22, 4608, "ambiguous.txt", header=True)
+    ambiguous_b = reference(22, 5120, "ambiguous.txt", header=True)
+    rich_only = reference(23, 5632, "rich.txt", mail=True)
+    sources = [
+        reference(24, 6144, "verified.txt"),
+        reference(24, 6144, "ambiguous.txt"),
+        reference(24, 6144, "rich.txt"),
+        reference(24, 6144, "unseen.txt"),
+    ]
+    monkeypatch.setattr(attachment, "iter_attachment_references", lambda _: iter([
+        verified, ambiguous_a, ambiguous_b, rich_only, *sources,
+    ]))
+    assert list(attachment.iter_attachment_message_links(None)) == [
+        attachment.AttachmentMessageLink(sources[0], verified),
+    ]
+
+
+def test_validated_message_header_can_corroborate_attachment(tmp_path, monkeypatch):
+    ref = "~/Files/S0/7/Attachments/verified.txt"
+    mixed = bytearray(64)
+    struct.pack_into("<IIHHI", mixed, 8, 1, 100, 6, 0x0570, 21)
+    struct.pack_into("<HI", mixed, 44, 0xBF, 0)
+    data = bytes(mixed) + ("IPM.Note\0Fixture\0" + ref).encode("utf-16le")
+    header = SimpleNamespace(
+        raw_data=bytes(8) + struct.pack("<I", 0x10013),
+        slot_header=SimpleNamespace(file_offset=4096),
+        decoded=(21, data, "declared_length"),
+    )
+    other = SimpleNamespace(
+        raw_data=bytes(8) + struct.pack("<I", 0x105F0),
+        slot_header=SimpleNamespace(file_offset=4608),
+        decoded=(22, ref.encode("utf-16le"), "declared_length"),
+    )
+    monkeypatch.setattr(attachment, "decode_store_record", lambda _, r: r.decoded)
+    store = SimpleNamespace(path=tmp_path / "HxStore.hxd", iter_data_records=lambda: iter([header, other]))
+    [link] = attachment.iter_attachment_message_links(store)
+    assert (link.source.record_offset, link.message.record_offset, link.method) == (
+        4608, 4096, "unique_message_header_path",
+    )

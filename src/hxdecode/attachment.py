@@ -1,5 +1,6 @@
 """Enumerate attachment references and local availability without opening files."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from stat import S_ISREG
@@ -9,6 +10,7 @@ from typing import Iterator
 from hxdecode.decompress import decode_store_record
 from hxdecode.extract import extract_email_fields, extract_utf16le_strings
 from hxdecode.files import resolve_profile_file
+from hxdecode.mixed import MIXED_FORMAT, decode_mixed_header
 from hxdecode.parser import HxStoreFile
 
 
@@ -21,6 +23,17 @@ class AttachmentReference:
     size: int | None
     sender_email: str
     in_mail_record: bool
+    cache_reference: str = ""
+    is_message_header: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class AttachmentMessageLink:
+    """A non-mail source corroborated by a direct reference in one message header."""
+
+    source: AttachmentReference
+    message: AttachmentReference
+    method: str = "unique_message_header_path"
 
 
 def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReference]:
@@ -32,6 +45,9 @@ def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReferen
         kind = struct.unpack_from("<I", record.raw_data, 8)[0]
         record_id, data, _ = decode_store_record(store, record)
         strings = extract_utf16le_strings(data)
+        is_mail = "IPM.Note" in strings
+        mixed = decode_mixed_header(record_id, data) if kind == MIXED_FORMAT and is_mail else None
+        is_message_header = mixed is not None and mixed.object_name == "message_header"
         paths = set()
         for index, value in enumerate(strings):
             if "/Attachments/" not in value:
@@ -49,5 +65,25 @@ def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReferen
             yield AttachmentReference(
                 record_id, record.slot_header.file_offset,
                 strings[index - 1] if index > 0 else path.name,
-                path, size, sender, "IPM.Note" in strings,
+                path, size, sender, is_mail, value, is_message_header,
             )
+
+
+def iter_attachment_message_links(store: HxStoreFile) -> Iterator[AttachmentMessageLink]:
+    """Link non-mail references only when one validated message header cites the same path.
+
+    The link corroborates a path already present in a message header. It does
+    not infer ownership from file names, file IDs, or other paths in a batch.
+    """
+    messages: dict[str, dict[int, AttachmentReference]] = defaultdict(dict)
+    sources = []
+    for reference in iter_attachment_references(store):
+        if reference.is_message_header:
+            messages[reference.cache_reference][reference.record_offset] = reference
+        elif not reference.in_mail_record:
+            sources.append(reference)
+
+    for source in sources:
+        matches = messages.get(source.cache_reference)
+        if matches is not None and len(matches) == 1:
+            yield AttachmentMessageLink(source, next(iter(matches.values())))

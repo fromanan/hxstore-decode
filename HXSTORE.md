@@ -526,6 +526,13 @@ A typical Outlook profile contains 300--400 attachment files.
 
 ---
 
+### Corroborated MessageHeader References
+
+`hxdecode.attachment.iter_attachment_message_links` resolves a non-mail path reference only if the same stored path occurs in exactly one structurally validated `0x10013` MessageHeader. The source and target record offsets are retained. An ID that appears repeatedly in a batch container does not identify the owner of every attachment in that container.
+
+A read-only profile scan found 286 corroborated links from 1,207 non-mail path references, covering 241 distinct MessageHeader records. The remaining 921 non-mail references were left without inferred parent links.
+
+
 ## 10. Blob Pages
 
 The majority of pages (~34,000 in a 164 MB file) do not match either store_id and lack the standard data page header structure. These are **blob pages** containing:
@@ -880,7 +887,7 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 |-----|-------------|
 | Structured property decoding | The property format within decompressed records is not decoded as structured TLV. Relies on heuristic regex extraction. |
 | Folder and category membership across profiles | Folder definitions are recoverable in some layouts. The fixed message offset is sample-specific, and category assignments require a separate decoder. |
-| Attachment-to-message association | Explicit cache paths are tied to the record that references them. An attachment referenced by a non-mail record still needs a validated parent-message link. |
+| Attachment-to-message association | Explicit cache paths are tied to the source record. A non-mail reference can be linked when exactly one validated MessageHeader names the identical cached path. Remaining links require structural evidence. |
 | Index page traversal | B-tree index pages are identified but not parsed; lookups require full sequential scan. |
 | Calendar event fields | Start/end times, location, attendees are not mapped. |
 | Recipient differentiation | To/CC/BCC classification is heuristic only. |
