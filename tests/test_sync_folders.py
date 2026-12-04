@@ -243,3 +243,19 @@ def test_acknowledged_move_preserves_only_same_mailbox_destination(tmp_path):
                       "</MoveMessage></request>")
     [action] = iter_message_actions(tmp_path)
     assert (action.operation, action.item_id, action.destination_folder_id) == ("MoveMessage", "item-1", "folder-1")
+
+
+def test_explicit_reply_parent_requires_matching_message_data(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    parent = "<InReplyToId><Id>parent-item</Id><Type>0</Type></InReplyToId>"
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    for sequence, data_id in enumerate(("different-item", "item-1"), 2):
+        data = f"<MessageData><ImmId>{data_id}</ImmId>{parent}</MessageData>"
+        write_log(tmp_path, "GetMessage", sequence, f"<FlattenedMessage>{message('item-1')}{data}</FlattenedMessage>")
+        index = SyncFolderIndex(tmp_path)
+        observation = index.resolve(["<fixture@example.test>"], when)
+        result = index.data_observation(observation)
+        if data_id == "item-1":
+            assert result.in_reply_to_id == "parent-item"
+        else:
+            assert result is None

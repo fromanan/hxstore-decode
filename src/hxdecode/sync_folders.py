@@ -89,6 +89,7 @@ class MessageDataObservation:
     is_truncated: bool | None
     observed_at: str
     network_message_id: str | None = None
+    in_reply_to_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -231,6 +232,8 @@ class SyncFolderIndex:
             if not item or item != data_fields.get("ImmId"):
                 continue
             key = (account, item)
+            parents = [visible_value(fields(node).get("Id")) for node in data if tag(node) == "InReplyToId"]
+            in_reply_to = parents[0] if len(parents) == 1 and parents[0] != item else None
             observed = MessageDataObservation(
                 sync_timestamp(data_fields.get("ReceivedTime", "")),
                 boolean(data_fields.get("Read")),
@@ -238,6 +241,7 @@ class SyncFolderIndex:
                 boolean(data_fields.get("IsTruncated")),
                 stamp,
                 network_id(data_fields.get("NetworkMessageId_Substrate")),
+                in_reply_to,
             )
             previous_data = self._message_data.get(key)
             if previous_data is None or stamp > previous_data[0]:
