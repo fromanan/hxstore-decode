@@ -909,7 +909,8 @@ header/body pairs, this value agreed with the body blob's Cola index record ID.
 Recovery requires a unique verified blob address for the ID, matching display
 timestamps, complete HTML, and agreement with any independently confirmed
 Internet Message-ID. If the blob contains several Message-ID candidates, the
-header must contain the exact same candidate set. Index address and size
+header must contain every one of those candidates. Additional header candidates
+are allowed because the header can contain strings absent from the rich blob. Index address and size
 agreement does not establish entry liveness.
 
 ## 17. Approach to Further Reverse Engineering

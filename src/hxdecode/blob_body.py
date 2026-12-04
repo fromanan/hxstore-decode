@@ -80,6 +80,6 @@ class BlobBodyIndex:
         body, message_ids, when = candidate
         if display_time != when or (confirmed_message_id and confirmed_message_id not in message_ids):
             return None
-        if len(message_ids) > 1 and header_message_ids != message_ids:
+        if len(message_ids) > 1 and not message_ids.issubset(header_message_ids):
             return None
         return body if has_closed_html(body.html) else None
