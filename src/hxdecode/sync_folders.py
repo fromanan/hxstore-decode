@@ -458,22 +458,47 @@ class SyncFolderIndex:
 
 
 def resolve_recipient_token_sets(witnesses):
-    """Resolve exact tokens whose complete address sets agree on one possibility.
+    """Resolve exact tokens using complete address sets from distinct items.
 
-    Witnesses are account, item, token, and the complete address set for the
-    item. Repeated observations of a single item are not independent.
+    Each group represents a one-to-one correspondence between the tokens and
+    addresses on that item. Propagate only assignments independently observed
+    on at least two items. Discard derived assignments on contradictory evidence.
     """
     candidates = {}
     items = defaultdict(set)
+    groups = defaultdict(set)
     for account, item, token, addresses in witnesses:
         key = account, token
+        groups[account, item, frozenset(addresses)].add(key)
         if key in candidates:
             candidates[key].intersection_update(addresses)
         else:
             candidates[key] = set(addresses)
         items[key].add(item)
-    return {
-        key: next(iter(addresses))
-        for key, addresses in candidates.items()
-        if len(addresses) == 1 and len(items[key]) >= 2
-    }
+
+    def resolved(options):
+        return {
+            key: next(iter(addresses))
+            for key, addresses in options.items()
+            if len(addresses) == 1 and len(items[key]) >= 2
+        }
+
+    original = resolved(candidates)
+    usable_groups = [
+        keys for (_, _, addresses), keys in groups.items()
+        if len(keys) == len(addresses) and all(candidates[key] for key in keys)
+    ]
+    while True:
+        fixed = resolved(candidates)
+        narrowed = {key: addresses.copy() for key, addresses in candidates.items()}
+        for group in usable_groups:
+            assigned = [fixed[key] for key in group if key in fixed]
+            if len(assigned) != len(set(assigned)):
+                return original
+            for key in group - fixed.keys():
+                narrowed[key].difference_update(assigned)
+                if not narrowed[key]:
+                    return original
+        if narrowed == candidates:
+            return fixed
+        candidates = narrowed

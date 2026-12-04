@@ -335,3 +335,19 @@ def test_exact_recipient_token_sets_require_unique_agreement_across_items():
         ("account", "item-2", "conflict", {second}),
     ]
     assert resolve_recipient_token_sets(observations) == {("account", "token"): first}
+
+
+def test_recipient_token_elimination_requires_shared_complete_lists():
+    from hxdecode.sync_folders import resolve_recipient_token_sets
+
+    first, second = ("first@example.test", "second@example.test")
+    observations = [
+        ("account", item, token, {first, second})
+        for item in ("item-1", "item-2")
+        for token in ("known", "unknown")
+    ]
+    observations.append(("account", "item-3", "known", {first}))
+    assert resolve_recipient_token_sets(observations) == {
+        ("account", "known"): first,
+        ("account", "unknown"): second,
+    }
