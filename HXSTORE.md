@@ -1133,3 +1133,11 @@ Additional slot formats `0x0360`, `0x104F1`, `0x106F0`, `0x108F1`,
 timestamp block. Recovery still requires the exact repeated receive
 timestamp and a valid send timestamp at the established relative
 offset. Some records of a supported format lack this layout.
+
+A `0x10CF1` slot carried the same timestamp layout. Its proposed send,
+receive, and display times matched a single sync record by exact
+Internet Message-ID. In contrast, 81 `0x108F1` and 10 `0x104F5` messages
+without a recovered send time repeated the display timestamp at
+offset +456 from the sentinel. These repeats supply no verified send
+time. One other `0x108F1` message carried the supported timestamp layout
+and matched its independent sync timestamps.
