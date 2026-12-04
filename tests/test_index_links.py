@@ -1,0 +1,28 @@
+from hxdecode.cola_index import IndexEntry, IndexNode
+from hxdecode.index_links import IndexTarget, iter_verified_index_links
+from hxdecode.parser import PageType
+
+
+def node(key, length, item):
+    return IndexNode(4096, PageType.INDEX, 21, 2, (IndexEntry(key, 8, length, item, 0),))
+
+
+def test_corroborates_exact_slot_address_size_and_embedded_id():
+    target = IndexTarget(5120, "record_slot", 100, 17)
+    link, = iter_verified_index_links([node(10, 140, 17)], [target])
+    assert link.target == target and link.verification == "address_size_and_record_id"
+    assert not list(iter_verified_index_links([node(10, 140, 22)], [target]))
+    assert not list(iter_verified_index_links([node(10, 139, 17)], [target]))
+
+
+def test_blob_without_embedded_id_has_weaker_evidence():
+    target = IndexTarget(5120, "blob", 100, None)
+    link, = iter_verified_index_links([node(10, 140, 17)], [target])
+    assert link.index_record_id == 17 and link.verification == "address_and_size"
+    assert not list(iter_verified_index_links([node(10, 140, 0)], [target]))
+
+
+def test_rejects_conflicting_targets_at_same_address():
+    left = IndexTarget(5120, "blob", 100, None)
+    right = IndexTarget(5120, "record_slot", 100, 17)
+    assert not list(iter_verified_index_links([node(10, 140, 17)], [left, right]))
