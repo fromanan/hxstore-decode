@@ -1249,3 +1249,15 @@ The value is shared by distinct server item IDs. It corroborates a body
 property on a message already linked by independent evidence. The
 observed matches do not establish the hash algorithm, identify the body
 bytes, or prove ownership of an unlinked record.
+
+The same key was also found in all 2,469 decoded body blobs with an
+independently linked message and an observed full-body hash key. Of
+those, 2,428 matched at offset 1671 or 2441. The other matches were
+at offsets 1675, 2445, 2449, or 2457. This links the property to the
+rich body layout as well as the corresponding slot layout.
+
+Two preview-only messages shared a key and preview prefix with a
+different complete cached message in the same account. Both pairs
+differed in Internet Message-ID, sender, subject, and send and receive
+timestamps. A key and preview match alone are insufficient for body
+recovery.
