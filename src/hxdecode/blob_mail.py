@@ -62,6 +62,22 @@ def corroborate_blob_mail(blob, record_id, header, sync_folders):
     return None
 
 
+def corroborate_mixed_header_rich_times(record_id, payload, candidates, sync_folders):
+    """Accept the alternate timestamp layout of a typed header only with exact sync evidence."""
+    header = decode_mixed_header(record_id, payload)
+    if header is None or header.object_name != "message_header":
+        return None
+    display = extract_dotnet_timestamp(payload)
+    times = decode_rich_message_times(0x0260, payload)
+    if display is None or times is None:
+        return None
+    observation = sync_folders.resolve_with_message_times(
+        candidates, times.sent_at, times.received_at, display,
+    )
+    return (observation, times) if observation is not None else None
+
+
+
 def select_blob_mail(candidates, existing_record_ids, existing_message_ids):
     """Yield one blob-only row per observed remote item, excluding conflicts."""
     grouped = {}

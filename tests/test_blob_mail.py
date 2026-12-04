@@ -97,3 +97,31 @@ def test_rich_blob_recipient_evidence_requires_exact_sync_identity(tmp_path):
 
     write_log("GetMessage", 3, message("item-2"))
     assert corroborate_blob_recipients(source, SyncFolderIndex(tmp_path)) is None
+
+def test_alternate_mixed_header_times_require_sync_match():
+    from datetime import timedelta
+
+    from hxdecode.blob_mail import corroborate_mixed_header_rich_times
+
+    source = blob()
+    anchor = source.payload.find(DOTNET_SENTINEL)
+    data = bytearray(source.payload.ljust(anchor + 560, b"\0"))
+    ticks = struct.unpack_from("<Q", data, anchor + 8)[0]
+    struct.pack_into("<Q", data, anchor + 448, ticks - 10_000_000)
+    struct.pack_into("<Q", data, anchor + 552, ticks)
+    when = datetime(2026, 10, 1, tzinfo=timezone.utc)
+    observed = object()
+    ids = ["<fixture@example.test>"]
+
+    def resolve(candidates, sent, received, display):
+        assert candidates == ids
+        assert (sent, received, display) == (when - timedelta(seconds=1), when, when)
+        return observed
+
+    matched = corroborate_mixed_header_rich_times(
+        17, bytes(data), ids, SimpleNamespace(resolve_with_message_times=resolve),
+    )
+    assert matched[0] is observed
+    assert corroborate_mixed_header_rich_times(
+        17, bytes(data), ids, SimpleNamespace(resolve_with_message_times=lambda *_: None),
+    ) is None
