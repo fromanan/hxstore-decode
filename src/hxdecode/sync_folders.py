@@ -455,3 +455,25 @@ class SyncFolderIndex:
     def data_observation(self, observation):
         """Return read and body-state metadata for the corroborated immutable item."""
         return self._message_data.get((observation.account_id, observation.item_id), (None, None))[1]
+
+
+def resolve_recipient_token_sets(witnesses):
+    """Resolve exact tokens whose complete address sets agree on one possibility.
+
+    Witnesses are account, item, token, and the complete address set for the
+    item. Repeated observations of a single item are not independent.
+    """
+    candidates = {}
+    items = defaultdict(set)
+    for account, item, token, addresses in witnesses:
+        key = account, token
+        if key in candidates:
+            candidates[key].intersection_update(addresses)
+        else:
+            candidates[key] = set(addresses)
+        items[key].add(item)
+    return {
+        key: next(iter(addresses))
+        for key, addresses in candidates.items()
+        if len(addresses) == 1 and len(items[key]) >= 2
+    }

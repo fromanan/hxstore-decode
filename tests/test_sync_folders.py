@@ -320,3 +320,18 @@ def test_identity_fallback_needs_both_times_and_agreement_with_display(tmp_path)
     conflicting = header.replace("item-1", "item-2")
     write_log(tmp_path, "GetMessage", 3, conflicting)
     assert SyncFolderIndex(tmp_path).resolve_with_message_times(ids, sent, display, display) is None
+
+
+def test_exact_recipient_token_sets_require_unique_agreement_across_items():
+    from hxdecode.sync_folders import resolve_recipient_token_sets
+
+    first, second, third = ("first@example.test", "second@example.test", "third@example.test")
+    observations = [
+        ("account", "item-1", "token", {first, second}),
+        ("account", "item-2", "token", {first, third}),
+        ("other", "item-1", "token", {second, third}),
+        ("other", "item-1", "token", {third}),
+        ("account", "item-1", "conflict", {first}),
+        ("account", "item-2", "conflict", {second}),
+    ]
+    assert resolve_recipient_token_sets(observations) == {("account", "token"): first}
