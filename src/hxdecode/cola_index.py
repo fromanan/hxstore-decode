@@ -1,6 +1,6 @@
 """Inventory observed Cola index structures without following inferred pointers."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 import struct
 from typing import Iterator
@@ -82,16 +82,22 @@ def audit_index(store: HxStoreFile) -> dict[str, int]:
     """Count structural outcomes without reporting keys or identifiers."""
     counts: Counter[str] = Counter()
     node_ids: Counter[int] = Counter()
+    node_variants = defaultdict(set)
     for status, node in _iter_index_slots(store):
         counts["secondary_slots"] += 1
         counts[status] += 1
         if node is None:
             continue
         node_ids[node.node_id] += 1
+        node_variants[node.node_id].add((node.level_hint, node.entries))
         counts[f"decoded_on_{node.page_type.value}_pages"] += 1
         counts[f"level_hint_{node.level_hint}"] += 1
         counts["entries"] += len(node.entries)
         counts["nodes_with_nonmonotonic_keys"] += not node.keys_nondecreasing
         counts["entries_with_nonzero_tail"] += sum(entry.tail_word != 0 for entry in node.entries)
     counts["repeated_node_id_groups"] = sum(count > 1 for count in node_ids.values())
+    counts["repeated_node_id_identical_groups"] = sum(
+        count > 1 and len(node_variants[node_id]) == 1 for node_id, count in node_ids.items()
+    )
+    counts["repeated_node_id_variant_groups"] = sum(len(variants) > 1 for variants in node_variants.values())
     return dict(counts)

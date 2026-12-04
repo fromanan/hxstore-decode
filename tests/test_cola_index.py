@@ -35,6 +35,8 @@ def test_decodes_mixed_page_placements_and_retains_raw_tail(tmp_path):
     assert not nodes[1].keys_nondecreasing
     assert nodes[1].entries[0].tail_word == 3
     assert counts["repeated_node_id_groups"] == 1
+    assert counts["repeated_node_id_variant_groups"] == 1
+    assert counts["repeated_node_id_identical_groups"] == 0
     assert counts["entries_with_nonzero_tail"] == 1
 
 
@@ -50,3 +52,13 @@ def test_rejects_invalid_slots_and_keeps_following_valid_node(tmp_path):
     assert counts["invalid_header"] == 1
     assert counts["unsupported_level_hint"] == 1
     assert counts["unsupported_entry_type"] == 1
+
+
+
+def test_distinguishes_exact_duplicate_node_instances(tmp_path):
+    copy = node(1, [(10, 8, 32, 32, 0)])
+    with write_store(tmp_path, [copy]) as store:
+        counts = audit_index(store)
+    assert counts["repeated_node_id_groups"] == 1
+    assert counts["repeated_node_id_variant_groups"] == 0
+    assert counts["repeated_node_id_identical_groups"] == 1
