@@ -99,6 +99,20 @@ class ObservedRecipient:
     address: str
 
 
+@dataclass(frozen=True, slots=True)
+class ObservedAttachment:
+    account_id: str
+    item_id: str
+    attachment_id: str
+    name: str | None
+    name_is_redacted: bool
+    media_type: str | None
+    size_bytes: int | None
+    inline: bool | None
+    content_id: str | None
+    observed_at: str
+
+
 @dataclass(frozen=True)
 class MessageMetadata:
     sent_at: datetime | None
@@ -157,6 +171,7 @@ class SyncFolderIndex:
         self._folders = {}
         self._recipients = {}
         self._redacted_recipients = {}
+        self._attachments = {}
         self._message_data = {}
         log_root = profile / "Osa"
         files = []
@@ -253,6 +268,7 @@ class SyncFolderIndex:
                 self._message_data[key] = (stamp, observed)
             elif stamp == previous_data[0] and observed != previous_data[1]:
                 self._message_data[key] = (stamp, None)
+            self._record_attachments(data, account, item, stamp)
             # Absence of recipient elements can mean the response omitted them.
             recipients = []
             redactions = {}
@@ -349,6 +365,43 @@ class SyncFolderIndex:
         """Return the last explicit recipient observation for a corroborated item."""
         return self._recipients.get((observation.account_id, observation.item_id), (None, ()))
 
+
+    def _record_attachments(self, data, account, item, stamp):
+        attachments = {}
+        for node in data:
+            if tag(node) != "Attachment":
+                continue
+            info = fields(node)
+            attachment_id = visible_value(info.get("ImmId"))
+            if not attachment_id:
+                continue
+            parent_id = visible_value(info.get("ImmMessageId"))
+            if parent_id and parent_id != item:
+                continue
+            size = info.get("Size", "")
+            name = info.get("Name", "")
+            attachment = ObservedAttachment(
+                account, item, attachment_id, visible_value(name), is_diagnostic_token(name),
+                visible_value(info.get("Type")),
+                int(size) if size.isascii() and size.isdecimal() and len(size) <= 18 else None,
+                boolean(info.get("Inline")), visible_value(info.get("ContentId")), stamp,
+            )
+            if attachment_id in attachments and attachments[attachment_id] != attachment:
+                return
+            attachments[attachment_id] = attachment
+        if not attachments:
+            return
+        key = account, item
+        previous = self._attachments.get(key)
+        if previous is None or stamp > previous[0]:
+            self._attachments[key] = stamp, attachments
+        elif stamp == previous[0] and attachments != previous[1]:
+            self._attachments[key] = stamp, {}
+
+    def attachment_observations(self):
+        """Return attachment descriptors from corroborated message data."""
+        for _, attachments in self._attachments.values():
+            yield from attachments.values()
 
     def recipient_redactions(self, observation):
         """Count placeholder entries by role without retaining the tokens."""

@@ -272,3 +272,18 @@ def test_header_flags_distinguish_false_values_from_omitted_fields(tmp_path):
     assert metadata.unread_count == 1
     assert metadata.flagged is False and metadata.has_draft is True
     assert metadata.read_receipt_requested is True and metadata.read_receipt_pending is None
+
+
+def test_attachment_metadata_requires_item_match_and_drops_diagnostic_tokens(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    attachments = (
+        "<Attachment><ImmId>file-1</ImmId><Name>pii:abc123</Name><Type>pii:def456</Type>"
+        "<Size>4096</Size><Inline>0</Inline></Attachment>"
+        "<Attachment><ImmId>file-2</ImmId><ImmMessageId>other-item</ImmMessageId></Attachment>"
+    )
+    data = f"<MessageData><ImmId>item-1</ImmId>{attachments}</MessageData>"
+    write_log(tmp_path, "GetMessage", 2, f"<FlattenedMessage>{message('item-1')}{data}</FlattenedMessage>")
+    [attachment] = SyncFolderIndex(tmp_path).attachment_observations()
+    assert (attachment.item_id, attachment.attachment_id, attachment.size_bytes) == ("item-1", "file-1", 4096)
+    assert attachment.name is None and attachment.name_is_redacted
+    assert attachment.media_type is None and attachment.inline is False
