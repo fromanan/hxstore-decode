@@ -16,7 +16,7 @@ def write_response(tmp_path, operation, data, *, index=1, status="Success"):
 
 
 def event_fields(start="2026-01-25T09:00:00Z", end="2026-01-25T09:30:00Z"):
-    return f"""<ImmId>fixture-event</ImmId><ImmCalendarId>fixture-calendar</ImmCalendarId>
+    return f"""<ImmId>fixture-event</ImmId><ImmCalendarId>fixture-calendar</ImmCalendarId><GlobalObjectId>calendar-event</GlobalObjectId>
       <StartTime>{start}</StartTime><EndTime>{end}</EndTime>
       <Title>pii:redacted title</Title><Location>Room 1</Location>
       <IsAllDay>0</IsAllDay><IsCancelled>1</IsCancelled><HasAttachments>0</HasAttachments>
@@ -31,6 +31,7 @@ def test_reads_explicit_appointment_header_and_preserves_redaction(tmp_path):
     assert observation.starts_at == datetime(2026, 1, 25, 9, tzinfo=timezone.utc)
     assert observation.observed_at == datetime(2026, 1, 24, 11, tzinfo=timezone.utc)
     assert observation.operation == "SyncAppointmentHeader"
+    assert observation.global_object_id == "calendar-event"
     assert observation.title is None
     assert observation.location == "Room 1"
     assert observation.cancelled is True

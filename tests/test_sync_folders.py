@@ -287,3 +287,14 @@ def test_attachment_metadata_requires_item_match_and_drops_diagnostic_tokens(tmp
     assert (attachment.item_id, attachment.attachment_id, attachment.size_bytes) == ("item-1", "file-1", 4096)
     assert attachment.name is None and attachment.name_is_redacted
     assert attachment.media_type is None and attachment.inline is False
+
+
+def test_meeting_reference_uses_successful_matching_sync_header(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    content = ("<MeetingHeader><CalendarItemReferenceId>calendar-event</CalendarItemReferenceId></MeetingHeader>")
+    header = message("item-1").replace("</MessageHeader>", content + "</MessageHeader>")
+    write_log(tmp_path, "GetMessage", 2, "<StatusCode>Success</StatusCode>" + header)
+    index = SyncFolderIndex(tmp_path)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    observation = index.resolve(["<fixture@example.test>"], when)
+    assert index.meeting_reference(observation) == "calendar-event"

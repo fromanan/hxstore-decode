@@ -1078,3 +1078,9 @@ the trailing UTF-16LE address/name pairs are complete, contiguous as
 fields, distinct by address, and agree in number with the independently
 observed recipient count. In a mixed-role list, the binary role of each
 recipient remains unresolved.
+
+Typed `IPM.Schedule.Meeting` messages can be corroborated by the same exact
+Internet Message-ID and display-time checks as ordinary mail. Successful
+sync headers supply an explicit `MeetingHeader/CalendarItemReferenceId`.
+The cache links it to an event's `GlobalObjectId` within the same account,
+retaining distinct occurrence bounds where available.

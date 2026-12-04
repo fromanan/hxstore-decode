@@ -27,11 +27,22 @@ def decode_blob_header(blob):
     return (record_id, header) if header and record_id else None
 
 
+def meeting_message_class(strings) -> str | None:
+    """Recognize an unambiguous meeting message class in a typed header."""
+    classes = {
+        value for value in strings
+        if value in {"IPM.Schedule.Meeting.Request", "IPM.Schedule.Meeting.Canceled",
+                     "IPM.Schedule.Meeting.Resp.Pos", "IPM.Schedule.Meeting.Resp.Neg",
+                     "IPM.Schedule.Meeting.Resp.Tent"}
+    }
+    return next(iter(classes)) if len(classes) == 1 and "IPM.Note" not in strings else None
+
+
 def corroborate_blob_mail(blob, record_id, header, sync_folders):
     if header.object_name != "message_header":
         return None
     strings = extract_utf16le_strings(blob.payload)
-    if "IPM.Note" not in strings:
+    if "IPM.Note" not in strings and meeting_message_class(strings) is None:
         return None
     candidate = message_id_candidate(strings)
     if not candidate:

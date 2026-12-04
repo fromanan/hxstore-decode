@@ -7,13 +7,13 @@ from hxdecode.blob_mail import corroborate_blob_mail, decode_blob_header, select
 from hxdecode.constants import DOTNET_SENTINEL
 
 
-def blob(offset=512, record_id=17, extra=b""):
+def blob(offset=512, record_id=17, extra=b"", message_class="IPM.Note"):
     data = bytearray(64)
     struct.pack_into("<IIHHI", data, 8, 2, 1234, 6, 0x0570, record_id)
     struct.pack_into("<H", data, 44, 0xBF)
     timestamp = datetime(2026, 10, 1, tzinfo=timezone.utc)
     ticks = (timestamp - datetime(1, 1, 1, tzinfo=timezone.utc)).days * 864_000_000_000
-    payload = bytes(data) + "IPM.Note\0<fixture@example.test>\0".encode("utf-16-le")
+    payload = bytes(data) + f"{message_class}\0<fixture@example.test>\0".encode("utf-16-le")
     payload += DOTNET_SENTINEL + struct.pack("<Q", ticks) + DOTNET_SENTINEL + extra
     return BlobDecode(offset, 32, len(payload), "decoded", payload)
 
@@ -44,3 +44,11 @@ def test_selection_avoids_existing_messages_and_conflicting_copies():
     assert list(select_blob_mail([first], set(), {first.message_id})) == []
     conflict = corroborate(blob(offset=1536, extra=b"conflicting"))
     assert list(select_blob_mail([first, conflict], set(), set())) == []
+
+
+
+def test_typed_meeting_blob_requires_the_same_sync_identity_checks():
+    meeting = blob(message_class="IPM.Schedule.Meeting.Request")
+    assert corroborate(meeting, accept=False) is None
+    assert corroborate(meeting).message_id == "<fixture@example.test>"
+    assert corroborate(blob(message_class="IPM.Appointment")) is None

@@ -172,6 +172,7 @@ class SyncFolderIndex:
         self._recipients = {}
         self._redacted_recipients = {}
         self._attachments = {}
+        self._meeting_references = {}
         self._message_data = {}
         log_root = profile / "Osa"
         files = []
@@ -311,6 +312,17 @@ class SyncFolderIndex:
             folder_id = fields(view).get("ImmId") if view is not None else None
             if not item or not mid or not folder_id:
                 continue
+            if context.get("StatusCode") == "Success":
+                meeting = [fields(node) for node in header if tag(node) == "MeetingHeader"]
+                reference = visible_value(meeting[0].get("CalendarItemReferenceId")) if len(meeting) == 1 else None
+                if reference:
+                    key = account, item
+                    previous = self._meeting_references.get(key)
+                    when = utc_time(stamp)
+                    if when and (previous is None or when > previous[0]):
+                        self._meeting_references[key] = when, reference
+                    elif previous and when == previous[0] and previous[1] != reference:
+                        self._meeting_references[key] = when, None
             catalog = self._folders.get((account, folder_id))
             timestamp = utc_time(info.get("DisplayTime", ""))
             from_node = next((node for node in header if tag(node) == "From"), None)
@@ -397,6 +409,10 @@ class SyncFolderIndex:
             self._attachments[key] = stamp, attachments
         elif stamp == previous[0] and attachments != previous[1]:
             self._attachments[key] = stamp, {}
+
+    def meeting_reference(self, observation) -> str | None:
+        """Return an explicit calendar reference for a corroborated mail item."""
+        return self._meeting_references.get((observation.account_id, observation.item_id), (None, None))[1]
 
     def attachment_observations(self):
         """Return attachment descriptors from corroborated message data."""

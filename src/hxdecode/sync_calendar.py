@@ -46,6 +46,7 @@ class AppointmentObservation:
     free_busy_status: str | None
     category_names: tuple[str, ...]
     redacted_category_count: int
+    global_object_id: str | None = None
 
 
 def iter_appointment_observations(profile: Path) -> Iterator[AppointmentObservation]:
@@ -104,4 +105,5 @@ def iter_appointment_observations(profile: Path) -> Iterator[AppointmentObservat
                 free_busy_status=visible_value(entry.get("FreeBusyStatus")),
                 category_names=tuple(value for value in categories if not is_diagnostic_token(value)),
                 redacted_category_count=sum(is_diagnostic_token(value) for value in categories),
+                global_object_id=visible_value(entry.get("GlobalObjectId")),
             )
