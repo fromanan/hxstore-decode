@@ -445,7 +445,10 @@ def extract_dotnet_timestamp(data: bytes) -> datetime | None:
     return _ticks_to_datetime(block[1]) if block else None
 
 
-_RICH_TIME_FORMATS = frozenset((0x0260, 0x02B0, 0x02B1, 0x03B0, 0x101F0, 0x209F0))
+_RICH_TIME_FORMATS = frozenset((
+    0x0260, 0x02B0, 0x02B1, 0x0360, 0x03B0, 0x101F0, 0x104F1, 0x106F0,
+    0x108F1, 0x109F0, 0x209F0, 0x210F4, 0x30FF1, 0x310F4,
+))
 
 
 def find_rich_time_block(record_format: int | None, data: bytes) -> tuple[int, int] | None:

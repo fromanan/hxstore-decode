@@ -80,7 +80,10 @@ def test_rich_slot_times_require_matching_received_value_and_known_format():
         struct.pack_into("<Q", data, anchor + offset, (delta.days * 86400 + delta.seconds) * 10_000_000)
     data[anchor:anchor + 8] = DOTNET_SENTINEL
     data[anchor + 16:anchor + 24] = DOTNET_SENTINEL
-    assert decode_rich_message_times(0x02B0, data) == MessageTimes(sent, received)
+    for record_format in (
+        0x02B0, 0x0360, 0x104F1, 0x106F0, 0x108F1, 0x109F0, 0x210F4, 0x30FF1, 0x310F4,
+    ):
+        assert decode_rich_message_times(record_format, data) == MessageTimes(sent, received)
     assert decode_rich_message_times(0x10013, data) is None
     data[anchor + 552] ^= 1
     assert decode_rich_message_times(0x02B0, data) is None

@@ -1127,3 +1127,9 @@ A standalone address in the mixed header therefore remains unassigned
 to a recipient role. Supported rich-record lists and verified aliases
 remain usable. The remaining work is to identify an independently
 validated recipient object or cross-record reference for mixed records.
+
+Additional slot formats `0x0360`, `0x104F1`, `0x106F0`, `0x108F1`,
+`0x109F0`, `0x210F4`, `0x30FF1`, and `0x310F4` can carry the same
+timestamp block. Recovery still requires the exact repeated receive
+timestamp and a valid send timestamp at the established relative
+offset. Some records of a supported format lack this layout.
