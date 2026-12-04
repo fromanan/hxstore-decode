@@ -298,3 +298,24 @@ def test_meeting_reference_uses_successful_matching_sync_header(tmp_path):
     when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
     observation = index.resolve(["<fixture@example.test>"], when)
     assert index.meeting_reference(observation) == "calendar-event"
+
+
+def test_identity_fallback_needs_both_times_and_agreement_with_display(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    stamp = "<SentTime>2026-10-01T03:04:00Z</SentTime><ReceivedOrRenewTime>2026-10-01T03:04:05Z</ReceivedOrRenewTime>"
+    header = message("item-1").replace("</MessageHeader>", stamp + "</MessageHeader>")
+    write_log(tmp_path, "GetMessage", 2, header)
+    index = SyncFolderIndex(tmp_path)
+    display = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    sent = display.replace(second=0)
+    ids = ["<fixture@example.test>", "<unrelated@example.test>"]
+    assert index.resolve(ids, display) is None
+    assert index.resolve_with_message_times(ids, sent, display, display).item_id == "item-1"
+    assert index.resolve_with_message_times(ids, sent, display).item_id == "item-1"
+    assert index.resolve_with_message_times(ids, sent, display, sent) is None
+    assert index.resolve_with_message_times(ids, sent, sent) is None
+    assert index.resolve_with_message_times(ids, sent, None) is None
+
+    conflicting = header.replace("item-1", "item-2")
+    write_log(tmp_path, "GetMessage", 3, conflicting)
+    assert SyncFolderIndex(tmp_path).resolve_with_message_times(ids, sent, display, display) is None

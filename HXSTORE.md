@@ -1084,3 +1084,9 @@ Internet Message-ID and display-time checks as ordinary mail. Successful
 sync headers supply an explicit `MeetingHeader/CalendarItemReferenceId`.
 The cache links it to an event's `GlobalObjectId` within the same account,
 retaining distinct occurrence bounds where available.
+
+When a typed mail record has several Internet Message-ID candidates or no
+usable display timestamp, independent sync evidence can still corroborate an
+identity. Require one candidate identity with exact local sent and received
+timestamps, and require those timestamps to differ from each other. An
+available display timestamp must also agree.

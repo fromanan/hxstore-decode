@@ -5,9 +5,9 @@ import hashlib
 import struct
 
 from hxdecode.blob import BlobDecode
-from hxdecode.body import message_id_candidate
+from hxdecode.body import message_id_candidates
 from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
-from hxdecode.mixed import decode_mixed_header
+from hxdecode.mixed import decode_mixed_header, decode_mixed_message_times
 from hxdecode.sync_folders import FolderObservation
 
 
@@ -44,11 +44,19 @@ def corroborate_blob_mail(blob, record_id, header, sync_folders):
     strings = extract_utf16le_strings(blob.payload)
     if "IPM.Note" not in strings and meeting_message_class(strings) is None:
         return None
-    candidate = message_id_candidate(strings)
-    if not candidate:
-        return None
-    observation = sync_folders.resolve([candidate], extract_dotnet_timestamp(blob.payload))
-    return BlobMailCandidate(blob, record_id, candidate, observation) if observation else None
+    candidates = list(message_id_candidates(strings))
+    display_time = extract_dotnet_timestamp(blob.payload)
+    observation = sync_folders.resolve(candidates, display_time)
+    if observation:
+        return BlobMailCandidate(blob, record_id, candidates[0], observation)
+    times = decode_mixed_message_times(record_id, blob.payload)
+    if times:
+        observation = sync_folders.resolve_with_message_times(
+            candidates, times.sent_at, times.received_at, display_time,
+        )
+        if observation and observation.metadata.internet_message_id in candidates:
+            return BlobMailCandidate(blob, record_id, observation.metadata.internet_message_id, observation)
+    return None
 
 
 def select_blob_mail(candidates, existing_record_ids, existing_message_ids):

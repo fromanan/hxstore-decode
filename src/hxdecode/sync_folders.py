@@ -373,6 +373,21 @@ class SyncFolderIndex:
         return None
 
 
+    def resolve_with_message_times(self, message_ids, sent_at, received_at, display_time=None):
+        """Corroborate one sync identity with exact, distinct sent and received times."""
+        if sent_at is None or received_at is None or sent_at == received_at:
+            return None
+        candidates = {
+            observation
+            for message_id in set(message_ids)
+            for _, observation in self._by_message_id.get(message_id, {}).values()
+            if observation is not None
+            and observation.metadata.sent_at == sent_at
+            and observation.metadata.received_at == received_at
+            and (display_time is None or observation.display_time == display_time)
+        }
+        return next(iter(candidates)) if len(candidates) == 1 else None
+
     def recipients(self, observation):
         """Return the last explicit recipient observation for a corroborated item."""
         return self._recipients.get((observation.account_id, observation.item_id), (None, ()))
