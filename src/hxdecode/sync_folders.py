@@ -14,6 +14,14 @@ HEADER_OPERATIONS = frozenset((
     "GetMessage", "GetMessageHeaderById", "GetMessageHeaderInFolder",
     "GetNotification", "BeginSync",
 ))
+WELL_KNOWN_FOLDERS = {
+    "Inbox (1)": "Inbox",
+    "Drafts (2)": "Drafts",
+    "SentItems (3)": "Sent Items",
+    "DeletedItems (4)": "Deleted Items",
+    "JunkMail (5)": "Junk Email",
+    "ConversationHistory (11)": "Conversation History",
+}
 HEADER_TAGS = frozenset(("MessageHeader", "NewMessageHeader", "UpdatedMessageHeader", "Conversation"))
 RESPONSE_NAME = re.compile(r"\.([A-Za-z]+)\.\d+\.res\.xmlgz\Z")
 
@@ -24,6 +32,10 @@ def tag(node):
 
 def fields(node):
     return {tag(child): (child.text or "").strip() for child in node}
+
+
+def is_diagnostic_token(value):
+    return value.lstrip().lower().startswith("pii:")
 
 
 def read_response(path):
@@ -89,7 +101,7 @@ class FolderObservation:
     account_id: str
     item_id: str
     folder_id: str
-    folder_name: str
+    folder_name: str | None
     display_time: datetime
     observed_at: str
     metadata: MessageMetadata
@@ -129,8 +141,10 @@ class SyncFolderIndex:
                 continue
             info = fields(view)
             key = (account, info.get("ImmId"))
-            label = info.get("DisplayName")
-            if key[1] and label:
+            label = info.get("DisplayName", "")
+            if not label or is_diagnostic_token(label):
+                label = WELL_KNOWN_FOLDERS.get(info.get("Type"))
+            if key[1]:
                 previous = self._folder_names.get(key)
                 if previous is None or stamp > previous[0]:
                     self._folder_names[key] = (stamp, label)
@@ -178,8 +192,11 @@ class SyncFolderIndex:
                     continue
                 person = fields(node)
                 address = person.get("EmailAddress", "")
-                if address:
-                    recipients.append(ObservedRecipient(kind, person.get("DisplayName", ""), address))
+                if address and not is_diagnostic_token(address):
+                    display_name = person.get("DisplayName", "")
+                    if is_diagnostic_token(display_name):
+                        display_name = ""
+                    recipients.append(ObservedRecipient(kind, display_name, address))
             if not recipients:
                 continue
             previous = self._recipients.get(key)
@@ -199,11 +216,11 @@ class SyncFolderIndex:
             folder_id = fields(view).get("ImmId") if view is not None else None
             if not item or not mid or not folder_id:
                 continue
-            name = self._folder_names.get((account, folder_id), (None, None))[1]
+            catalog = self._folder_names.get((account, folder_id))
             timestamp = utc_time(info.get("DisplayTime", ""))
             observation = (
                 FolderObservation(
-                    account, item, folder_id, name, timestamp, stamp,
+                    account, item, folder_id, catalog[1], timestamp, stamp,
                     MessageMetadata(
                         sync_timestamp(info.get("SentTime", "")),
                         sync_timestamp(info.get("ReceivedOrRenewTime", "")),
@@ -212,7 +229,7 @@ class SyncFolderIndex:
                         info.get("Importance") or None,
                     ),
                 )
-                if name and timestamp else None
+                if catalog and timestamp else None
             )
             key = (account, item)
             previous = self._by_message_id[mid].get(key)

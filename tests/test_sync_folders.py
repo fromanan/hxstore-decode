@@ -92,3 +92,29 @@ def test_tick_times_and_body_flags_from_matching_message_data(tmp_path):
     status = index.data_observation(index.resolve(mid, when))
     assert status.received_at == when
     assert (status.is_read, status.is_partial, status.is_truncated) == (False, True, False)
+
+
+def test_diagnostic_tokens_are_not_folder_labels_or_recipients(tmp_path):
+    write_log(tmp_path, "GetFolder", 1,
+              "<View><ImmId>folder-1</ImmId><DisplayName>pii:123ABC</DisplayName><Type>Inbox (1)</Type></View>")
+    data = (
+        "<MessageData><ImmId>item-1</ImmId>"
+        "<To><EmailAddress>pii:abc123 (EX)</EmailAddress></To>"
+        "<Cc><DisplayName>pii:def456</DisplayName><EmailAddress>valid@example.test</EmailAddress></Cc>"
+        "</MessageData>"
+    )
+    write_log(tmp_path, "GetMessage", 2, f"<FlattenedMessage>{message('item-1')}{data}</FlattenedMessage>")
+    index = SyncFolderIndex(tmp_path)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    mid = ["<fixture@example.test>"]
+    observed = index.resolve(mid, when)
+    assert observed.folder_name == "Inbox"
+    _, recipients = index.recipients(observed)
+    assert [(r.kind, r.name, r.address) for r in recipients] == [("cc", "", "valid@example.test")]
+
+    write_log(tmp_path, "GetFolder", 3,
+              "<View><ImmId>folder-1</ImmId><DisplayName>pii:123ABC</DisplayName><Type>NotSpecial (0)</Type></View>",
+              "2026-10-03T03:04:05Z")
+    index = SyncFolderIndex(tmp_path)
+    observed = index.resolve(mid, when)
+    assert observed and observed.folder_id == "folder-1" and observed.folder_name is None
