@@ -1011,3 +1011,10 @@ blob. Require exact display time, sender address, subject, and at least one
 shared Message-ID candidate. Retain the source record offset, reject
 conflicting folder or account evidence, and preserve any independent folder
 observation on the candidate message.
+
+For slot-backed bodies, a filed sibling can also point at the original inline
+body slot through its recovered body record ID. Verify that the target local
+ID appears at one enumerated slot, that both copies contain complete matching
+rendered HTML, and that the display time and single Message-ID candidate
+agree. Conflicting sender, account, or folder evidence leaves placement
+unresolved.
