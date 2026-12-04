@@ -1234,3 +1234,18 @@ provide historical calendar category lists when both carry the same
 immutable event ID. The decoder retains the requested calendar ID,
 observed time, visible names, and a count of redacted entries.
 These observations carry no message identity.
+
+### Full-body hash key observations
+
+The GetMessage response exposes a signed 32-bit decimal `BodyHashKey`.
+For 2,377 independently linked message slots, the little-endian integer
+occurred in 1,043 payloads. None contained the decimal value as an ASCII
+or UTF-16LE string. In format `0x02B0`, 695 of 1,021 linked slots
+matched at offset 1671 and 305 matched at offset 2441. A smaller group
+matched at neighboring offsets. Other formats require separate layout
+verification.
+
+The value is shared by distinct server item IDs. It corroborates a body
+property on a message already linked by independent evidence. The
+observed matches do not establish the hash algorithm, identify the body
+bytes, or prove ownership of an unlinked record.
