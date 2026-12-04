@@ -118,3 +118,26 @@ def test_diagnostic_tokens_are_not_folder_labels_or_recipients(tmp_path):
     index = SyncFolderIndex(tmp_path)
     observed = index.resolve(mid, when)
     assert observed and observed.folder_id == "folder-1" and observed.folder_name is None
+
+
+def test_observed_header_ids_and_reply_flags_preserve_provenance(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    header = message("item-1").replace(
+        "</MessageHeader>",
+        "<ImmConversationId>conversation-fixture</ImmConversationId>"
+        "<ImmThreadId>pii:abc123</ImmThreadId><IsRepliedMail>1</IsRepliedMail>"
+        "<IsForwardedMail>0</IsForwardedMail></MessageHeader>",
+    )
+    data = (
+        "<MessageData><ImmId>item-1</ImmId><NetworkMessageId_Substrate>"
+        "6fd3ddb5-ef30-444a-9d81-030da0c24b13</NetworkMessageId_Substrate></MessageData>"
+    )
+    write_log(tmp_path, "GetMessage", 2, f"<FlattenedMessage>{header}{data}</FlattenedMessage>")
+    index = SyncFolderIndex(tmp_path)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    matched = index.resolve(["<fixture@example.test>"], when)
+    assert matched.metadata.internet_message_id == "<fixture@example.test>"
+    assert matched.metadata.conversation_id == "conversation-fixture"
+    assert matched.metadata.thread_id is None
+    assert matched.metadata.replied is True and matched.metadata.forwarded is False
+    assert index.data_observation(matched).network_message_id == "6fd3ddb5-ef30-444a-9d81-030da0c24b13"

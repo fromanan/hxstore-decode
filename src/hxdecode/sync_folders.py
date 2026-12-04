@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import gzip
 from pathlib import Path
 import re
+from uuid import UUID
 import xml.etree.ElementTree as ET
 
 
@@ -36,6 +37,19 @@ def fields(node):
 
 def is_diagnostic_token(value):
     return value.lstrip().lower().startswith("pii:")
+
+
+def visible_value(value):
+    return value if value and not is_diagnostic_token(value) else None
+
+
+def network_id(value):
+    if value:
+        try:
+            return str(UUID(value))
+        except ValueError:
+            pass
+    return None
 
 
 def read_response(path):
@@ -74,6 +88,7 @@ class MessageDataObservation:
     is_partial: bool | None
     is_truncated: bool | None
     observed_at: str
+    network_message_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -90,6 +105,11 @@ class MessageMetadata:
     has_attachment: bool | None
     pinned: bool | None
     importance: str | None
+    internet_message_id: str | None = None
+    conversation_id: str | None = None
+    thread_id: str | None = None
+    replied: bool | None = None
+    forwarded: bool | None = None
 
 
 def boolean(value):
@@ -178,6 +198,7 @@ class SyncFolderIndex:
                 boolean(data_fields.get("IsPartial")),
                 boolean(data_fields.get("IsTruncated")),
                 stamp,
+                network_id(data_fields.get("NetworkMessageId_Substrate")),
             )
             previous_data = self._message_data.get(key)
             if previous_data is None or stamp > previous_data[0]:
@@ -226,7 +247,12 @@ class SyncFolderIndex:
                         sync_timestamp(info.get("ReceivedOrRenewTime", "")),
                         boolean(info.get("HasAttachment")),
                         boolean(info.get("IsPinned")),
-                        info.get("Importance") or None,
+                        visible_value(info.get("Importance")),
+                        visible_value(mid),
+                        visible_value(info.get("ImmConversationId")),
+                        visible_value(info.get("ImmThreadId")),
+                        boolean(info.get("IsRepliedMail")),
+                        boolean(info.get("IsForwardedMail")),
                     ),
                 )
                 if catalog and timestamp else None
