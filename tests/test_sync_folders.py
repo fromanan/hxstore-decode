@@ -172,3 +172,13 @@ def test_folder_catalog_retains_navigation_and_counts_without_interpreting_sort_
     write_log(tmp_path, "GetFolder", 1, view)
     entry, = SyncFolderIndex(tmp_path).folder_catalog()
     assert (entry.navigable, entry.total_count, entry.sort_position) == (True, 23, "opaque-sort-token")
+
+
+def test_folder_catalog_retains_response_order_and_marks_same_time_conflicts(tmp_path):
+    a = "<View><ImmId>folder-a</ImmId><DisplayName>Alpha</DisplayName></View>"
+    b = "<View><ImmId>folder-b</ImmId><DisplayName>Beta</DisplayName></View>"
+    write_log(tmp_path, "GetFolder", 1, b + a)
+    entries = {entry.folder_id: entry for entry in SyncFolderIndex(tmp_path).folder_catalog()}
+    assert (entries["folder-b"].response_position, entries["folder-a"].response_position) == (0, 1)
+    write_log(tmp_path, "GetFolder", 2, a + b)
+    assert all(entry.response_position is None for entry in SyncFolderIndex(tmp_path).folder_catalog())

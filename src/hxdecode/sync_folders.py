@@ -138,6 +138,7 @@ class FolderCatalogEntry:
     navigable: bool | None = None
     total_count: int | None = None
     sort_position: str | None = None
+    response_position: int | None = None
 
 
 class SyncFolderIndex:
@@ -169,9 +170,7 @@ class SyncFolderIndex:
         account, stamp = context.get("AccountId"), context.get("LogTime")
         if not account or not stamp:
             return
-        for view in root.iter():
-            if tag(view) != "View":
-                continue
+        for position, view in enumerate(node for node in root.iter() if tag(node) == "View"):
             info = fields(view)
             key = (account, info.get("ImmId"))
             label = info.get("DisplayName", "")
@@ -186,6 +185,7 @@ class SyncFolderIndex:
                     boolean(info.get("Navigable")),
                     int(raw_total) if raw_total.isascii() and raw_total.isdecimal() and len(raw_total) <= 10 else None,
                     visible_value(info.get("SortPosition_Substrate")),
+                    position,
                 )
                 previous = self._folders.get(key)
                 if previous is None or stamp > previous.observed_at:
@@ -200,6 +200,7 @@ class SyncFolderIndex:
                         entry.navigable if entry.navigable == previous.navigable else None,
                         entry.total_count if entry.total_count == previous.total_count else None,
                         entry.sort_position if entry.sort_position == previous.sort_position else None,
+                        entry.response_position if entry.response_position == previous.response_position else None,
                     )
 
     def folder_catalog(self):
