@@ -14,6 +14,7 @@ Commands
 from __future__ import annotations
 
 from collections import Counter
+from itertools import islice
 import struct
 import sys
 from pathlib import Path
@@ -555,56 +556,20 @@ def attachments(limit: int, fmt: str, path: str | None) -> None:
     """List email attachments with filenames and disk paths."""
     store = _open_store(path)
 
-    # Resolve the profile directory for attachment paths
-    profile_dir = store.path.parent
+    from hxdecode.attachment import iter_attachment_references
 
     columns = ["record_id", "filename", "disk_path", "exists", "size", "sender_email"]
-    rows: list[dict[str, Any]] = []
-
-    for rec in store.iter_data_records():
-        if len(rows) >= limit:
-            break
-
-        rec_id, decompressed, _ = decode_store_record(store, rec)
-        utf16 = extract_utf16le_strings(decompressed)
-
-        # Find attachment paths
-        paths = [s for s in utf16 if s.startswith("~/Files/") and "/Attachments/" in s]
-        if not paths:
-            continue
-
-        # Get sender from the record
-        raw_ft = struct.unpack_from("<I", rec.raw_data, 8)[0] if len(rec.raw_data) >= 12 else 0
-        sender = ""
-        if "IPM.Note" in utf16 and raw_ft == 0x03B0:
-            ipm_idx = utf16.index("IPM.Note")
-            for s in utf16[ipm_idx + 1:]:
-                if _EMAIL_RE_TEXT.fullmatch(s):
-                    sender = s
-                    break
-
-        for attach_path in paths:
-            # Get display name (string just before the path)
-            try:
-                idx = utf16.index(attach_path)
-                filename = utf16[idx - 1] if idx > 0 else attach_path.rsplit("/", 1)[-1]
-            except ValueError:
-                filename = attach_path.rsplit("/", 1)[-1]
-
-            # Resolve to actual disk path
-            rel_path = attach_path.replace("~/", "")
-            disk_path = profile_dir / rel_path
-            exists = disk_path.exists()
-            size = disk_path.stat().st_size if exists else 0
-
-            rows.append({
-                "record_id": rec_id,
-                "filename": filename,
-                "disk_path": str(disk_path),
-                "exists": "yes" if exists else "NO",
-                "size": f"{size:,}" if exists else "-",
-                "sender_email": sender,
-            })
+    rows = [
+        {
+            "record_id": item.record_id,
+            "filename": item.filename,
+            "disk_path": str(item.disk_path),
+            "exists": "yes" if item.size is not None else "NO",
+            "size": f"{item.size:,}" if item.size is not None else "-",
+            "sender_email": item.sender_email,
+        }
+        for item in islice(iter_attachment_references(store), max(0, limit))
+    ]
 
     if not rows:
         click.echo("No attachments found.")

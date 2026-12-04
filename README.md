@@ -135,7 +135,8 @@ For the current reverse-engineering notes and remaining coverage, see [HXSTORE.m
 
 - **Read-only** -- hxdecode only reads the database; it cannot modify it.
 - **Heuristic extraction** -- Email fields are extracted using pattern matching, not by decoding a fully understood schema. Some fields may be missing or incorrect, particularly for less common record format types.
-- **Partial body coverage** -- Inline and some linked bodies and previews can be recovered. Blob and external body references remain incomplete.
+- **Partial body coverage** -- Inline and some linked bodies and previews can be recovered. Linked bodies require unambiguous candidates. External EFMData gzip bodies are read from contained profile paths, with a 32 MiB decompressed limit.
+- **Attachment references** -- The library reports referenced local files and their source records without opening the attachments. A reference on a non-mail record does not identify its parent message.
 - **macOS only for auto-discovery** -- The auto-discovery path is macOS-specific, but you can pass any HxStore.hxd file path with `--path` on any platform.
 - **Memory usage** -- The entire file is read into memory. For very large databases (multiple GB), this may require significant RAM.
 

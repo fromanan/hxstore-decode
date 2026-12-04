@@ -878,7 +878,7 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 |-----|-------------|
 | Structured property decoding | The property format within decompressed records is not decoded as structured TLV. Relies on heuristic regex extraction. |
 | Folder and category membership across profiles | Folder definitions are recoverable in some layouts. The fixed message offset is sample-specific, and category assignments require a separate decoder. |
-| Attachment-to-record association | Attachments exist on the filesystem but cannot be programmatically linked to their parent records. |
+| Attachment-to-message association | Explicit cache paths are tied to the record that references them. An attachment referenced by a non-mail record still needs a validated parent-message link. |
 | Index page traversal | B-tree index pages are identified but not parsed; lookups require full sequential scan. |
 | Calendar event fields | Start/end times, location, attendees are not mapped. |
 | Recipient differentiation | To/CC/BCC classification is heuristic only. |
