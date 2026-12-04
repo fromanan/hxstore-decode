@@ -162,3 +162,13 @@ def test_folder_catalog_preserves_parent_and_drops_conflicting_evidence(tmp_path
               "2026-10-03T03:04:05Z")
     entry, = SyncFolderIndex(tmp_path).folder_catalog()
     assert entry.parent_id == "parent-3" and entry.name == "Known"
+
+
+def test_folder_catalog_retains_navigation_and_counts_without_interpreting_sort_tokens(tmp_path):
+    view = (
+        "<View><ImmId>folder-1</ImmId><Navigable>1</Navigable>"
+        "<TotalCount>23</TotalCount><SortPosition_Substrate>opaque-sort-token</SortPosition_Substrate></View>"
+    )
+    write_log(tmp_path, "GetFolder", 1, view)
+    entry, = SyncFolderIndex(tmp_path).folder_catalog()
+    assert (entry.navigable, entry.total_count, entry.sort_position) == (True, 23, "opaque-sort-token")
