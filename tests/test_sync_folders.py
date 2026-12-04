@@ -43,3 +43,27 @@ def test_newer_unresolved_folder_does_not_reuse_old_folder(tmp_path):
     write_log(tmp_path, "GetMessage", 3, message("item-1", "unknown-folder"), "2026-10-03T03:04:05Z")
     when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
     assert SyncFolderIndex(tmp_path).resolve(["<fixture@example.test>"], when) is None
+
+
+def test_metadata_and_recipients_require_same_remote_item(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    header = message("item-1").replace(
+        "</MessageHeader>",
+        "<SentTime>2026-10-01T03:04:05.000Z</SentTime><HasAttachment>1</HasAttachment>"
+        "<IsPinned>0</IsPinned><Importance>Normal (0)</Importance></MessageHeader>",
+    )
+    recipients = "<To><DisplayName>Fixture User</DisplayName><EmailAddress>fixture@example.test</EmailAddress></To>"
+    write_log(tmp_path, "GetMessage", 2, f"<FlattenedMessage>{header}<MessageData><ImmId>item-2</ImmId>{recipients}</MessageData></FlattenedMessage>")
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    mid = ["<fixture@example.test>"]
+    index = SyncFolderIndex(tmp_path)
+    matched = index.resolve(mid, when)
+    assert matched.metadata.sent_at == when
+    assert matched.metadata.has_attachment is True
+    assert matched.metadata.pinned is False
+    assert index.recipients(matched) == (None, ())
+
+    write_log(tmp_path, "GetMessage", 3, f"<FlattenedMessage>{header}<MessageData><ImmId>item-1</ImmId>{recipients}</MessageData></FlattenedMessage>")
+    index = SyncFolderIndex(tmp_path)
+    _, values = index.recipients(index.resolve(mid, when))
+    assert [(v.kind, v.address) for v in values] == [("to", "fixture@example.test")]

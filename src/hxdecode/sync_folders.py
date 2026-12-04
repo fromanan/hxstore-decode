@@ -47,6 +47,26 @@ def utc_time(value):
 
 
 @dataclass(frozen=True)
+class ObservedRecipient:
+    kind: str
+    name: str
+    address: str
+
+
+@dataclass(frozen=True)
+class MessageMetadata:
+    sent_at: datetime | None
+    received_at: datetime | None
+    has_attachment: bool | None
+    pinned: bool | None
+    importance: str | None
+
+
+def boolean(value):
+    return {"0": False, "1": True}.get(value)
+
+
+@dataclass(frozen=True)
 class FolderObservation:
     account_id: str
     item_id: str
@@ -54,6 +74,7 @@ class FolderObservation:
     folder_name: str
     display_time: datetime
     observed_at: str
+    metadata: MessageMetadata
 
 
 class SyncFolderIndex:
@@ -62,6 +83,7 @@ class SyncFolderIndex:
     def __init__(self, profile: Path):
         self._by_message_id = defaultdict(dict)
         self._folder_names = {}
+        self._recipients = {}
         log_root = profile / "Osa"
         files = []
         for path in log_root.rglob("*.res.xmlgz"):
@@ -104,6 +126,37 @@ class SyncFolderIndex:
         account, stamp = context.get("AccountId"), context.get("LogTime")
         if not account or not stamp:
             return
+        for flattened in root.iter():
+            if tag(flattened) != "FlattenedMessage":
+                continue
+            children = {tag(child): child for child in flattened}
+            header = children.get("MessageHeader")
+            data = children.get("MessageData")
+            if header is None or data is None:
+                continue
+            item = fields(header).get("ImmId")
+            if not item or item != fields(data).get("ImmId"):
+                continue
+            # Absence of recipient elements can mean the response omitted them.
+            recipients = []
+            for node in data:
+                kind = tag(node).lower()
+                if kind not in ("to", "cc", "bcc"):
+                    continue
+                person = fields(node)
+                address = person.get("EmailAddress", "")
+                if address:
+                    recipients.append(ObservedRecipient(kind, person.get("DisplayName", ""), address))
+            if not recipients:
+                continue
+            key = (account, item)
+            previous = self._recipients.get(key)
+            values = tuple(dict.fromkeys(recipients))
+            if previous is None or stamp > previous[0]:
+                self._recipients[key] = (stamp, values)
+            elif stamp == previous[0] and values != previous[1]:
+                self._recipients[key] = (stamp, ())
+
         for header in root.iter():
             if tag(header) not in HEADER_TAGS:
                 continue
@@ -117,7 +170,16 @@ class SyncFolderIndex:
             name = self._folder_names.get((account, folder_id), (None, None))[1]
             timestamp = utc_time(info.get("DisplayTime", ""))
             observation = (
-                FolderObservation(account, item, folder_id, name, timestamp, stamp)
+                FolderObservation(
+                    account, item, folder_id, name, timestamp, stamp,
+                    MessageMetadata(
+                        utc_time(info.get("SentTime", "")),
+                        utc_time(info.get("ReceivedOrRenewTime", "")),
+                        boolean(info.get("HasAttachment")),
+                        boolean(info.get("IsPinned")),
+                        info.get("Importance") or None,
+                    ),
+                )
                 if name and timestamp else None
             )
             key = (account, item)
@@ -137,3 +199,8 @@ class SyncFolderIndex:
         if observation and observation.display_time == timestamp:
             return observation
         return None
+
+
+    def recipients(self, observation):
+        """Return the last explicit recipient observation for a corroborated item."""
+        return self._recipients.get((observation.account_id, observation.item_id), (None, ()))
