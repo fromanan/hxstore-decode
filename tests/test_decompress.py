@@ -42,3 +42,15 @@ def test_audit_emits_counts_only(tmp_path):
     assert "record_slots: 1" in result.output
     assert "recovered_slot_tail: 1" in result.output
     assert b"AAAA" not in result.output_bytes
+
+
+def test_recovers_when_nominal_payload_ends_after_last_literal(tmp_path):
+    path = tmp_path / "HxStore.hxd"
+    # The nominal payload ends after A, omitting the complete match offset.
+    # Adding the two in-slot bytes produces ten bytes for seven declared.
+    raw = struct.pack("<Q", 7) + bytes([0x15, ord("A")])
+    header = struct.pack("<Q8sIIII", 1, b"DATA0001", 8, len(raw), 15, 2)
+    path.write_bytes(HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + (header + raw + b"\x01\x00").ljust(PAGE_SIZE, b"\0"))
+    with HxStoreFile(path) as store:
+        record = next(store.iter_data_records())
+        assert decode_store_record(store, record) == (7, b"A" * 7, "recovered_slot_tail")

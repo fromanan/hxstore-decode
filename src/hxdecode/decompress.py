@@ -79,8 +79,13 @@ def decode_store_record(
         return record_id, data, "length_mismatch"
 
     compressed = record.raw_data[8:]
-    _, _, reason = _lz4_block_decompress_lenient(compressed, expected)
-    if reason != "truncated_offset":
+    _, consumed_prefix, reason = _lz4_block_decompress_lenient(compressed, expected)
+    # A missing offset can start after the final literal (no bytes remain)
+    # or leave one byte of the offset before the nominal payload boundary.
+    if not (
+        (reason == "truncated_offset" and consumed_prefix == len(compressed) - 1)
+        or (reason is None and consumed_prefix == len(compressed))
+    ):
         return record_id, data, "length_mismatch"
 
     end = header.file_offset % PAGE_SIZE + SLOT_HEADER_SIZE + header.size_a
