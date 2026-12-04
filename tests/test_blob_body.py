@@ -76,3 +76,16 @@ def test_indexed_multi_id_body_requires_all_blob_candidates_in_header():
     assert index.resolve_indexed(
         {512}, WHEN, None, frozenset({MSG_ID, "<extra@example.test>"})
     ) is None
+
+
+def test_preview_requires_long_prefix_and_rejects_conflicting_bodies():
+    prefix = "A long preview from the synthetic message body."
+    index = BlobBodyIndex()
+    index.add(blob(text=prefix + " More content."))
+    ids = frozenset({MSG_ID})
+    assert index.resolve_preview(ids, WHEN, prefix).offset == 512
+    assert index.resolve_preview(ids, WHEN, prefix[:20]) is None
+    assert index.resolve_preview(ids, WHEN, prefix, "<other@example.test>") is None
+    assert index.resolve_preview(ids, WHEN.replace(day=2), prefix) is None
+    index.add(blob(1024, text="A different synthetic body."))
+    assert index.resolve_preview(ids, WHEN, prefix) is None

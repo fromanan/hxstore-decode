@@ -910,8 +910,14 @@ Recovery requires a unique verified blob address for the ID, matching display
 timestamps, complete HTML, and agreement with any independently confirmed
 Internet Message-ID. If the blob contains several Message-ID candidates, the
 header must contain every one of those candidates. Additional header candidates
-are allowed because the header can contain strings absent from the rich blob. Index address and size
-agreement does not establish entry liveness.
+are allowed because the header can contain strings absent from the rich blob.
+Index address and size agreement does not establish entry liveness.
+
+A separate recovery path matches a rich blob to the header by display time,
+Message-ID candidates, and the stored preview. It requires a single distinct
+HTML candidate with a closing tag. The normalized preview must match the
+beginning of the body text and contain at least 40 characters. Conflicting
+HTML candidates leave the preview in place.
 
 ## 17. Approach to Further Reverse Engineering
 

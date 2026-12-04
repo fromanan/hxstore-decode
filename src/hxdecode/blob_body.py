@@ -2,10 +2,11 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from html import unescape
 import struct
 
 from hxdecode.blob import BlobDecode
-from hxdecode.body import extract_html_body, has_closed_html, message_id_candidates
+from hxdecode.body import extract_html_body, has_closed_html, html_to_text, message_id_candidates
 from hxdecode.mixed import decode_mixed_header
 from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
 
@@ -28,6 +29,7 @@ class BlobBodyIndex:
     def __init__(self):
         self._bodies: dict[tuple[str, datetime], BlobBody | None] = {}
 
+        self._offsets_by_identity: dict[tuple[str, datetime], set[int]] = {}
         self._by_offset: dict[int, tuple[BlobBody, frozenset[str], datetime]] = {}
 
     def add(self, blob: BlobDecode):
@@ -49,6 +51,8 @@ class BlobBodyIndex:
             return
         candidate = BlobBody(blob.offset, html)
         self._by_offset[blob.offset] = (candidate, message_ids, when)
+        for message_id in message_ids:
+            self._offsets_by_identity.setdefault((message_id, when), set()).add(blob.offset)
         if len(message_ids) != 1:
             return
         key = (next(iter(message_ids)), when)
@@ -83,3 +87,27 @@ class BlobBodyIndex:
         if len(message_ids) > 1 and not message_ids.issubset(header_message_ids):
             return None
         return body if has_closed_html(body.html) else None
+
+    def resolve_preview(
+        self, header_ids: frozenset[str], display_time: datetime, preview: str,
+        confirmed_message_id: str | None = None,
+    ) -> BlobBody | None:
+        """Corroborate a unique complete body with identity, time, and preview."""
+        prefix = " ".join(unescape(preview).split()).casefold()
+        if len(prefix) < 40:
+            return None
+
+        offsets = set().union(*(self._offsets_by_identity.get((mid, display_time), ()) for mid in header_ids))
+        candidates = {}
+        for offset in sorted(offsets):
+            body, body_ids, _ = self._by_offset[offset]
+            if not body_ids.issubset(header_ids) or (confirmed_message_id and confirmed_message_id not in body_ids):
+                continue
+            candidates.setdefault(body.html, body)
+        if len(candidates) != 1:
+            return None
+        body = next(iter(candidates.values()))
+        if not has_closed_html(body.html):
+            return None
+        body_text = " ".join(unescape(html_to_text(body.html)).split()).casefold()
+        return body if body_text.startswith(prefix) else None
