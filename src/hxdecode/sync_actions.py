@@ -23,6 +23,7 @@ def iter_message_actions(profile: Path):
     for operation, payload_tag in (
         ("FlagMessage", "FlagMessage"), ("MarkMessageRead", "MarkMessageRead"),
         ("MoveMessage", "MoveMessage"), ("UpdateReaction", "UpdateReaction_Substrate"),
+        ("DeleteMessage", "DeleteMessage"),
     ):
         responses = defaultdict(list)
         for path in root.rglob(f"*.{operation}.*.res.xmlgz"):
@@ -64,6 +65,10 @@ def iter_message_actions(profile: Path):
                 if len(destinations) != 1 or not destinations[0]:
                     continue
                 destination = destinations[0]
+                value = True
+            elif operation == "DeleteMessage":
+                if fields(payload).get("DeleteType") != "HardDelete (0)":
+                    continue
                 value = True
             elif operation == "UpdateReaction":
                 reaction_fields = [node for node in payload if tag(node) == "OwnerReactionType_Substrate"]

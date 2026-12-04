@@ -443,3 +443,23 @@ def test_reaction_requires_acknowledged_typed_request(tmp_path):
     write_log(tmp_path, "UpdateReaction", 1,
               "<RequestGuid>fixture-guid</RequestGuid><StatusCode>Failed</StatusCode><UpdateReaction_Substrate/>")
     assert not list(iter_message_actions(tmp_path))
+
+
+
+def test_hard_delete_requires_matching_success_response(tmp_path):
+    from hxdecode.sync_actions import iter_message_actions
+
+    path = tmp_path / "Osa" / "sync.DeleteMessage.1.req.xmlgz"
+    for subtype in ("Unknown (1)", "HardDelete (0)"):
+        write_log(tmp_path, "DeleteMessage", 1,
+                  "<RequestGuid>guid</RequestGuid><StatusCode>Success</StatusCode><DeleteMessage/>")
+        with gzip.open(path, "wt") as stream:
+            stream.write(
+                "<request><AccountId>account</AccountId><RequestGuid>guid</RequestGuid>"
+                f"<DeleteMessage><ImmId>item-1</ImmId><DeleteType>{subtype}</DeleteType></DeleteMessage></request>"
+            )
+        actions = list(iter_message_actions(tmp_path))
+        assert [a.item_id for a in actions] == (["item-1"] if subtype == "HardDelete (0)" else [])
+    write_log(tmp_path, "DeleteMessage", 1,
+              "<RequestGuid>guid</RequestGuid><StatusCode>Failed</StatusCode><DeleteMessage/>")
+    assert not list(iter_message_actions(tmp_path))
