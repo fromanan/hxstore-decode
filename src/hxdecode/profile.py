@@ -43,7 +43,7 @@ def find_hxstore(custom_path: str | Path | None = None) -> Path:
     """Locate a valid HxStore.hxd file.
 
     If *custom_path* is provided, that path is used directly.
-    Otherwise the default macOS location is tried.
+    Otherwise the default macOS location is tried, followed by a sole discovered profile.
 
     Args:
         custom_path: Optional explicit path to an HxStore.hxd file.
@@ -55,9 +55,15 @@ def find_hxstore(custom_path: str | Path | None = None) -> Path:
         FileNotFoundError: If the file does not exist.
         ValueError: If the file exists but does not have valid magic bytes.
     """
-    path = Path(custom_path) if custom_path else default_hxstore_path()
+    path = Path(custom_path) if custom_path is not None else default_hxstore_path()
+    if custom_path is None and not path.is_file():
+        profiles = list_profiles()
+        if len(profiles) == 1:
+            path = default_hxstore_path(profiles[0])
+        elif len(profiles) > 1:
+            raise ValueError("Multiple HxStore profiles found. Specify a file with --path.")
 
-    if not path.exists():
+    if not path.is_file():
         raise FileNotFoundError(f"HxStore.hxd not found at: {path}")
 
     _validate_magic(path)
