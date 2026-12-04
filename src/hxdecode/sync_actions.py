@@ -20,7 +20,10 @@ class MessageAction:
 
 def iter_message_actions(profile: Path):
     root = profile / "Osa"
-    for operation in ("FlagMessage", "MarkMessageRead", "MoveMessage"):
+    for operation, payload_tag in (
+        ("FlagMessage", "FlagMessage"), ("MarkMessageRead", "MarkMessageRead"),
+        ("MoveMessage", "MoveMessage"), ("UpdateReaction", "UpdateReaction_Substrate"),
+    ):
         responses = defaultdict(list)
         for path in root.rglob(f"*.{operation}.*.res.xmlgz"):
             response = read_response(path)
@@ -29,7 +32,7 @@ def iter_message_actions(profile: Path):
             context = fields(response)
             key = context.get("AccountId"), context.get("RequestGuid")
             if all(key):
-                responses[key].append((context, any(tag(node) == operation for node in response)))
+                responses[key].append((context, any(tag(node) == payload_tag for node in response)))
 
         requests = defaultdict(list)
         for path in root.rglob(f"*.{operation}.*.req.xmlgz"):
@@ -49,7 +52,7 @@ def iter_message_actions(profile: Path):
             stamp = utc_time(context.get("LogTime", ""))
             if not acknowledged or context.get("StatusCode") != "Success" or stamp is None:
                 continue
-            payloads = [node for node in matching_requests[0] if tag(node) == operation]
+            payloads = [node for node in matching_requests[0] if tag(node) == payload_tag]
             if len(payloads) != 1:
                 continue
             payload = payloads[0]
@@ -62,6 +65,11 @@ def iter_message_actions(profile: Path):
                     continue
                 destination = destinations[0]
                 value = True
+            elif operation == "UpdateReaction":
+                reaction_fields = [node for node in payload if tag(node) == "OwnerReactionType_Substrate"]
+                if len(reaction_fields) != 1 or not (reaction_fields[0].text or "").strip():
+                    continue
+                value = True
             else:
                 values = [boolean((child.text or "").strip()) for child in payload if tag(child) == "Value"]
                 if len(values) != 1 or values[0] is None:
@@ -69,6 +77,8 @@ def iter_message_actions(profile: Path):
                 value = values[0]
             items = dict.fromkeys(visible_value((child.text or "").strip())
                                   for child in payload if tag(child) == "ImmId")
+            if operation == "UpdateReaction" and len(items) != 1:
+                continue
             for item in items:
                 if item:
                     yield MessageAction(account, guid, item, operation, value, stamp.isoformat(), destination)

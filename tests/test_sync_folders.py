@@ -421,3 +421,25 @@ def test_reply_to_is_separate_from_to_and_preserves_redaction_counts(tmp_path):
     assert state.redacted_reply_to_count == 1
     assert index.reply_to_tokens("account", "item-1") == ("pii:abc123",)
     assert index.recipients(match) == (None, ())
+
+
+
+def test_reaction_requires_acknowledged_typed_request(tmp_path):
+    from hxdecode.sync_actions import iter_message_actions
+
+    write_log(tmp_path, "UpdateReaction", 1,
+              "<RequestGuid>fixture-guid</RequestGuid><StatusCode>Success</StatusCode><UpdateReaction_Substrate/>")
+    request = tmp_path / "Osa" / "sync.UpdateReaction.1.req.xmlgz"
+    with gzip.open(request, "wt") as stream:
+        stream.write(
+            "<request><AccountId>account</AccountId><RequestGuid>fixture-guid</RequestGuid>"
+            "<UpdateReaction_Substrate><ImmId>item-1</ImmId>"
+            "<OwnerReactionType_Substrate>pii:fixture</OwnerReactionType_Substrate>"
+            "</UpdateReaction_Substrate></request>"
+        )
+    [action] = iter_message_actions(tmp_path)
+    assert (action.operation, action.item_id) == ("UpdateReaction", "item-1")
+    assert "pii:fixture" not in repr(action)
+    write_log(tmp_path, "UpdateReaction", 1,
+              "<RequestGuid>fixture-guid</RequestGuid><StatusCode>Failed</StatusCode><UpdateReaction_Substrate/>")
+    assert not list(iter_message_actions(tmp_path))
