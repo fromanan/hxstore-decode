@@ -1,6 +1,7 @@
 """Decode acknowledged message actions from paired local sync logs."""
 
 from collections import defaultdict
+from collections.abc import Mapping, Set
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -151,9 +152,12 @@ class CalendarCategoryUpdate:
     observed_at: str
     category_names: tuple[str, ...]
     redacted_category_count: int
+    catalog_category_ids: tuple[str, ...]
 
 
-def iter_calendar_category_updates(profile: Path):
+def iter_calendar_category_updates(
+    profile: Path, *, category_catalog: Mapping[tuple[str, str], Set[str]] | None = None,
+):
     """Yield accepted calendar category lists with corroborated event identity."""
     for account, guid, observed_at, request, response in _iter_acknowledged_requests(
         profile / "Osa", "UpdateEvent", "UpdateEvent",
@@ -168,5 +172,12 @@ def iter_calendar_category_updates(profile: Path):
         if any(tag(node) != "Categories" or len(node) for node in lists[0]) or not all(values):
             continue
         names = tuple(dict.fromkeys(value for value in values if visible_value(value)))
+        matching_ids = set()
+        if category_catalog:
+            for value in values:
+                ids = category_catalog.get((account, value), ())
+                if len(ids) == 1:
+                    matching_ids.update(ids)
         yield CalendarCategoryUpdate(account, guid, calendar, item, observed_at, names,
-                                     sum(visible_value(value) is None for value in values))
+                                     sum(visible_value(value) is None for value in values),
+                                     tuple(sorted(matching_ids)))

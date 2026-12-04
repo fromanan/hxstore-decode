@@ -73,7 +73,12 @@ def test_calendar_category_update_requires_matching_acknowledged_item(tmp_path):
         ):
             with gzip.open(folder / f"sync.UpdateEvent.{sequence}.{suffix}.xmlgz", "wt") as stream:
                 stream.write(f"<{root}>{context}{content}</{root}>")
-    [update] = iter_calendar_category_updates(tmp_path)
+    [update] = iter_calendar_category_updates(tmp_path, category_catalog={
+        ("account", "pii:opaque"): {"catalog-id"},
+        ("account", "Planning"): {"ambiguous-1", "ambiguous-2"},
+        ("other-account", "pii:opaque"): {"unrelated-id"},
+    })
+    assert update.catalog_category_ids == ("catalog-id",)
     assert (update.item_id, update.calendar_id) == ("event", "calendar")
     assert update.category_names == ("Planning",)
     assert update.redacted_category_count == 1
