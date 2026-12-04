@@ -688,3 +688,40 @@ def decompress(data: bytes, size_b: int) -> bytes:
     from hxdecode.decompress import decompress_record
     _, decompressed = decompress_record(data, size_b)
     return decompressed
+
+
+def decode_rich_recipient_candidates(
+    record_format: int, data: bytes, expected_count: int,
+) -> tuple[tuple[str, str], ...]:
+    """Read a complete address/name list corroborated by the sync recipient count."""
+    if record_format != 0x02B0 or data[:4] != b"\x02\0\0\0" or expected_count <= 0:
+        return ()
+    anchor = _display_time_block(data)
+    if anchor is None:
+        return ()
+    prefix = data[:anchor[0]]
+    html_end = re.search(rb"</html\s*>", prefix, re.IGNORECASE)
+    if html_end is None or b"<html" not in prefix[:html_end.start()].lower():
+        return ()
+    metadata = prefix[html_end.end():]
+    strings = extract_utf16le_strings(metadata)
+    address_indices = [index for index, value in enumerate(strings) if _TEXT_EMAIL_RE.fullmatch(value)]
+    first = len(strings) - 2 * expected_count
+    if first < 0 or address_indices != list(range(first, len(strings), 2)):
+        return ()
+
+    candidates = []
+    cursor = 0
+    seen = set()
+    for index in address_indices:
+        address, name = strings[index:index + 2]
+        if address.casefold() in seen or not any(letter.isalpha() for letter in name):
+            return ()
+        pair = (address + "\0" + name).encode("utf-16-le")
+        position = metadata.find(pair, cursor)
+        if position < 0:
+            return ()
+        cursor = position + len(pair)
+        seen.add(address.casefold())
+        candidates.append((address, name))
+    return tuple(candidates)

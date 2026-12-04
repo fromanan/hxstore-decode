@@ -1071,3 +1071,10 @@ plausible timestamp. Accept this variant only for the expected rich-slot
 prefix and a valid send timestamp, with the receive ticks repeated at the
 usual offset. This locates the folder pointer and recovers send/receive
 timestamps. The adjacent timestamp's meaning remains unverified.
+
+In rich `0x02B0` slots, a recipient list can appear after the closed HTML
+body and immediately before the timestamp anchor. Accept it only when
+the trailing UTF-16LE address/name pairs are complete, contiguous as
+fields, distinct by address, and agree in number with the independently
+observed recipient count. In a mixed-role list, the binary role of each
+recipient remains unresolved.

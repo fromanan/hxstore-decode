@@ -1,0 +1,19 @@
+
+
+def test_rich_recipients_require_complete_adjacent_pairs_and_expected_count():
+    import struct
+
+    from hxdecode.constants import DOTNET_SENTINEL, DOTNET_TICKS_MIN
+    from hxdecode.extract import decode_rich_recipient_candidates
+
+    addresses = "first@example.test\0First Person\0second@example.test\0Second Person"
+    timestamp = DOTNET_SENTINEL + struct.pack("<Q", DOTNET_TICKS_MIN) + DOTNET_SENTINEL
+    prefix = b"\x02\0\0\0<html><body>Body</body></html>"
+    payload = prefix + addresses.encode("utf-16-le") + timestamp
+    assert decode_rich_recipient_candidates(0x02B0, payload, 2) == (
+        ("first@example.test", "First Person"), ("second@example.test", "Second Person")
+    )
+    assert decode_rich_recipient_candidates(0x02B0, payload, 1) == ()
+    assert decode_rich_recipient_candidates(0x10013, payload, 2) == ()
+    broken = prefix + addresses.replace("test\0First", "test\0\0First").encode("utf-16-le") + timestamp
+    assert decode_rich_recipient_candidates(0x02B0, broken, 2) == ()
