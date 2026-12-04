@@ -114,6 +114,17 @@ def decode_store_record(
     return record_id, data, "length_mismatch"
 
 
+def slot_decode_failure(record: RawRecord) -> tuple[str, int]:
+    """Return the structural stop reason and compressed bytes left for a mismatched slot."""
+    compressed = record.raw_data[8:]
+    expected = max(0, record.slot_header.size_b - 8)
+    data, consumed, error = _lz4_block_decompress_lenient(compressed, expected)
+    reason = error.partition(":")[0] if error else (
+        "input_exhausted" if len(data) < expected else "output_limit"
+    )
+    return reason, len(compressed) - consumed
+
+
 def _lz4_block_decompress_lenient(
     data: bytes, max_output_size: int
 ) -> tuple[bytes, int, str | None]:

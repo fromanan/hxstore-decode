@@ -97,3 +97,18 @@ def test_recovers_one_missing_offset_byte(tmp_path):
     with HxStoreFile(path) as store:
         record = next(store.iter_data_records())
         assert decode_store_record(store, record) == (7, b"A" * 5, "recovered_slot_tail")
+
+
+def test_slot_decode_failure_distinguishes_end_of_input_and_truncated_offset(tmp_path):
+    from hxdecode.decompress import slot_decode_failure
+
+    for block, expected in (
+        (b"\x10A", ("input_exhausted", 0)),
+        (b"\x10A\x01", ("truncated_offset", 1)),
+    ):
+        path = tmp_path / "HxStore.hxd"
+        raw = struct.pack("<Q", 7) + block
+        header = struct.pack("<Q8sIIII", 1, b"DATA0001", 8, len(raw), 36, 2)
+        path.write_bytes(HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + (header + raw).ljust(PAGE_SIZE, b"\0"))
+        with HxStoreFile(path) as store:
+            assert slot_decode_failure(next(store.iter_data_records())) == expected
