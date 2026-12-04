@@ -24,6 +24,7 @@ import struct
 from typing import Iterator
 
 from hxdecode.decompress import decode_store_record
+from hxdecode.extract import _display_time_block
 from hxdecode.parser import HxStoreFile
 from hxdecode.mixed import decode_mixed_header
 
@@ -89,6 +90,21 @@ def decode_message_folder_reference(record_id, data):
         return None
     ref, offset = next(iter(references.items()))
     return header.account_root_id, ref, offset
+
+
+def decode_rich_message_folder_reference(data: bytes) -> tuple[int, int, int] | None:
+    """Read the alternate slot pointer after its corroborating timestamp fields."""
+    block = _display_time_block(data)
+    if block is None:
+        return None
+    anchor, received = block
+    offset = anchor + 628
+    if len(data) < offset + 16 or struct.unpack_from("<Q", data, anchor + 552)[0] != received:
+        return None
+    ref, zero, marker, root = struct.unpack_from("<IIII", data, offset)
+    if ref and root and ref != root and zero == 0 and marker == 2:
+        return root, ref, offset
+    return None
 
 
 class FolderIndex:

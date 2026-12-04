@@ -1053,3 +1053,9 @@ first valid display-time sentinel as the anchor, the sent timestamp is at
 checks that the receive ticks agree exactly and that the sent timestamp is
 plausible before exposing either field. The viewer favors separately observed
 sync timestamps when both sources are available.
+
+Alternate mail slots can carry the same `[folder, 0, 2, account root]`
+reference at `+628` from the validated display-time sentinel. Require the
+receive-time copy at `+552` to match the sentinel value. The cache resolves
+the pointer against a typed folder with the same account root and preserves
+any independent sync folder unless the existing folder bridge agrees.
