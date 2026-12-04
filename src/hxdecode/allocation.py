@@ -1,6 +1,7 @@
 """Validate the slot-allocation population in a read-only HxStore snapshot."""
 
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field
 
 from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
 from hxdecode.parser import HxStoreFile
@@ -35,10 +36,29 @@ def read_allocation_summary(store: HxStoreFile) -> AllocationSummary | None:
 class AllocationAudit:
     summary: AllocationSummary
     header_slots: int
+    _bitmap: bytes = field(repr=False)
 
     @property
     def population_delta(self) -> int:
         return self.summary.allocated_slots - self.header_slots
+
+
+    def compare_spans(self, spans) -> Counter[tuple[str, bool, bool]]:
+        """Count whole spans marked in both candidate bit orders."""
+        counts = Counter()
+        if self.population_delta:
+            return counts
+        for kind, offset, length in spans:
+            if offset < 0 or offset % SLOT_SIZE or length <= 0:
+                continue
+            end = (offset + length + SLOT_SIZE - 1) // SLOT_SIZE
+            if end > self.summary.physical_slots:
+                continue
+            slots = range(offset // SLOT_SIZE, end)
+            lsb = all(self._bitmap[slot // 8] & (1 << (slot % 8)) for slot in slots)
+            msb = all(self._bitmap[slot // 8] & (128 >> (slot % 8)) for slot in slots)
+            counts[kind, lsb, msb] += 1
+        return counts
 
 
 def read_allocation_audit(store: HxStoreFile) -> AllocationAudit | None:
@@ -72,4 +92,4 @@ def read_allocation_audit(store: HxStoreFile) -> AllocationAudit | None:
             return None
     allocated_slots = sum(value.bit_count() for value in bitmap)
     summary = AllocationSummary(offset, bitmap_bytes, physical_slots, allocated_slots)
-    return AllocationAudit(summary, logical_size // SLOT_SIZE)
+    return AllocationAudit(summary, logical_size // SLOT_SIZE, bitmap)
