@@ -35,3 +35,20 @@ def test_reads_only_profile_local_catalog(tmp_path):
     (mail / "category.cfg").write_bytes(HEADER + entry(b"0000000000000001", "First", 4) + END)
     path, category = next(read_omc_category_catalogs(tmp_path))
     assert path == "Omc/fixture/category.cfg" and category.name == "First"
+
+
+def test_hxstore_label_requires_both_id_witnesses_and_unique_match():
+    from hxdecode.omc_categories import OmcCategory, corroborate_hxstore_category_label
+
+    category = OmcCategory("0000000000000027", "Fixture", 0)
+    label = category.name.encode("utf-16-le")
+    record = bytearray(160)
+    start = 130
+    record[start:start + len(label)] = label
+    first = start - len(label) - 57
+    second = start - len(label) - 13
+    record[first:first + 8] = (0x27).to_bytes(8, "little")
+    assert corroborate_hxstore_category_label(record, category) is None
+    record[second:second + 8] = (0x27).to_bytes(8, "big")
+    assert corroborate_hxstore_category_label(record, category) == start
+    assert corroborate_hxstore_category_label(record + record, category) is None

@@ -68,3 +68,26 @@ def read_omc_category_catalogs(profile: Path):
             continue
         for category in decode_omc_categories(payload):
             yield str(relative), category
+
+
+def corroborate_hxstore_category_label(payload: bytes, category: OmcCategory) -> int | None:
+    """Locate a unique label with both observed binary catalog ID witnesses."""
+    if len(category.category_id) != 16 or not category.category_id.isascii() or not category.category_id.isdecimal():
+        return None
+    label = category.name.encode("utf-16-le")
+    if not label:
+        return None
+    identifier = int(category.category_id, 16)
+    left = identifier.to_bytes(8, "little")
+    right = identifier.to_bytes(8, "big")
+    matches = []
+    start = payload.find(label)
+    while start >= 0:
+        first = start - len(label) - 57
+        second = start - len(label) - 13
+        if first >= 0 and payload[first:first + 8] == left and payload[second:second + 8] == right:
+            matches.append(start)
+            if len(matches) > 1:
+                return None
+        start = payload.find(label, start + 1)
+    return matches[0] if matches else None

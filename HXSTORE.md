@@ -1294,3 +1294,11 @@ different immediate layout, so the prefix alone cannot identify
 an entry. No single tested offset around the text matched all six
 catalog color codes or IDs. The blob remains a candidate for catalog
 storage. Its record type and relationship fields are unresolved.
+
+Accounting for the UTF-16LE name length corroborates all six catalog
+IDs. Treating the textual ID as hexadecimal, the two eight-byte windows
+start 57 plus the name's byte length and 13 plus the name's byte length
+before the name, respectively. They match the little- and big-endian
+representations. The significant bytes in the observed small IDs do not
+establish the native width or byte order for larger values. The matches
+verify the label-to-catalog-ID association without identifying messages.
