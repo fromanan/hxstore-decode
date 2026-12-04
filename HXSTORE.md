@@ -1141,3 +1141,15 @@ without a recovered send time repeated the display timestamp at
 offset +456 from the sentinel. These repeats supply no verified send
 time. One other `0x108F1` message carried the supported timestamp layout
 and matched its independent sync timestamps.
+
+### Address pairs after the display timestamp
+
+Some rich blobs have a separate sequence of adjacent UTF-16LE
+address/name pairs after the display timestamp. Even when the first
+address matches the known sender and the number of remaining pairs
+equals the sync recipient count, this sequence is currently
+unverified. In 46 independently identified messages with a complete
+one-address list from the supported layout, the corresponding
+one-address sequence after the timestamp contained a different
+address in every case. That mismatch rules out using pair count and
+sender agreement alone to assign these addresses to the message.
