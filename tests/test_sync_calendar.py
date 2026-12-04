@@ -66,3 +66,27 @@ def test_calendar_categories_require_unique_catalog_id_in_same_account(tmp_path)
     [observation] = iter_appointment_observations(tmp_path, category_catalog=catalog)
     assert observation.catalog_category_ids == ("category-1",)
     assert observation.category_names == ("Planning",)
+
+
+def test_binary_calendar_reference_requires_full_identifier_and_both_interval_times(tmp_path):
+    import struct
+    from dataclasses import replace
+
+    from hxdecode.sync_calendar import CalendarReferenceIndex
+
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}</Item>")
+    [event] = iter_appointment_observations(tmp_path)
+    ident = "synthetic-event-identifier-001"
+    index = CalendarReferenceIndex([replace(event, global_object_id=ident)])
+    epoch = datetime(1, 1, 1, tzinfo=timezone.utc)
+
+    def ticks(value):
+        delta = value - epoch
+        return struct.pack("<Q", (delta.days * 86400 + delta.seconds) * 10_000_000)
+
+    data = ident.encode("utf-16-le") + ticks(event.starts_at)
+    [ref] = index.references(data)
+    assert ref.utf16_offset == 0 and ref.matching_intervals == ()
+    [ref] = index.references(data + ticks(event.ends_at))
+    assert ref.matching_intervals == ((event.starts_at.isoformat(), event.ends_at.isoformat()),)
+    assert not list(index.references(data[2:]))

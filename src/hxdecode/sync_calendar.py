@@ -117,3 +117,52 @@ def iter_appointment_observations(
                 global_object_id=visible_value(entry.get("GlobalObjectId")),
                 catalog_category_ids=tuple(sorted(matching_ids)),
             )
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarBinaryReference:
+    global_object_id: str
+    ascii_offset: int | None
+    utf16_offset: int | None
+    matching_intervals: tuple[tuple[str, str], ...]
+
+
+class CalendarReferenceIndex:
+    """Corroborate exact GlobalObjectId references inside decoded payloads."""
+
+    def __init__(self, observations):
+        from collections import defaultdict
+        import struct
+        from datetime import timezone
+
+        epoch = datetime(1, 1, 1, tzinfo=timezone.utc)
+
+        def ticks(value):
+            delta = value - epoch
+            return struct.pack("<Q", (delta.days * 86400 + delta.seconds) * 10_000_000 + delta.microseconds * 10)
+
+        intervals = defaultdict(set)
+        for observation in observations:
+            identity = observation.global_object_id
+            if identity and identity.isascii() and len(identity) >= 24:
+                start, end = observation.starts_at, observation.ends_at
+                intervals[identity].add((ticks(start), ticks(end), start.isoformat(), end.isoformat()))
+        self._entries = tuple(
+            (identity, identity.encode("ascii"), identity.encode("utf-16-le"), ranges)
+            for identity, ranges in intervals.items()
+        )
+
+    def references(self, payload: bytes) -> Iterator[CalendarBinaryReference]:
+        for identity, ascii_id, utf16_id, intervals in self._entries:
+            ascii_offset = payload.find(ascii_id)
+            utf16_offset = payload.find(utf16_id)
+            if ascii_offset < 0 and utf16_offset < 0:
+                continue
+            matches = tuple(sorted(
+                (start, end) for start_ticks, end_ticks, start, end in intervals
+                if start_ticks in payload and end_ticks in payload
+            ))
+            yield CalendarBinaryReference(
+                identity, ascii_offset if ascii_offset >= 0 else None,
+                utf16_offset if utf16_offset >= 0 else None, matches,
+            )

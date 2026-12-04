@@ -1102,3 +1102,10 @@ calendar category field to a unique master category ID in the same account.
 The cache records the category ID and observed event occurrence. It does not
 copy the opaque value into the assignment or apply the event's categories to
 meeting mail.
+
+The calendar reference index looks for exact ASCII and UTF-16LE encodings
+of calendar sync GlobalObjectIds in decoded slots and blobs. It also
+records which observed intervals have both UTC timestamp fields present
+as little-endian .NET ticks in the same payload. A payload may contain
+references to several events. An identifier or timestamp match does not
+establish the payload's type, ownership, or category assignment.
