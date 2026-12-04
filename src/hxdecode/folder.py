@@ -25,6 +25,7 @@ from typing import Iterator
 
 from hxdecode.decompress import decode_store_record
 from hxdecode.parser import HxStoreFile
+from hxdecode.mixed import decode_mixed_header
 
 # Format type for account container records (hold folder definitions)
 _FORMAT_CONTAINER = 0x0190
@@ -65,6 +66,29 @@ def extract_folder_ref(decompressed: bytes) -> int | None:
         return ref
 
     return None
+
+
+def decode_message_folder_reference(record_id, data):
+    """Return (account root, folder ID, offset) for a validated mail header.
+
+    The original layout places the reference at 1520. Another observed
+    layout uses 1182. Confirm the account root and refuse conflicting fields.
+    The caller must resolve the result against a typed folder object.
+    """
+    header = decode_mixed_header(record_id, data)
+    if not header or header.object_name != "message_header" or not header.account_root_id:
+        return None
+    references = {}
+    for offset in (1182, _FOLDER_REF_OFFSET):
+        if len(data) < offset + 16:
+            continue
+        ref, zero, marker, root = struct.unpack_from("<IIII", data, offset)
+        if ref and ref != root and zero == 0 and marker == 2 and root == header.account_root_id:
+            references.setdefault(ref, offset)
+    if len(references) != 1:
+        return None
+    ref, offset = next(iter(references.items()))
+    return header.account_root_id, ref, offset
 
 
 class FolderIndex:
