@@ -263,24 +263,10 @@ class BodyIndex:
 
     def _external_body(self, record_id: int) -> EmailBody | None:
         for path in self._efm_by_rid.get(record_id, ()):
-            html = self._read_efm_body(path)
+            html = read_efm_body(path)
             if html:
                 return EmailBody(record_id, html, html_to_text(html), "efmdata")
         return None
-
-    @staticmethod
-    def _read_efm_body(path: Path) -> str | None:
-        """Read and decompress an EFMData gzip file."""
-        try:
-            with gzip.open(path, "rb") as f:
-                # Keep the viewer responsive if an external payload is corrupt.
-                max_bytes = 32 * 1024 * 1024
-                data = f.read(max_bytes + 1)
-        except (OSError, EOFError, zlib.error):
-            return None
-        if len(data) > max_bytes:
-            return None
-        return extract_html_body(data)
 
     def iter_bodies(self) -> Iterator[tuple[int, EmailBody]]:
         """Yield (record_id, EmailBody) for all email records."""
@@ -291,3 +277,17 @@ class BodyIndex:
             body = self.get_body(rid)
             if body:
                 yield rid, body
+
+
+def read_efm_body(path: Path) -> str | None:
+    """Read and decompress an EFMData gzip file."""
+    try:
+        with gzip.open(path, "rb") as f:
+            # Keep the viewer responsive if an external payload is corrupt.
+            max_bytes = 32 * 1024 * 1024
+            data = f.read(max_bytes + 1)
+    except (OSError, EOFError, zlib.error):
+        return None
+    if len(data) > max_bytes:
+        return None
+    return extract_html_body(data)

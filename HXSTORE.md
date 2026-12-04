@@ -1018,3 +1018,9 @@ ID appears at one enumerated slot, that both copies contain complete matching
 rendered HTML, and that the display time and single Message-ID candidate
 agree. Conflicting sender, account, or folder evidence leaves placement
 unresolved.
+
+Rich blobs can also point to external `EFMData` HTML files. The decoder retains
+the explicit profile-contained path, exact Message-ID candidate set, and
+display time. The cache accepts a single distinct complete external body
+when a sufficiently long stored preview matches the body prefix. It keeps
+the blob offset and the relative filename as provenance.

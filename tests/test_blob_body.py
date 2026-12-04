@@ -124,3 +124,24 @@ def test_indexed_missing_timestamps_require_exact_identity_and_preview():
     assert index.resolve(MSG_ID, WHEN) is None
     assert index.resolve_indexed({512}, None, None, ids) is None
     assert index.resolve_indexed({512}, None, None, ids, prefix).offset == 512
+
+
+def test_external_blob_reference_requires_exact_header_and_preview(tmp_path):
+    import gzip
+
+    prefix = "A matching prefix from the cached synthetic Outlook message."
+    original = blob()
+    reference = "~/Files/S0/7/EFMData/fixture.dat"
+    path = tmp_path / reference[2:]
+    path.parent.mkdir(parents=True)
+    with gzip.open(path, "wb") as stream:
+        stream.write(f"<html><body>{prefix} More text.</body></html>".encode())
+
+    payload = original.payload + b"\0\0" + reference.encode("utf-16-le")
+    index = BlobBodyIndex()
+    index.add_external_references(BlobDecode(512, 20, len(payload), "decoded", payload), tmp_path)
+    ids = frozenset({MSG_ID})
+    result = index.resolve_external_preview(tmp_path, ids, WHEN, prefix, MSG_ID)
+    assert result.source_file == reference[2:] and result.offset == 512
+    assert index.resolve_external_preview(tmp_path, ids, WHEN, prefix + " different", MSG_ID) is None
+    assert index.resolve_external_preview(tmp_path, ids | {"<other@example.test>"}, WHEN, prefix, None) is None

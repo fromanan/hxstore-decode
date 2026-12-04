@@ -3,10 +3,12 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 from html import unescape
+from pathlib import Path
 import struct
 
 from hxdecode.blob import BlobDecode
-from hxdecode.body import extract_html_body, has_closed_html, html_to_text, message_id_candidates
+from hxdecode.body import extract_html_body, has_closed_html, html_to_text, message_id_candidates, read_efm_body
+from hxdecode.files import resolve_profile_file
 from hxdecode.mixed import decode_mixed_header
 from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
 
@@ -15,6 +17,7 @@ from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
 class BlobBody:
     offset: int
     html: str = field(repr=False)
+    source_file: str | None = None
 
 
 def decode_blob_body_reference(record_id: int, payload: bytes) -> int | None:
@@ -27,6 +30,7 @@ def decode_blob_body_reference(record_id: int, payload: bytes) -> int | None:
 
 class BlobBodyIndex:
     def __init__(self):
+        self._external: dict[tuple[frozenset[str], datetime], set[tuple[int, Path]]] = {}
         self._bodies: dict[tuple[str, datetime], BlobBody | None] = {}
 
         self._offsets_by_identity: dict[tuple[str, datetime], set[int]] = {}
@@ -68,6 +72,44 @@ class BlobBodyIndex:
             self._bodies[key] = None
         elif blob.offset < existing.offset:
             self._bodies[key] = candidate
+
+    def add_external_references(self, blob: BlobDecode, profile: Path):
+        payload = blob.payload
+        if (blob.status != "decoded" or payload is None or len(payload) < 4
+                or struct.unpack_from("<I", payload)[0] not in (2, 3)
+                or "EFMData".encode("utf-16-le") not in payload):
+            return
+        strings = extract_utf16le_strings(payload)
+        if "IPM.Note" not in strings:
+            return
+        ids = message_id_candidates(strings)
+        when = extract_dotnet_timestamp(payload)
+        if not ids or when is None:
+            return
+        for value in strings:
+            if not value.endswith(".dat"):
+                continue
+            path = resolve_profile_file(profile, value, "EFMData")
+            if path:
+                self._external.setdefault((ids, when), set()).add((blob.offset, path))
+
+    def resolve_external_preview(
+        self, profile: Path, header_ids: frozenset[str], display_time: datetime,
+        preview: str, confirmed_message_id: str | None,
+    ) -> BlobBody | None:
+        """Match an explicit external body path to an exact header identity and preview."""
+        prefix = " ".join(unescape(preview).split()).casefold()
+        if len(prefix) < 40 or (confirmed_message_id and confirmed_message_id not in header_ids):
+            return None
+        candidates = {}
+        for offset, path in sorted(self._external.get((header_ids, display_time), ())):
+            html = read_efm_body(path)
+            if html and has_closed_html(html):
+                candidates.setdefault(html, BlobBody(offset, html, str(path.relative_to(profile.resolve()))))
+        if len(candidates) != 1:
+            return None
+        body = next(iter(candidates.values()))
+        return body if _matches_preview(body.html, prefix) else None
 
     def resolve(self, confirmed_message_id: str, display_time: datetime) -> BlobBody | None:
         """Return a body only for an independently corroborated message identity."""
