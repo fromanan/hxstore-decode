@@ -1178,3 +1178,11 @@ The sync attachment IDs did not appear verbatim in unlinked paths,
 and the sync descriptor sizes did not match the local file sizes on
 already linked messages. These checks did not establish a new
 attachment-to-message association.
+
+For size-matched attachment sections without an assigned message, an
+exact UTF-16LE string search found no cached immutable Outlook item
+IDs. Six paths contained a known Internet Message-ID elsewhere in the
+blob. Two also matched the cached sender and exact send and receive
+times. Neither of those two matched the cached subject or had a
+positive Outlook attachment flag. Those partial matches are
+insufficient to assign the files to either message.
