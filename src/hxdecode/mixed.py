@@ -1,6 +1,7 @@
 """Decode structurally verified 0x10013 mixed-record headers."""
 
 from dataclasses import dataclass
+import re
 import struct
 
 from hxdecode.extract import MessageTimes as MixedMessageTimes, decode_datetime_ticks
@@ -99,6 +100,8 @@ class MixedFolderReference:
     folder_record_id: int
     first_payload_offset: int
     repeated_payload_offset: int
+    section_guid: str | None = None
+    section_guid_payload_offset: int | None = None
 
 
 def iter_unclassified_folder_references(record_id, data):
@@ -110,10 +113,21 @@ def iter_unclassified_folder_references(record_id, data):
         if (section.subtype, section.object_type) != (0x01B2, 0x01B1):
             continue
         payload = section.payload(data)
+        guids = []
+        for offset in (422, 510, 512):
+            if payload[offset - 2:offset] != b"\0\0" or payload[offset + 72:offset + 74] != b"\0\0":
+                continue
+            try:
+                value = payload[offset:offset + 72].decode("utf-16-le")
+            except UnicodeDecodeError:
+                continue
+            if re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value):
+                guids.append((value.lower(), offset))
+        guid, guid_offset = guids[0] if len(guids) == 1 else (None, None)
         for first, repeat in ((224, 244), (328, 348)):
             if len(payload) < repeat + 4:
                 continue
             folder_id = struct.unpack_from("<I", payload, first)[0]
             repeated = struct.unpack_from("<I", payload, repeat)[0]
             if folder_id and folder_id == repeated and folder_id != record_id:
-                yield MixedFolderReference(section.offset, folder_id, first, repeat)
+                yield MixedFolderReference(section.offset, folder_id, first, repeat, guid, guid_offset)

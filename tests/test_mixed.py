@@ -95,14 +95,23 @@ def test_unclassified_folder_witness_requires_exact_repeated_ids():
     data = bytearray(64)
     struct.pack_into("<IIHHI", data, 8, 1, 450, 6, 0x0570, 17)
     struct.pack_into("<H", data, 44, 0x00C9)
-    payload = bytearray(352)
+    payload = bytearray(600)
     struct.pack_into("<I", payload, 224, 42)
     struct.pack_into("<I", payload, 244, 42)
     struct.pack_into("<I", payload, 328, 43)
     struct.pack_into("<I", payload, 348, 44)
+    guid = "01234567-89ab-cdef-0123-456789abcdef"
+    payload[422:494] = guid.encode("utf-16-le")
     data += bytes.fromhex("00010000000001")
     data += struct.pack("<IHHIHH", len(payload), 5, 0x01B2, len(payload), 0, 0x01B1)
     data += payload
     [ref] = iter_unclassified_folder_references(17, bytes(data))
     assert (ref.folder_record_id, ref.first_payload_offset, ref.repeated_payload_offset) == (42, 224, 244)
+    assert (ref.section_guid, ref.section_guid_payload_offset) == (guid, 422)
     assert not list(iter_unclassified_folder_references(18, bytes(data)))
+
+    payload[494:496] = "a".encode("utf-16-le")
+    payload[512:584] = guid.encode("utf-16-le")
+    data[-len(payload):] = payload
+    [ref] = iter_unclassified_folder_references(17, bytes(data))
+    assert (ref.section_guid, ref.section_guid_payload_offset) == (guid, 512)
