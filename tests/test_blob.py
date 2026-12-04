@@ -86,3 +86,15 @@ def test_reads_payload_continuation_in_final_partial_page(tmp_path):
     with store_with(tmp_path, encoded[:PAGE_SIZE], tail=encoded[PAGE_SIZE:-1]) as store:
         [item] = iter_blob_decodes(store)
         assert item.status == "outside_store" and item.payload is None
+
+
+def test_reads_independent_blobs_in_final_partial_page(tmp_path):
+    payload = b"Complete blob in a partial page"
+    tail = bytes(SLOT_SIZE) + block(payload)
+    with store_with(tmp_path, b"", tail=tail) as store:
+        [item] = iter_blob_decodes(store)
+        assert item.offset == 2 * PAGE_SIZE + SLOT_SIZE
+        assert item.status == "decoded" and item.payload == payload
+    with store_with(tmp_path, b"", tail=tail[:-1]) as store:
+        [item] = iter_blob_decodes(store)
+        assert item.status == "outside_store" and item.payload is None

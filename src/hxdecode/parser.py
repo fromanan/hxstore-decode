@@ -359,6 +359,9 @@ class HxStoreFile:
             A RawRecord if the slot contains a valid data record, otherwise
             ``None``.
         """
+        offset = page_num * PAGE_SIZE + slot_num * SLOT_SIZE
+        if offset < 0 or offset + SLOT_HEADER_SIZE > self.file_size:
+            return None
         header = self.read_slot_header(page_num, slot_num)
         if not self._is_valid_data_slot(header):
             return None
@@ -410,6 +413,13 @@ class HxStoreFile:
                     continue
                 seen.add(record.slot_header.file_offset)
                 yield record
+
+        # A snapshot can end in a partially populated page. Only visit it
+        # when enough bytes are present to classify its first slot.
+        tail_start = self.num_pages * PAGE_SIZE
+        if self.file_size - tail_start >= SLOT_HEADER_SIZE:
+            if self.classify_page(self.num_pages) in (PageType.DATA, PageType.INDEX):
+                yield from self._iter_records_on_page(self.num_pages)
 
     # -- convenience ---------------------------------------------------------
 

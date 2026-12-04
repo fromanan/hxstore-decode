@@ -51,9 +51,7 @@ def iter_blob_decodes(
         if page_type != PageType.BLOB or (page_number + 1) * PAGE_SIZE <= occupied_until:
             continue
         page = store.page_data(page_number)
-        if len(page) < PAGE_SIZE:
-            continue
-        for slot in range(0, PAGE_SIZE, SLOT_SIZE):
+        for slot in range(0, len(page) - _BLOB_HEADER_SIZE + 1, SLOT_SIZE):
             offset = page_number * PAGE_SIZE + slot
             if offset < occupied_until:
                 continue

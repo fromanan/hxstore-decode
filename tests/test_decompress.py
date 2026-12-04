@@ -141,3 +141,18 @@ def test_recovers_match_length_terminator_from_slot_padding(tmp_path):
     with HxStoreFile(path) as store:
         record = next(store.iter_data_records())
         assert decode_store_record(store, record) == (7, b"A" * 18, "recovered_slot_tail")
+
+
+def test_reads_complete_data_slot_in_final_partial_page(tmp_path):
+    path = tmp_path / "HxStore.hxd"
+    primary = (bytes(8) + b"DATA0001" + struct.pack("<I", 8)).ljust(PAGE_SIZE, b"\0")
+    raw = struct.pack("<Q", 7) + b"\x10A"
+    header = struct.pack("<Q8sIIII", 1, b"DATA0001", 8, len(raw), 9, 2)
+    prefix = HXSTORE_MAGIC.ljust(PAGE_SIZE, b"\0") + primary
+    path.write_bytes(prefix + header + raw)
+    with HxStoreFile(path) as store:
+        [record] = store.iter_data_records()
+        assert decode_store_record(store, record) == (7, b"A", "declared_length")
+    path.write_bytes(prefix + header + raw[:-1])
+    with HxStoreFile(path) as store:
+        assert list(store.iter_data_records()) == []
