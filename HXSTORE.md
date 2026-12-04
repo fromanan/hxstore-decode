@@ -1153,3 +1153,17 @@ one-address list from the supported layout, the corresponding
 one-address sequence after the timestamp contained a different
 address in every case. That mismatch rules out using pair count and
 sender agreement alone to assign these addresses to the message.
+
+A scan of the message body boundaries found no second HTML document
+after the timestamp in 1,033 rich blobs whose trailing address count
+equalled the sync recipient count plus one. Their Internet Message-IDs
+were in the trailing region. The trailing address pairs therefore
+cannot be dismissed as part of a second HTML body, but their
+relationship to the identified message remains unresolved.
+
+The companion `Outlook.sqlite` in the tested New Outlook profile has
+a `Mail` table with recipient, To, and Cc columns and a separate
+`Mail_Categories` join table. Both tables had zero rows in the
+read-only audit. The `Categories` catalog contained eight definitions.
+The presence of legacy SQLite schema does not establish that New
+Outlook populated it with assignments or recipients.
