@@ -14,6 +14,11 @@ def test_rich_recipients_require_complete_adjacent_pairs_and_expected_count():
         ("first@example.test", "First Person"), ("second@example.test", "Second Person")
     )
     assert decode_rich_recipient_candidates(0x02B0, payload, 1) == ()
+    assert decode_rich_recipient_candidates(0x02B0, payload, 3) == ()
+    assert decode_rich_recipient_candidates(0x02B0, payload, 3, allow_partial=True) == ()
+    metadata = ("Fixture One\0Fixture Two\0Fixture Three\0" + addresses).encode("utf-16-le")
+    assert len(decode_rich_recipient_candidates(0x02B0, prefix + metadata + timestamp, 3, allow_partial=True)) == 2
+    assert decode_rich_recipient_candidates(0x02B0, payload, 1, allow_partial=True) == ()
     assert decode_rich_recipient_candidates(0x10013, payload, 2) == ()
     broken = prefix + addresses.replace("test\0First", "test\0\0First").encode("utf-16-le") + timestamp
     assert decode_rich_recipient_candidates(0x02B0, broken, 2) == ()

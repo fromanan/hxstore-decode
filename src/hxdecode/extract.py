@@ -691,9 +691,9 @@ def decompress(data: bytes, size_b: int) -> bytes:
 
 
 def decode_rich_recipient_candidates(
-    record_format: int, data: bytes, expected_count: int,
+    record_format: int, data: bytes, expected_count: int, *, allow_partial: bool = False,
 ) -> tuple[tuple[str, str], ...]:
-    """Read a complete address/name list corroborated by the sync recipient count."""
+    """Read adjacent address/name pairs bounded by the sync recipient count."""
     if record_format != 0x02B0 or data[:4] != b"\x02\0\0\0" or expected_count <= 0:
         return ()
     anchor = _display_time_block(data)
@@ -706,8 +706,13 @@ def decode_rich_recipient_candidates(
     metadata = prefix[html_end.end():]
     strings = extract_utf16le_strings(metadata)
     address_indices = [index for index, value in enumerate(strings) if _TEXT_EMAIL_RE.fullmatch(value)]
-    first = len(strings) - 2 * expected_count
+    count = len(address_indices)
+    if not count or count > expected_count or (count < expected_count and not allow_partial):
+        return ()
+    first = len(strings) - 2 * count
     if first < 0 or address_indices != list(range(first, len(strings), 2)):
+        return ()
+    if count < expected_count and first != 3:
         return ()
 
     candidates = []
