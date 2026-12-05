@@ -2602,6 +2602,13 @@ same-CID file in the cache.
 
 ### Allocation marks outside verified page spans
 
+A direct slot read at an otherwise rejected Cola index address found
+three payloads with matching compressed lengths and record IDs. One
+slot recovered its declared length using the supported tail variant
+and exposed a typed message header with a body pointer. The other
+two retain their length-mismatch status. These slots contribute
+physical span evidence without claiming an additional message owner.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,

@@ -15,6 +15,22 @@ def test_corroborates_exact_slot_address_size_and_embedded_id():
     assert not list(iter_verified_index_links([node(10, 139, 17)], [target]))
 
 
+def test_indexed_slot_read_checks_complete_span_and_record_identity(monkeypatch):
+    from types import SimpleNamespace
+    from hxdecode import index_links
+
+    header = SimpleNamespace(size_a=12, size_b=16)
+    record = SimpleNamespace(raw_data=bytes(8) + (0x10013).to_bytes(4, "little"))
+    store = SimpleNamespace(file_size=8192, read_slot_header=lambda *_: header, read_record=lambda *_: record)
+    monkeypatch.setattr(index_links, "decode_store_record", lambda *_: (17, b"prefix", "length_mismatch"))
+    read = index_links.read_indexed_slot_evidence
+    result = read(store, 5120, 52, 17)
+    assert result.record_format == 0x10013 and result.decode_status == "length_mismatch"
+    assert read(store, 5120, 52, 18) is None
+    assert read(store, 5120, 53, 17) is None
+    assert read(store, 8192, 52, 17) is None
+
+
 def test_blob_without_embedded_id_has_weaker_evidence():
     target = IndexTarget(5120, "blob", 100, None)
     link, = iter_verified_index_links([node(10, 140, 17)], [target])
