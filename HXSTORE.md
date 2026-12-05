@@ -3076,3 +3076,19 @@ bytes. No gap had a matching sync Content-ID field or a readable image
 with the same Content-ID on an independently verified message copy.
 Seven gaps had that ID on other readable messages, which shows why
 Content-ID equality alone cannot supply the missing image.
+
+### Remaining mailbox folder gaps
+
+The logical cache contained 4,548 messages. Of these, 4,547 had a
+folder assigned. The sole unassigned message was a format `0x10013`
+slot with a preview, a sender candidate, and a display timestamp,
+but no Internet Message-ID or folder pointer. A single cached message
+shared the displayed time and sender, but differed on subject, local
+record ID, and body content. The sender and display time alone do not
+corroborate a folder transfer.
+
+All cached messages with an assigned folder were under one of 52
+named folders. The three unnamed folders had no imported messages.
+One search-only folder had three additional headers and no sync
+catalog entry. The other two unnamed folders had exact binary ID
+occurrences, but none contained a validated tagged display name.
