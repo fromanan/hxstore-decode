@@ -371,3 +371,20 @@ def test_audit_hfl_prints_counts_without_payload(tmp_path):
     assert "successor_verified_frames: 1" in result.output
     assert "decoded_frames: 2" in result.output
     assert payload.decode() not in result.output
+
+@pytest.mark.parametrize("object_type,is_email", [(0x4D, False), (0xBF, True), (0x2A8, True)])
+def test_classifies_mail_markers_using_validated_object_type(monkeypatch, object_type, is_email):
+    import struct
+    from types import SimpleNamespace
+
+    from hxdecode.cli import _decompress_and_extract
+    from hxdecode.mixed import MIXED_FORMAT
+
+    payload = bytearray(64) + "IPM.Note\0".encode("utf-16-le")
+    struct.pack_into("<IIHHI", payload, 8, 1, len(payload), 6, 0x0570, 17)
+    struct.pack_into("<H", payload, 44, object_type)
+    raw = bytes(8) + struct.pack("<I", MIXED_FORMAT)
+    record = SimpleNamespace(raw_data=raw, slot_header=SimpleNamespace(size_a=len(raw), size_b=len(payload) + 8))
+    monkeypatch.setattr("hxdecode.cli.decode_store_record", lambda store, rec: (17, bytes(payload), "declared_length"))
+
+    assert _decompress_and_extract(None, record)["is_email"] is is_email

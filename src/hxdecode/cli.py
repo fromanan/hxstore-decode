@@ -113,7 +113,8 @@ def _decompress_and_extract(store: HxStoreFile, rec: RawRecord) -> dict[str, Any
                 seen.add(addr)
                 all_emails.append(m.group())
 
-    is_email = "IPM.Note" in utf16
+    mixed = decode_mixed_header(rec_id, decompressed) if raw_fmt == MIXED_FORMAT else None
+    is_email = "IPM.Note" in utf16 and (mixed is None or mixed.object_name in (None, "message_header"))
 
     # Use the centralised field extractor
     sender_email, sender_name, subject = extract_email_fields(utf16, raw_fmt)
@@ -240,7 +241,7 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
 
         info = _decompress_and_extract(store, rec)
 
-        # Filter to email records (contain IPM.Note marker)
+        # Exclude non-mail records even when they contain an embedded mail marker.
         if not info["is_email"]:
             continue
 
