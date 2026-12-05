@@ -1393,3 +1393,9 @@ occur at 2449 and 2457. A single occurrence, such as at 1675 or
 decoder requires a unique matching pair. The remaining
 timestamp-matched, multi-ID blob lacked an observed sync hash
 key, so its exclusion is due to missing corroboration.
+
+An additional timestamp-matched rich blob had an exact network
+message ID and a corroborated secondary hash word. It carried an
+explicit EFMData path and no inline HTML. The referenced local
+file was absent during the read-only audit, so this body remains
+unavailable.
