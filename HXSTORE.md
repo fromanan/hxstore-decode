@@ -2303,3 +2303,17 @@ witness. The sync logs also reused one unresolved token in a search
 suggestion's modification metadata. All of its occurrences there
 remained redacted. A single witness or another redacted occurrence
 does not independently identify the address.
+
+### Rich body slots outside the verified index
+
+A validated mixed-header body record ID can refer to a unique decoded
+`0x02B0` slot even when no verified index entry addresses it. A read-only
+audit found one remaining preview with this relationship. The slot
+contained two byte-identical closed HTML blocks. The Internet Message-ID,
+network message ID, class, sent and received times, display timestamp,
+and untruncated sync body hash agreed with the header. The known excerpt occurred inside the
+HTML text. This is a body link, with its own slot provenance. The record
+ID alone establishes a candidate and requires envelope corroboration.
+
+The audit also checked 48 outstanding body record IDs against the IDs
+decoded from standalone blob layouts. No decoded blob ID matched.
