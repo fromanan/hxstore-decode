@@ -177,3 +177,14 @@ def test_objects_audit_counts_unknown_types_without_printing_payload(tmp_path):
     assert "blob_object_0x00c9_unclassified: 1" in result.output
     assert "blob_section_0x01b2_0x01b1: 1" in result.output
     assert "mailbox fixture" not in result.output
+
+
+def test_lz4_match_respects_overlap_and_output_limit():
+    from hxdecode.decompress import _lz4_block_decompress_lenient
+
+    assert _lz4_block_decompress_lenient(b"\x35abc\x03\x00", 11) == (
+        b"abcabcabcab", 6, None,
+    )
+    assert _lz4_block_decompress_lenient(b"\x80abcdefgh\x08\x00", 12) == (
+        b"abcdefghabcd", 11, None,
+    )

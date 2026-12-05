@@ -197,10 +197,17 @@ def _lz4_block_decompress_lenient(
         if match_offset > len(output):
             return bytes(output), i, f"bad_offset:{match_offset}>{len(output)}"
 
-        # Copy match bytes (byte-by-byte for overlapping copies)
         remaining = max_output_size - len(output)
         to_copy = min(match_len, remaining)
-        for _ in range(to_copy):
-            output.append(output[-match_offset])
+        start = len(output) - match_offset
+        if to_copy <= match_offset:
+            output.extend(output[start:start + to_copy])
+        else:
+            # An overlapping match repeats the bytes between its start and
+            # the current output boundary.
+            repeats, tail = divmod(to_copy, match_offset)
+            pattern = output[start:]
+            output.extend(pattern * repeats)
+            output.extend(pattern[:tail])
 
     return bytes(output), i, None
