@@ -324,3 +324,12 @@ def test_00aa_folder_reference_requires_long_blob_and_both_id_copies():
     assert decode_00aa_folder_reference(17, blob[:-1], source_kind="blob") is None
     struct.pack_into("<I", blob, 398, 58)
     assert decode_00aa_folder_reference(17, blob, source_kind="blob") is None
+
+
+def test_811f3_search_members_require_adjacent_typed_rows_and_zero_word():
+    data = bytearray(224_142)
+    for offset, found, padding in ((100, 57, 0), (118, 58, 0), (136, 59, 1), (400, 60, 0), (500, 57, 0), (518, 58, 0)):
+        struct.pack_into("<II", data, offset, found, padding)
+    assert list(iter_811f3_container_members(0x811F3, data, {57, 58, 59, 60}, object_type=0x120)) == [
+        (57, 100), (58, 118),
+    ]

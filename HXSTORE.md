@@ -3789,3 +3789,13 @@ in all 414 control observations for 46 verified bridges. The root
 contains separate occurrences of the same immutable ID for the
 established and alternate local IDs. This corroborates a local
 alias and leaves canonical selection with the established bridge.
+
+All 63 typed `0x0120` search-session records have one entry and
+the verified mixed envelope length. Their byte-48 field points to
+the same `0x811f3` container. All four container copies contain
+the session IDs in an uninterrupted sequence of 63
+18-byte rows starting with the ID and a zero word. One ID also
+appears 22 bytes before its verified row, so its first literal
+occurrence is outside the sequence. The search-session payloads did not expose observed exact
+immutable mail or folder IDs, HTML, category keywords, or known
+category ID pairs.

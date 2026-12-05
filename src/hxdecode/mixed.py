@@ -54,7 +54,7 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     if header is None or adjustment is None:
         return None
     counts = {
-        0x0049: 1, 0x00AA: 1, 0x0172: 8, 0x01B0: 2, 0x0288: 1,
+        0x0049: 1, 0x00AA: 1, 0x0120: 1, 0x0172: 8, 0x01B0: 2, 0x0288: 1,
         0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1,
     }
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
@@ -129,12 +129,28 @@ def iter_mixed_chain_repeated_ids(
 
 def iter_811f3_container_members(record_format: int, data: bytes, candidate_ids, *, object_type: int):
     """Find complete ID groups for independently typed members of an 0x811f3 slot."""
+    if record_format != 0x811F3 or len(data) != 224_142:
+        return
+    if object_type == 0x0120:
+        positions = {}
+        for candidate in set(candidate_ids) - {0}:
+            marker = struct.pack("<II", candidate, 0)
+            for match in re.finditer(re.escape(marker), data):
+                if 64 <= match.start() <= len(data) - 18:
+                    positions[match.start()] = candidate
+        seen = set()
+        for offset, candidate in sorted(positions.items()):
+            if candidate not in seen and (offset - 18 in positions or offset + 18 in positions):
+                seen.add(candidate)
+                yield candidate, offset
+        return
+
     distances = {
         0x0172: (20, 160, 188, 208, 236),
         0x01B0: (20, 160, 188, 296, 324),
         0x033C: (20, 120, 148),
     }.get(object_type)
-    if record_format != 0x811F3 or len(data) != 224_142 or distances is None:
+    if distances is None:
         return
     yield from _iter_container_id_groups(data, candidate_ids, distances)
 
