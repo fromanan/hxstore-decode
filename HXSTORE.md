@@ -2639,6 +2639,13 @@ alternate and fewer than all slots at the rejected address.
 Seven original spans were out of bounds. Allocation corroborates
 the physical footprint but does not establish the intended target.
 
+Eighty-four level-zero slots declared no index entries, but their
+tails carried two or three 20-byte entries followed by zero padding.
+The decoder validates the address, type, size, ID, and reserved word
+fields of all entries before recording the tail. Of 171 recognized
+entries, one matched a fully decoded physical target. These are
+reported separately from the declared index.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,

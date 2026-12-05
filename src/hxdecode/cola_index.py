@@ -58,6 +58,17 @@ def _iter_index_slots(store: HxStoreFile) -> Iterator[tuple[str, IndexNode | Non
                 yield "invalid_header", None
                 continue
             if level not in _LEVEL_HINTS:
+                if level == 0 and entry_end == SLOT_HEADER_SIZE:
+                    tail = page[slot_offset + SLOT_HEADER_SIZE:slot_offset + SLOT_SIZE]
+                    entries = tuple(IndexEntry(*entry) for entry in _ENTRY.iter_unpack(tail) if any(entry))
+                    if (len(entries) in (2, 3) and not any(tail[len(entries) * _ENTRY.size:])
+                            and all(entry.entry_type == DATA_PAGE_TYPE and entry.key > 0
+                                    and entry.size_word_a > 40 and entry.size_word_b > 0
+                                    and entry.tail_word == 0 for entry in entries)):
+                        yield "level_zero_tail", IndexNode(
+                            page_number * PAGE_SIZE + slot_offset, page_type, node_id, level, entries,
+                        )
+                        continue
                 yield "unsupported_level_hint", None
                 continue
 
@@ -73,8 +84,15 @@ def _iter_index_slots(store: HxStoreFile) -> Iterator[tuple[str, IndexNode | Non
 
 def iter_index_nodes(store: HxStoreFile) -> Iterator[IndexNode]:
     """Yield recognized nodes from all pages, retaining offsets and raw entry words."""
-    for _, node in _iter_index_slots(store):
-        if node is not None:
+    for status, node in _iter_index_slots(store):
+        if status == "decoded" and node is not None:
+            yield node
+
+
+def iter_level_zero_index_tails(store: HxStoreFile) -> Iterator[IndexNode]:
+    """Yield structurally recognized entries outside the declared level-zero node."""
+    for status, node in _iter_index_slots(store):
+        if status == "level_zero_tail" and node is not None:
             yield node
 
 
@@ -86,6 +104,9 @@ def audit_index(store: HxStoreFile) -> dict[str, int]:
     for status, node in _iter_index_slots(store):
         counts["secondary_slots"] += 1
         counts[status] += 1
+        if status == "level_zero_tail" and node is not None:
+            counts["level_zero_tail_entries"] += len(node.entries)
+            continue
         if node is None:
             continue
         node_ids[node.node_id] += 1
