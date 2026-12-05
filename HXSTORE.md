@@ -2821,3 +2821,11 @@ bytes. All 30 remaining bytes of the failed prefix differed. A
 local metadata reference already resolves to the complete slot.
 The shared prefix corroborates related physical records, while the
 divergent tail leaves their exact copy relationship unresolved.
+
+The seven exact-length overlapping blobs in a later snapshot
+comprised three rich bodies and four prefix-one metadata payloads.
+All three bodies had corroborated cached mail owners. One of the
+metadata payloads also had an index-verified span. Its repeated self
+ID and decoded length agreed with the index evidence, and its
+reference resolved to one physical target and one cached body.
+The importer now retains both forms of evidence for that payload.
