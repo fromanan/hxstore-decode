@@ -44,7 +44,7 @@ from hxdecode.formatters import (
     format_table,
 )
 from hxdecode.mixed import (
-    MIXED_FORMAT, REPEATED_METADATA_ID_FORMATS, decode_mixed_header, has_small_metadata_slot_identity,
+    MIXED_FORMAT, REPEATED_METADATA_ID_FORMATS, decode_folder_guid_tail, decode_mixed_header, has_small_metadata_slot_identity,
     iter_mixed_section_headers,
 )
 from hxdecode.parser import HxStoreFile, PageType, RawRecord
@@ -400,6 +400,8 @@ def audit(path: str | None, objects: bool) -> None:
         if objects:
             for blob in iter_blob_decodes(store):
                 object_counts[f"blob_status_{blob.status}"] += 1
+                if blob.status == "decoded" and blob.payload and decode_folder_guid_tail(blob.payload):
+                    object_counts["blob_folder_guid_tail_layout"] += 1
                 parsed = decode_blob_header(blob)
                 if parsed:
                     record_id, header = parsed

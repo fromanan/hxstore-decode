@@ -7,6 +7,9 @@ import struct
 from hxdecode.extract import MessageTimes as MixedMessageTimes, decode_datetime_ticks
 
 
+_GUID_TEXT = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+
+
 MIXED_FORMAT = 0x10013
 OBJECT_NAMES = {
     0x004D: "folder",
@@ -121,7 +124,7 @@ def iter_unclassified_folder_references(record_id, data):
                 value = payload[offset:offset + 72].decode("utf-16-le")
             except UnicodeDecodeError:
                 continue
-            if re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value):
+            if _GUID_TEXT.fullmatch(value):
                 guids.append((value.lower(), offset))
         guid, guid_offset = guids[0] if len(guids) == 1 else (None, None)
         for first, repeat in ((224, 244), (328, 348)):
@@ -153,3 +156,22 @@ def decode_small_metadata_reference(record_id: int, payload: bytes) -> int | Non
     return candidate if all(
         struct.unpack_from("<I", payload, offset)[0] == candidate for offset in (107, 115)
     ) else None
+
+
+
+def decode_folder_guid_tail(payload: bytes) -> tuple[str, ...]:
+    """Read the three distinct GUIDs at observed offsets from the payload end."""
+    offsets = (18811, 9985, 4345)
+    if len(payload) < offsets[0]:
+        return ()
+    guids = []
+    for distance in offsets:
+        start = len(payload) - distance
+        try:
+            guid = payload[start:start + 72].decode("utf-16-le")
+        except UnicodeDecodeError:
+            return ()
+        if not _GUID_TEXT.fullmatch(guid):
+            return ()
+        guids.append(guid.lower())
+    return tuple(guids) if len(set(guids)) == len(offsets) else ()

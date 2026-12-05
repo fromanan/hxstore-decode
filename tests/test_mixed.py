@@ -144,3 +144,15 @@ def test_small_metadata_reference_requires_separate_repeated_identifier():
     assert decode_small_metadata_reference(124, payload) is None
     payload[107] ^= 1
     assert decode_small_metadata_reference(123, payload) is None
+
+
+def test_folder_guid_tail_checks_all_three_end_relative_fields():
+    from hxdecode.mixed import decode_folder_guid_tail
+
+    payload = bytearray(19000)
+    guids = tuple(f"00000000-0000-0000-0000-{index:012d}" for index in range(3))
+    for distance, guid in zip((18811, 9985, 4345), guids):
+        start = len(payload) - distance
+        payload[start:start + 72] = guid.encode("utf-16-le")
+    assert decode_folder_guid_tail(payload) == guids
+    assert decode_folder_guid_tail(payload[:-1]) == ()
