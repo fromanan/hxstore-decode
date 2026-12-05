@@ -2738,3 +2738,20 @@ values. Every shared value kept its cell position and trailing byte.
 The arrays also held 31 and 20 values unique to each copy. This
 distinguishes replacement and occupancy differences from movement,
 but does not establish which copy is current or what the values mean.
+
+### Body hash matches for incomplete mail
+
+A read-only profile audit found 27 complete local body candidates for
+15 header-only messages with the same non-truncated body hash and
+account. One candidate also agreed on Internet Message-ID, sent time,
+conversation, and thread and was already available through verified
+copy recovery. The remaining 26 candidates differed on all four
+fields. None of their 14 target headers exposed a sender address or
+a corroborated quoted sender or excerpt. These header-only candidates
+lack the prefix and sender evidence used for preview-based recovery.
+
+The same snapshot had one cached message with an absent external body
+file. It had a confirmed Internet Message-ID and non-truncated sync
+hash. The typed sources containing that ID yielded one external path,
+which was absent from the EFMData inventory. No complete cached
+message in the account had the same non-truncated hash.
