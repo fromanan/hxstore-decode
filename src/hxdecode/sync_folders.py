@@ -591,3 +591,34 @@ def resolve_recipient_token_sets(witnesses):
         if narrowed == candidates:
             return fixed
         candidates = narrowed
+
+
+@dataclass(frozen=True, slots=True)
+class WellKnownFolderObservation:
+    account_id: str
+    source_folder_id: str
+    folder_type: str
+    created_at: str
+    observed_at: str
+
+
+def iter_well_known_folder_observations(profile: Path):
+    """Read GetFolderList entries in their own folder ID namespace."""
+    for path in (profile / "Osa").rglob("*.GetFolderList.*.res.xmlgz"):
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        observed = utc_time(context.get("LogTime", ""))
+        if not account or observed is None or context.get("StatusCode") != "Ok":
+            continue
+        for node in root.iter():
+            if tag(node) != "Folder":
+                continue
+            item = fields(node)
+            ident = visible_value(item.get("Id"))
+            kind = visible_value(item.get("Type"))
+            created = sync_timestamp(item.get("CreatedTime", ""))
+            if ident and kind and created and created <= observed:
+                yield WellKnownFolderObservation(account, ident, kind, created.isoformat(), observed.isoformat())
