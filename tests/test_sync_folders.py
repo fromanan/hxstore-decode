@@ -721,3 +721,21 @@ def test_attachment_ranges_exclude_overruns_and_keep_redaction_state(tmp_path):
     assert row.payload_state == "redacted" and not row.is_full
     assert "PII:" not in repr(row)
     assert list(iter_attachment_download_observations(tmp_path)) == []
+
+
+def test_recipient_history_counts_distinct_lists_without_exporting_values(tmp_path):
+    redacted = "<To><EmailAddress>pii:abc123</EmailAddress></To>"
+    visible = "<To><EmailAddress>fixture@example.test</EmailAddress></To>"
+    mixed = redacted + "<Cc><EmailAddress>other@example.test</EmailAddress></Cc>"
+    for number, (day, item, recipients) in enumerate([
+        (1, "item", redacted), (1, "item", redacted), (1, "item", ""),
+        (2, "item", visible), (2, "item", mixed), (2, "different", visible),
+    ], 1):
+        entry = f"<FlattenedMessage>{message('item')}<MessageData><ImmId>{item}</ImmId>"
+        write_log(tmp_path, "GetMessage", number, entry + recipients + "</MessageData></FlattenedMessage>",
+                  f"2026-10-0{day}T03:04:05Z")
+
+    [coverage] = list(SyncFolderIndex(tmp_path).recipient_history_coverage())
+    assert (coverage.observations, coverage.omitted_observations) == (4, 1)
+    assert (coverage.visible_observations, coverage.redacted_observations) == (2, 2)
+    assert (coverage.distinct_explicit_lists, coverage.conflicting_timestamps) == (3, 1)

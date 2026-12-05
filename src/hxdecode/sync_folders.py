@@ -275,6 +275,18 @@ class FolderCatalogEntry:
     unread_count: int | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class RecipientHistoryCoverage:
+    account_id: str
+    item_id: str
+    observations: int
+    omitted_observations: int
+    visible_observations: int
+    redacted_observations: int
+    distinct_explicit_lists: int
+    conflicting_timestamps: int
+
+
 class SyncFolderIndex:
     """Corroborate a single HxStore Message-ID candidate with a display timestamp."""
 
@@ -284,6 +296,7 @@ class SyncFolderIndex:
         self._recipients = {}
         self._redacted_recipients = {}
         self._recipient_tokens = {}
+        self._recipient_history = defaultdict(lambda: defaultdict(set))
         self._attachments = {}
         self._meeting_references = {}
         self._message_data = {}
@@ -468,6 +481,12 @@ class SyncFolderIndex:
                     if is_diagnostic_token(display_name):
                         display_name = ""
                     recipients.append(ObservedRecipient(kind, display_name, address))
+            if property_time is not None and context.get("StatusCode") in (None, "Success", "Ok"):
+                snapshot = tuple(sorted(
+                    [(role, token, True) for role, token in tokens]
+                    + [(entry.kind, entry.address.casefold(), False) for entry in recipients]
+                ))
+                self._recipient_history[key][property_time].add(snapshot)
             if redactions or recipients:
                 previous = self._redacted_recipients.get(key)
                 counts = tuple(sorted(redactions.items()))
@@ -683,6 +702,18 @@ class SyncFolderIndex:
     def recipient_tokens(self, account_id, item_id):
         """Return exact redaction tokens from an unambiguous sync observation."""
         return self._recipient_tokens.get((account_id, item_id), (None, ()))[1]
+
+    def recipient_history_coverage(self):
+        """Count dated recipient-list observations without exposing any list values."""
+        for (account, item), by_time in self._recipient_history.items():
+            snapshots = [snapshot for variants in by_time.values() for snapshot in variants]
+            yield RecipientHistoryCoverage(
+                account, item, len(snapshots), sum(not snapshot for snapshot in snapshots),
+                sum(any(not redacted for _, _, redacted in snapshot) for snapshot in snapshots),
+                sum(any(redacted for _, _, redacted in snapshot) for snapshot in snapshots),
+                len({snapshot for snapshot in snapshots if snapshot}),
+                sum(sum(bool(snapshot) for snapshot in variants) > 1 for variants in by_time.values()),
+            )
 
     def recipient_redactions(self, observation):
         """Count placeholder entries by role without retaining the tokens."""
