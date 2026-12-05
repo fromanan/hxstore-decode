@@ -1897,6 +1897,12 @@ Internet Message-IDs each occurred once across decoded prefix-two
 and prefix-three blobs, and none appeared in a typed search result
 in that snapshot.
 
+The Outlook importer's local metadata rule also recovered 10
+prefix-five meeting records with distinct complete HTML, verified
+folders, and unique local metadata targets. Two additional candidates
+shared the same rendered HTML and were withheld. A sender was preserved
+only where the known repeated sender envelope validated.
+
 A preview-only meeting request had a complete prefix-4 blob
 with matching Internet and network message IDs, all three
 times, and the recovered preview. The signed body hash repeated
