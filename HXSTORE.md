@@ -3694,3 +3694,17 @@ Two pairs agree with existing sync folder bridges. The third is
 consistent across four copies, has no competing local or remote
 bridge, and corresponds to eight synced messages in the current
 cache. No catalog parent ID appears in this container.
+
+The seven `0x033c` headers repeat their owning ID at byte 36 and
+the verified container ID at byte 48. No other four-byte header
+window matched a decoded typed object, slot ID, or blob ID. All
+seven payloads exposed HTTPS URL-like text in UTF-16LE, yielding
+11 distinct candidates across nine hosts. Three were complete
+null-terminated strings beginning with the HTTPS scheme. No
+consistent length prefix was found for the URL-like text.
+
+Neither the full candidates nor their scheme, host, and path
+without query or fragment matched cached message text or formatted
+HTML. The full candidates also did not match text in every
+container copy. The URL-like fields provide object-content evidence
+without a verified item, attachment, or category association.
