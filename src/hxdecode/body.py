@@ -460,6 +460,7 @@ def iter_batch_mail_previews(record_format: int, payload: bytes) -> Iterator[Bat
     if record_format != 0x106F0:
         return
     strings = extract_utf16le_strings(payload)
+    seen_offsets = set()
     for marker, mid, preview, subject, repeated, address, name in zip(
         strings, strings[1:], strings[2:], strings[3:], strings[4:], strings[5:], strings[6:],
     ):
@@ -471,5 +472,7 @@ def iter_batch_mail_previews(record_format: int, payload: bytes) -> Iterator[Bat
         envelope = "\0".join((marker, mid, preview, subject, repeated)).encode("utf-16-le")
         sender = (address + "\0" + name + "\0").encode("utf-16-le")
         for match in re.finditer(re.escape(envelope), payload):
-            if payload.startswith(sender, match.end() + _BATCH_ENVELOPE_PADDING):
-                yield BatchMailPreview(match.start(), mid, preview, subject, address, name)
+            offset = match.start()
+            if offset not in seen_offsets and payload.startswith(sender, match.end() + _BATCH_ENVELOPE_PADDING):
+                seen_offsets.add(offset)
+                yield BatchMailPreview(offset, mid, preview, subject, address, name)

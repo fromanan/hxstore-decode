@@ -216,5 +216,6 @@ def test_batch_preview_requires_repeated_subject_and_framed_sender():
     payload = envelope + bytes(1740) + sender
     expected = body.BatchMailPreview(0, mid, "Preview text", "Subject", "sender@example.test", "Sender")
     assert list(body.iter_batch_mail_previews(0x106F0, payload)) == [expected]
+    assert [row.offset for row in body.iter_batch_mail_previews(0x106F0, payload * 2)] == [0, len(payload)]
     assert list(body.iter_batch_mail_previews(0x106F0, envelope + bytes(1742) + sender)) == []
     assert list(body.iter_batch_mail_previews(0x02B0, payload)) == []
