@@ -53,7 +53,7 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     adjustment = {"record_slot": 8, "blob": 16}.get(source_kind)
     if header is None or adjustment is None:
         return None
-    counts = {0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1}
+    counts = {0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3}
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
         return None
     return header

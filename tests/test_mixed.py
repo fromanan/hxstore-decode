@@ -75,6 +75,14 @@ def test_mixed_chain_02a5_requires_all_eight_repeated_fields():
     assert list(iter_mixed_chain_repeated_ids(17, slot, {57}, source_kind="record_slot")) == []
 
 
+def test_mixed_chain_02bd_requires_three_entries():
+    slot = header(0x02BD)
+    struct.pack_into("<I", slot, 12, len(slot) - 8)
+    assert decode_mixed_chain_header(17, slot, source_kind="record_slot") is None
+    struct.pack_into("<I", slot, 8, 3)
+    assert decode_mixed_chain_header(17, slot, source_kind="record_slot")
+
+
 def test_section_headers_require_validated_envelope_and_bounded_matching_lengths():
     import struct
     from hxdecode.mixed import MixedSectionHeader, iter_mixed_section_headers
