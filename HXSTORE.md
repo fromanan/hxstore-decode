@@ -1984,6 +1984,21 @@ account catalog contained no category-tag values eight characters
 or longer to check independently. This tests literal field equality.
 It leaves encoded category references and other representations open.
 
+The six unredacted account category IDs are short numeric values
+serialized as 16 hex digits. Each verified mail or body source
+tested (2,359 slots and 4,954 blobs) contained an eight-byte token
+matching a catalog ID in each byte order. None contained the
+verified category ID pair layout. Single-token matches therefore
+provide no basis for attributing categories to those messages.
+
+Microsoft's [PidNameKeywords specification](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxprops/18d20619-a886-4b14-b171-c06a22e7471b)
+defines a named message property in the PS_PUBLIC_STRINGS namespace.
+A scan of all 5,289 decoded slots and 11,634 decoded blobs found
+zero occurrences of that namespace GUID in either standard or
+mixed-endian binary byte order. The result covers a literal
+namespace identifier and leaves compact property mappings unverified.
+
+
 The prefix-six catalog blob can also be decoded without
 `category.cfg`. From the beginning of each entry, a 32-bit
 length at offset 12 and a 16-bit length at offset 24 hold the
