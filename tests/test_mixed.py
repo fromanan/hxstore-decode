@@ -449,3 +449,18 @@ def test_811f3_root_blob_requires_search_span_and_close_full_copy():
     blob[201] = 0
     blob[6000:6200] = b"x" * 200
     assert corroborate_811f3_root_blob(slot, blob, 42, 200) is None
+
+
+def test_prefix_eight_header_id_requires_padding_and_all_three_copies():
+    from hxdecode.blob import decode_prefix_eight_header_id
+
+    blob = bytearray(100)
+    blob[0] = 8
+    for offset in (39, 59, 67):
+        struct.pack_into("<I", blob, offset, 42)
+    assert decode_prefix_eight_header_id(blob) == 42
+    blob[14] = 2
+    assert decode_prefix_eight_header_id(blob) is None
+    blob[14] = 1
+    blob[67] = 43
+    assert decode_prefix_eight_header_id(blob) is None

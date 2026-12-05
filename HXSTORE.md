@@ -3917,3 +3917,12 @@ over the shorter payload when compared to its closest slot copy.
 Other prefix-eight blobs contain subsets of session IDs without
 the exact complete list. No verified query or category field
 was established by this comparison.
+
+All eight observed prefix-eight blobs contain a nonzero word
+repeated at header bytes 39, 59 and 67 with the same header
+padding. Five share the root ID independently verified against
+the `0x811f3` slots. The three shorter blobs have distinct
+header IDs absent from the slot and blob ID inventories. They
+each contain a subset of known search-session IDs, but no exact
+known mail item ID, folder ID, or category pair. The repeated
+header IDs are retained separately from verified root ownership.

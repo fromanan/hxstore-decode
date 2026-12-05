@@ -151,14 +151,22 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
     return None
 
 
+def decode_prefix_eight_header_id(payload: bytes) -> int | None:
+    """Read a repeated header ID without assuming physical ownership."""
+    if (len(payload) < 71 or not payload.startswith(b"\x08\0\0\0")
+            or payload[10:14] != bytes(4) or payload[14] not in (0, 1)):
+        return None
+    candidate, = struct.unpack_from("<I", payload, 39)
+    if candidate and all(struct.unpack_from("<I", payload, p)[0] == candidate for p in (59, 67)):
+        return candidate
+    return None
+
+
 def corroborate_811f3_root_blob(slot: bytes, blob: bytes, root_id: int, search_offset: int) -> int | None:
     """Compare prefix-eight physical copies against a verified 0x811f3 slot."""
     if len(slot) != 224_142 or len(blob) != 224_150 or not root_id:
         return None
-    if not slot.startswith(b"\x08\0\0\0") or blob[:4] != slot[:4]:
-        return None
-    root = struct.pack("<I", root_id)
-    if any(slot[p:p + 4] != root or blob[p:p + 4] != root for p in (39, 59, 67)):
+    if any(decode_prefix_eight_header_id(data) != root_id for data in (slot, blob)):
         return None
     end = search_offset + 63 * 18
     if not 71 <= search_offset < end <= len(slot) or slot[search_offset:end] != blob[search_offset:end]:
