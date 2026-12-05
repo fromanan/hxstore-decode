@@ -210,6 +210,18 @@ def decode_hxstore_category_pair_mailbox_guid(payload: bytes, pair_offset: int) 
     return guid.decode("ascii").lower() if _MAILBOX_GUID.fullmatch(guid) else None
 
 
+def decode_prefix_one_category_context(payload: bytes, record_id: int):
+    """Read the two words in the repeated-ID context at decoded offset 1252."""
+    if not record_id or len(payload) < 1304 or payload[:4] != b"\x01\0\0\0":
+        return None
+    encoded = record_id.to_bytes(4, "little")
+    if any(payload[at:at + 4] != encoded for at in (39, 59, 67, 1227, 1243, 1284)):
+        return None
+    leading = int.from_bytes(payload[1252:1260], "little")
+    following = int.from_bytes(payload[1296:1304], "big")
+    return f"{leading:016x}", f"{following:016x}"
+
+
 def iter_repeated_category_pair_regions(payload, category_pairs):
     """Yield repeated mailbox category regions in the observed 1,393-byte layout."""
     category_pairs = set(category_pairs)

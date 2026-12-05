@@ -148,3 +148,18 @@ def test_category_token_audit_distinguishes_words_from_pairs():
     assert counts["mail", "id_word"] == 1
     assert counts["mail", "id_pair"] == 0
     assert counts["other", "id_pair"] == 1
+
+
+def test_prefix_one_category_context_keeps_distinct_words_in_the_same_layout():
+    from hxdecode.omc_categories import decode_prefix_one_category_context
+
+    payload = bytearray(1304)
+    payload[0] = 1
+    local_id = 101
+    for at in (39, 59, 67, 1227, 1243, 1284):
+        payload[at:at + 4] = local_id.to_bytes(4, "little")
+    payload[1252:1260] = (8).to_bytes(8, "little")
+    payload[1296:1304] = (19).to_bytes(8, "big")
+    assert decode_prefix_one_category_context(payload, local_id) == ("0000000000000008", "0000000000000013")
+    payload[1284] = 0
+    assert decode_prefix_one_category_context(payload, local_id) is None

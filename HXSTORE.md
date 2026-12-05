@@ -4193,3 +4193,15 @@ independent physical ID as
 `hxstore_category_candidate_coverage.source_record_id`. A shared
 local ID establishes which records to compare across versions.
 It supplies no item or mailbox identity.
+
+Comparing all twelve decoded copies of that identity separates
+the two words at offsets 1,252 and 1,296. Eleven copies preserve
+the same repeated-ID context, with the ID at 39, 59, 67, 1,227,
+1,243, and 1,284. Seven contain matching opposite-endian words.
+The four larger blob variants preserve the first word but have
+a different second word and differ in the surrounding suffix.
+The fifth blob without the pair uses a different local layout.
+The integration keeps all twelve in
+`hxstore_category_record_variants`, including the two word
+values when the context validates. The variant difference
+does not establish whether Outlook assigned a category.
