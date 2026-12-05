@@ -3233,3 +3233,10 @@ back-reference and three at a zero back-reference. Each retained at
 least 32 decoded bytes. No completely decoded blob or slot began with
 any candidate’s full decoded prefix, even without requiring the same
 record ID or declared payload length.
+
+Neither the rejected declared index addresses nor the level-zero index
+tails pointed at any of the six unresolved blobs. One decoded prefix
+record ID did match an address-, size-, and ID-verified record slot
+already linked to a cached body. The complete slot did not start with
+the blob’s recovered prefix, so the ID match alone does not establish
+that the slot contains the missing blob payload.
