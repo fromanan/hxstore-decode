@@ -1,7 +1,7 @@
 """Read typed appointment observations from local Outlook sync responses."""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 import re
 from typing import Iterator, Mapping, Set
@@ -312,3 +312,24 @@ def iter_calendar_catalog(profile: Path):
     for _, entry in current.values():
         if entry is not None:
             yield entry
+
+
+_GLOBAL_OBJECT_ID_PREFIX = bytes.fromhex("040000008200e00074c5b7101a82e008")
+
+
+def decode_global_object_id(value: str) -> tuple[str, date | None] | None:
+    """Validate a hex GlobalObjectId and return the clean ID and exception date."""
+    if len(value) < 80 or len(value) % 2 or re.fullmatch(r"[0-9a-fA-F]+", value) is None:
+        return None
+    payload = bytes.fromhex(value)
+    if (not payload.startswith(_GLOBAL_OBJECT_ID_PREFIX) or payload[28:36] != bytes(8)
+            or int.from_bytes(payload[36:40], "little") != len(payload) - 40):
+        return None
+    date_bytes = payload[16:20]
+    exception = None
+    if any(date_bytes):
+        try:
+            exception = date(int.from_bytes(date_bytes[:2], "big"), date_bytes[2], date_bytes[3])
+        except ValueError:
+            return None
+    return (payload[:16] + bytes(4) + payload[20:]).hex(), exception

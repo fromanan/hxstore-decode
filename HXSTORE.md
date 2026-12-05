@@ -2210,3 +2210,11 @@ additional decoded blobs mentioning the corresponding Internet
 Message-IDs, but neither matched both send and receive timestamps.
 The existing records with both timestamps supplied no additional
 independently corroborated address list.
+
+The hex calendar references can be validated as
+[GlobalObjectIds](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxocal/1d3aac05-a7b9-45cc-a213-47f0a0a2c5c1).
+The decoder validates the wire signature, reserved bytes, payload length,
+and optional exception date before returning the
+[clean series identifier](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxocal/6dfb37ac-94e7-4a73-b6dd-f289bcb1f47c).
+A clean ID supports series comparisons, while the original ID and
+occurrence bounds remain available for exact matches.

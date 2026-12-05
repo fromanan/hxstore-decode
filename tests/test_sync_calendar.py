@@ -148,3 +148,16 @@ def test_calendar_participants_preserve_role_and_hide_raw_redaction_token(tmp_pa
     assert (attendee.role, attendee.response_status) == ("Required (1)", "Accepted (3)")
     assert attendee.address is None and attendee.address_token == "pii:participant"
     assert "pii:participant" not in repr(event)
+
+
+def test_global_object_id_validation_and_exception_date():
+    from datetime import date
+    from hxdecode.sync_calendar import decode_global_object_id
+
+    prefix = "040000008200e00074c5b7101a82e008"
+    remainder = "0100000000000000" + "0000000000000000" + "01000000" + "a5"
+    clean = prefix + "00000000" + remainder
+    assert decode_global_object_id(clean) == (clean, None)
+    assert decode_global_object_id(prefix + "07ea0c05" + remainder) == (clean, date(2026, 12, 5))
+    assert decode_global_object_id(prefix + "07ea0200" + remainder) is None
+    assert decode_global_object_id(clean[:-2]) is None
