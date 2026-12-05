@@ -48,6 +48,7 @@ class BlobDecode:
     failure_reason: str | None = None
     compressed_bytes_remaining: int | None = None
     prefix_record_id: int | None = None
+    decoded_prefix: bytes | None = field(default=None, repr=False)
 
 
 def iter_blob_decodes(
@@ -125,6 +126,7 @@ def iter_blob_decodes(
                     decoded_prefix_bytes=len(prefix), failure_reason=reason,
                     compressed_bytes_remaining=compressed_size - consumed,
                     prefix_record_id=decode_prefix_one_record_id(prefix) or decode_repeated_blob_record_id(prefix),
+                    decoded_prefix=prefix,
                 )
                 continue
             if len(payload) != declared_size:

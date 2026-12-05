@@ -64,6 +64,7 @@ def test_invalid_blob_exports_prefix_diagnostics_without_payload(tmp_path):
         [result] = iter_blob_decodes(store)
     assert result.status == "invalid_lz4" and result.payload is None
     assert (result.decoded_prefix_bytes, result.failure_reason, result.prefix_record_id) == (71, "zero_offset", 123)
+    assert result.decoded_prefix == bytes(prefix)
     assert result.compressed_bytes_remaining == len(b"trailer")
 
 
