@@ -23,7 +23,8 @@ from typing import Any
 import click
 
 from hxdecode.blob import iter_blob_decodes
-from hxdecode.blob_mail import decode_blob_header
+from hxdecode.blob_mail import decode_blob_header, meeting_message_class
+from hxdecode.body import extract_unique_closed_html
 from hxdecode.constants import PAGE_SIZE
 from hxdecode.decompress import decode_store_record, slot_decode_failure
 from hxdecode.extract import (
@@ -411,6 +412,12 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
                     object_counts[f"blob_failure_{blob.failure_reason}"] += 1
                 if blob.prefix_record_id is not None:
                     object_counts["blob_failure_with_prefix_record_id"] += 1
+                if blob.decoded_prefix:
+                    strings = extract_utf16le_strings(blob.decoded_prefix)
+                    if "IPM.Note" in strings or meeting_message_class(strings):
+                        object_counts["blob_failure_with_mail_class"] += 1
+                    if extract_unique_closed_html(blob.decoded_prefix):
+                        object_counts["blob_failure_with_closed_html"] += 1
                 if blob.status == "decoded" and blob.payload and decode_folder_guid_tail(blob.payload):
                     object_counts["blob_folder_guid_tail_layout"] += 1
                 parsed = decode_blob_header(blob)

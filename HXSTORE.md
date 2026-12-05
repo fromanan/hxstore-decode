@@ -3240,3 +3240,8 @@ record ID did match an address-, size-, and ID-verified record slot
 already linked to a cached body. The complete slot did not start with
 the blob’s recovered prefix, so the ID match alone does not establish
 that the slot contains the missing blob payload.
+
+The object audit now counts mail-class markers and complete HTML in
+failed blob prefixes. Two of the six unresolved blobs had a mail-class
+marker. None exposed closed HTML, a typed mixed header, a message ID,
+or an attachment path in the available prefix.
