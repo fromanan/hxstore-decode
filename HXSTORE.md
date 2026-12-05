@@ -3245,3 +3245,10 @@ The object audit now counts mail-class markers and complete HTML in
 failed blob prefixes. Two of the six unresolved blobs had a mail-class
 marker. None exposed closed HTML, a typed mixed header, a message ID,
 or an attachment path in the available prefix.
+
+The refreshed explorer cache assigned 4,563 of 4,564 canonical
+messages to folders. Of these, 4,084 also carried a sync item ID.
+The sole unorganized message was a declared-length `0x10013` slot
+with an IPM.Note marker. It had no typed message ID, duplicate local
+record ID, local folder reference, or observed sync folder ID.
+The folder catalog had 52 named entries and three without names.
