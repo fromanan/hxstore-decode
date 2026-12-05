@@ -1736,3 +1736,12 @@ identical to any of the four decoded slots with the same ID.
 This layout provides a per-entry index identity check, while
 shared IDs alone do not identify a unique physical object or
 establish category membership.
+
+The alternate prefix-one signature generalizes across 294 observed
+header variants with independent Cola witnesses. The prefix word
+is one, bytes 10 through 14 are `0000000001`, and byte 15 equals
+byte 4 minus 15 modulo 256. The ID must still agree at all three
+offsets 39, 59, and 67. These checks matched 2,029 length-valid
+outer slots and 965 address-and-size matched Cola entries without
+a contradictory ID witness. Six Cola entries were already
+verified by the specifically recognized variant.
