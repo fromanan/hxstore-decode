@@ -3530,3 +3530,16 @@ and account-root fields. The two multi-member roots it covered had
 four and five adjacent order inversions, respectively, relative to
 the root payload order. The two sequences can corroborate membership
 but cannot establish a shared mailbox display order.
+
+The direction of the folder-list relationship was checked against 37
+catalog parent-child pairs with both local IDs. None of 44 decoded
+child copies contained the parent's local ID or immutable ID, in
+binary or the observed textual encoding. In the reverse direction,
+166 parent-copy comparisons contained both the child's local ID and
+its exact binary immutable ID. Every pair was represented, and no
+same-root catalog folder outside the parent's children matched either
+identifier in the checked parent payloads, excluding the parent's
+own identity. The production listing decoder already retains 234
+entry observations covering all 37 pairs. This supports reading
+relationships from the parent's listing and leaves uncataloged
+folders without independently verified parents.
