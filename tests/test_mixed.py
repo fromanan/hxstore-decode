@@ -423,3 +423,12 @@ def test_8008_extended_root_requires_independent_slot_and_repeated_member():
     blob[1000] = 0
     blob[25_664 + 272] = 0
     assert corroborate_8008_extended_root(slot, blob, 42, 57) is None
+
+
+def test_top_level_00c9_requires_one_entry_and_matching_envelope_length():
+    slot = header(0xC9)
+    struct.pack_into("<II", slot, 8, 1, len(slot) - 8)
+    assert decode_mixed_chain_header(17, slot, source_kind="record_slot")
+    assert decode_mixed_chain_header(17, slot, source_kind="blob") is None
+    struct.pack_into("<I", slot, 8, 2)
+    assert decode_mixed_chain_header(17, slot, source_kind="record_slot") is None

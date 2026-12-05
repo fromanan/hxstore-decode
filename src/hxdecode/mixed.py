@@ -54,7 +54,7 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     if header is None or adjustment is None:
         return None
     counts = {
-        0x0049: 1, 0x00AA: 1, 0x00E8: 1, 0x0120: 1, 0x016A: 1, 0x01AE: 1,
+        0x0049: 1, 0x00AA: 1, 0x00C9: 1, 0x00E8: 1, 0x0120: 1, 0x016A: 1, 0x01AE: 1,
         0x0172: 8, 0x01AD: 1, 0x01B0: 2, 0x0219: 1, 0x0288: 1, 0x8008: 1,
         0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1,
     }

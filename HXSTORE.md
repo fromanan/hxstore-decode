@@ -3892,3 +3892,17 @@ record begins at 25,664 and repeats the member ID at relative
 offsets 0, 20, 112, 140, 250 and 272. The slot lacks those member
 fields. The comparison establishes extended-copy membership
 while leaving the object's mailbox role unverified.
+
+A search for other extended copies compared 2,472 decoded
+slots larger than 4,096 bytes with larger decoded blobs. It
+required exact matches in two fixed header and body windows
+and at least 99 percent agreement over the shorter payload
+(except for a minimum 32-byte tolerance). Only the previously
+verified `0x0150` extension passed these checks. Extensions
+with shifted or differently encoded data remain untested.
+
+All 469 top-level `0x00c9` records have one entry. The 140
+slots and 329 blobs agree with the eight- and 16-byte envelope
+adjustments, respectively. This validates their physical envelope
+and does not assign an object role beyond the previously verified
+folder-reference section.
