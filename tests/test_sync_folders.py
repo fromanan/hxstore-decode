@@ -554,3 +554,23 @@ def test_search_message_observation_preserves_typed_metadata(tmp_path):
     assert observation.sent_at == "2026-10-01T03:00:00+00:00"
     assert observation.conversation_id == "conversation-1"
     assert observation.has_attachment is True
+
+
+def test_directory_recipients_require_success_and_direct_typed_entries(tmp_path):
+    from hxdecode.sync_recipients import iter_directory_recipients
+
+    payload = (
+        "<SyncRecipients><Recipients><EmailAddress>PII:fixture</EmailAddress>"
+        "<EmailAddressType>Mailbox (2)</EmailAddressType><IsExternal>0</IsExternal></Recipients>"
+        "<Recipients><EmailAddress>sample@example.test</EmailAddress></Recipients>"
+        "<Recipients><EmailAddress>first@example.test</EmailAddress>"
+        "<EmailAddress>other@example.test</EmailAddress></Recipients></SyncRecipients>"
+    )
+    write_log(tmp_path, "SyncRecipients", 1, "<StatusCode>Success</StatusCode>" + payload)
+    write_log(tmp_path, "SyncRecipients", 2, "<StatusCode>Failure</StatusCode>" + payload)
+    rows = list(iter_directory_recipients(tmp_path))
+    assert len(rows) == 3
+    assert rows[0].address is None and rows[0].address_token == "PII:fixture"
+    assert rows[0].recipient_type == "Mailbox (2)" and rows[0].external is False
+    assert rows[1].address == "sample@example.test" and rows[1].address_token is None
+    assert rows[2].address is None and rows[2].address_token is None
