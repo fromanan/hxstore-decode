@@ -814,3 +814,49 @@ def decode_large_rich_recipient_run(data: bytes, expected_count: int) -> tuple[t
         and tail[end:end + 8] == b"\0\0\0\0\0\0\x02\0"
     ]
     return matches[0] if len(matches) == 1 else ()
+
+
+def decode_sender_prefixed_rich_recipient_pairs(
+    record_format: int, data: bytes, sender: str, expected_count: int,
+) -> tuple[tuple[str, str], ...]:
+    """Read a terminal recipient run following two copies of the sender."""
+    if record_format not in (0x02B0, 0x04B0) or not sender or expected_count < 2:
+        return ()
+    if data[:4] not in (b"\x02\0\0\0", b"\x04\0\0\0"):
+        return ()
+    anchor = find_rich_time_block(record_format, data)
+    if anchor is None:
+        return ()
+    prefix = data[:anchor[0]]
+    end = re.search(rb"</html\s*>", prefix, re.IGNORECASE)
+    if end is None or b"<html" not in prefix[:end.start()].lower():
+        return ()
+    metadata = prefix[end.end():]
+    strings = extract_utf16le_strings(metadata)
+    start = len(strings) - 2 * expected_count
+    if start not in (11, 12):
+        return ()
+    positions = [index for index, value in enumerate(strings) if _TEXT_EMAIL_RE.fullmatch(value)]
+    if positions != [5, 9, *range(start, len(strings), 2)]:
+        return ()
+    sender = sender.casefold()
+    if strings[5].casefold() != sender or strings[9].casefold() != sender:
+        return ()
+
+    pairs = []
+    seen = {sender}
+    cursor = 0
+    for index in positions:
+        address, name = strings[index:index + 2]
+        encoded = (address + "\0" + name).encode("utf-16-le")
+        position = metadata.find(encoded, cursor)
+        if position < 0 or not any(ch.isalpha() for ch in name):
+            return ()
+        cursor = position + len(encoded)
+        if index >= start:
+            normalized = address.casefold()
+            if normalized in seen:
+                return ()
+            seen.add(normalized)
+            pairs.append((address, name))
+    return tuple(pairs)

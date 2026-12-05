@@ -2189,3 +2189,11 @@ containing 299 zeros, and the final pair had the trailer
 and requires token-backed To addresses inside the recovered run.
 A separate pre-time run contains repeated addresses and does not
 establish the CC list.
+
+Some `0x02B0` and `0x04B0` messages repeat the independently
+verified sender as address/name pairs at UTF-16LE string indices
+5 and 9 after the closing HTML tag. A terminal run begins at
+index 11 or 12 before the rich time anchor. Pair adjacency and
+unique non-sender addresses are required. A To-only sync count
+and previously verified To addresses corroborate the complete
+run before the cache promotes it.

@@ -71,3 +71,23 @@ def test_large_rich_recipient_run_requires_exact_count_and_separator(monkeypatch
     assert len(extract.decode_large_rich_recipient_run(prefix + start + separator + end + trail, 2)) == 2
     assert extract.decode_large_rich_recipient_run(prefix + start + separator + end + trail, 3) == ()
     assert extract.decode_large_rich_recipient_run(prefix + start + separator[:-1] + end + trail, 2) == ()
+
+
+def test_sender_prefixed_rich_recipient_pairs_require_both_sender_copies(monkeypatch):
+    from hxdecode import extract
+
+    sender = "sender@example.test"
+    strings = [
+        "Meta Zero", "Meta One", "Meta Two", "Meta Three", "Meta Four",
+        sender, "Sender Name", "Meta Seven", "Meta Eight", sender, "Sender Name",
+        "first@example.test", "First Name", "second@example.test", "Second Name",
+    ]
+    prefix = b"\x02\0\0\0<html></html>"
+
+    def payload():
+        return prefix + ("\0".join(strings) + "\0").encode("utf-16-le")
+
+    monkeypatch.setattr(extract, "find_rich_time_block", lambda _, data: (len(data),))
+    assert len(extract.decode_sender_prefixed_rich_recipient_pairs(0x02B0, payload(), sender, 2)) == 2
+    strings[9] = "different@example.test"
+    assert extract.decode_sender_prefixed_rich_recipient_pairs(0x02B0, payload(), sender, 2) == ()
