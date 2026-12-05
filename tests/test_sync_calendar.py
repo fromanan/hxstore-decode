@@ -208,3 +208,20 @@ def test_embedded_global_object_ids_require_complete_valid_records():
     ):
         assert list(iter_embedded_global_object_ids(b"\xff" + encoded + b"\xff")) == [(1, encoding, raw.hex())]
         assert not list(iter_embedded_global_object_ids(encoded[:-1]))
+
+
+def test_calendar_interval_candidate_requires_field_markers_and_order():
+    from hxdecode.sync_calendar import decode_calendar_interval_candidate
+
+    payload = bytearray(321)
+    payload[:8] = bytes.fromhex("fe29ee9600000000")
+    payload[8:16] = (638000018000000000).to_bytes(8, "little")
+    payload[16:24] = bytes.fromhex("ff3f37f47528ca2b")
+    payload[32:40] = (638000000000000000).to_bytes(8, "little")
+    begins, finishes = decode_calendar_interval_candidate(bytes(payload), 320)
+    assert (finishes - begins).total_seconds() == 1800
+    payload[8:16] = payload[32:40]
+    assert decode_calendar_interval_candidate(bytes(payload), 320) is None
+    payload[8:16] = (638000018000000000).to_bytes(8, "little")
+    payload[16] ^= 1
+    assert decode_calendar_interval_candidate(bytes(payload), 320) is None

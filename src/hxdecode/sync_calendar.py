@@ -407,3 +407,20 @@ def iter_embedded_global_object_ids(payload: bytes) -> Iterator[tuple[int, str, 
                 continue
             if decode_global_object_id(value) is not None:
                 yield start, encoding, value
+
+
+def decode_calendar_interval_candidate(payload: bytes, global_id_offset: int) -> tuple[datetime, datetime] | None:
+    """Read the bounded timestamp layout adjacent to a validated GlobalObjectId."""
+    from hxdecode.extract import decode_datetime_ticks
+
+    if not 320 <= global_id_offset < len(payload):
+        return None
+    end = global_id_offset - 312
+    start = global_id_offset - 288
+    if (payload[end - 8:end] != bytes.fromhex("fe29ee9600000000")
+            or payload[end + 8:end + 16] != bytes.fromhex("ff3f37f47528ca2b")
+            or payload[start + 8:start + 16] != bytes(8)):
+        return None
+    begins = decode_datetime_ticks(int.from_bytes(payload[start:start + 8], "little"))
+    finishes = decode_datetime_ticks(int.from_bytes(payload[end:end + 8], "little"))
+    return (begins, finishes) if begins and finishes and begins < finishes else None
