@@ -3302,3 +3302,10 @@ file had no complete cached body sharing its Internet Message-ID or
 same-account body hash. Among 1,523 sync-header-only items, 15 had
 27 same-account complete hash-copy candidates in total. One matched
 the full envelope and already had a verified cross-item body copy.
+
+A follow-up checked all 129 canonical previews. None matched a complete
+canonical body by confirmed Message-ID or exact untruncated body hash
+within a known account, and none matched the retained exact-item body
+archive. One preview carried an unconfirmed ID candidate shared by
+11 complete bodies, but none of those pairs also had an agreeing
+observed account. The candidate does not identify a unique body.
