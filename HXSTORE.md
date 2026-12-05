@@ -3290,3 +3290,8 @@ separate UTF-16LE strings after the HTML document began. One also
 appeared as text in the closed HTML. No directly observed recipient
 control of the same message class matched the two class-marker positions
 in this blob. Neither position establishes a To assignment.
+
+An exact-token check found one unresolved To placeholder on each of
+the remaining two messages. Neither placeholder occurred as UTF-8 or
+UTF-16LE in its own local payload. Neither placeholder was a hex token
+that could be matched as an exact binary value.
