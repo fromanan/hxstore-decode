@@ -232,3 +232,22 @@ def test_folder_listing_pairs_pointer_with_exact_known_remote_id():
     assert list(iter_listed_folder_identities(21, data, {identity})) == [(22, 23, identity, 80, 1300)]
     assert not list(iter_listed_folder_identities(20, data, {identity}))
     assert not list(iter_listed_folder_identities(21, data[:1388], {identity}))
+
+
+def test_mixed_chain_0288_envelope_and_reciprocal_fields():
+    target = header(0x0288) + bytes(78)
+    struct.pack_into("<II", target, 8, 1, 134)
+    assert decode_mixed_chain_header(17, target, source_kind="record_slot")
+    assert decode_mixed_chain_header(17, target + bytes(8), source_kind="blob")
+    struct.pack_into("<I", target, 12, 133)
+    assert decode_mixed_chain_header(17, target[:-1], source_kind="record_slot") is None
+
+    source = header(0x02A5) + bytes(320)
+    struct.pack_into("<II", source, 8, 5, len(source) - 8)
+    for delta in (0, 20, 112, 140):
+        struct.pack_into("<I", source, 144 + delta, 57)
+    assert list(iter_mixed_chain_repeated_ids(17, source, {57}, source_kind="record_slot")) == []
+    options = {"source_kind": "record_slot", "target_object_type": 0x0288}
+    assert list(iter_mixed_chain_repeated_ids(17, source, {57}, **options)) == [(57, 144)]
+    struct.pack_into("<I", source, 284, 58)
+    assert list(iter_mixed_chain_repeated_ids(17, source, {57}, **options)) == []

@@ -3649,3 +3649,13 @@ nonzero word paired with its byte reversal. All four words had only
 one nonzero byte, and only one matched the known category and the
 intervening bytes. The displacement and byte reversal alone would
 therefore admit three unsupported category candidates.
+
+All 16 observed `0x0288` records have one entry, a declared payload
+size of 134, and the mixed envelope adjustment of eight bytes for
+slots or 16 for blobs. The field at byte 48 resolves to three
+validated `0x02a5` identities. Fifteen distinct targets were
+corroborated in the reverse direction by 25 physical observations.
+Each reverse group repeats the `0x0288` ID at relative offsets
+0, 20, 112 and 140. Additional copies varied in placement. The
+four-field matcher is specific to the `0x0288` target so the
+`0x02bd` path continues to require its eight observed fields.

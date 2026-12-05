@@ -53,8 +53,10 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     adjustment = {"record_slot": 8, "blob": 16}.get(source_kind)
     if header is None or adjustment is None:
         return None
-    counts = {0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3}
+    counts = {0x0288: 1, 0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3}
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
+        return None
+    if header.object_type == 0x0288 and header.declared_size != 134:
         return None
     return header
 
@@ -70,7 +72,9 @@ def decode_mixed_chain_repeated_id(record_id: int, data: bytes, *, source_kind: 
     return identifiers.pop()
 
 
-def iter_mixed_chain_repeated_ids(record_id: int, data: bytes, candidate_ids, *, source_kind: str):
+def iter_mixed_chain_repeated_ids(
+    record_id: int, data: bytes, candidate_ids, *, source_kind: str, target_object_type: int | None = None,
+):
     """Find the first complete repeated field group for each known candidate ID."""
     header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
     if header is None:
@@ -79,6 +83,10 @@ def iter_mixed_chain_repeated_ids(record_id: int, data: bytes, candidate_ids, *,
         0x02A8: (20, 112, 140),
         0x02A5: (20, 112, 140, 160, 188, 208, 236),
     }.get(header.object_type)
+    if target_object_type is not None:
+        if (header.object_type, target_object_type) != (0x02A5, 0x0288):
+            return
+        distances = (20, 112, 140)
     if distances is None or len(data) < 64 + distances[-1] + 4:
         return
     for candidate in sorted(set(candidate_ids) - {0, record_id, header.account_root_id}):
