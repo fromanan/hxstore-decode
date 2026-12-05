@@ -1901,3 +1901,11 @@ sequences respectively with exact CIDs and independently decoded
 same-message paths. These layouts can produce CID candidates for
 existing attachment links. They supply no evidence for assigning
 an unowned path to a message.
+
+For bodies selected from a sibling slot with a matching Message-ID
+or from a linked message-data slot, the body index exposes the
+physical source offset when it can identify the payload.
+Identical HTML from distinct sibling record IDs can preserve the
+body while leaving the source offset unset. A physical source
+offset identifies the decoded body payload. Attachment ownership
+still requires separate corroboration.

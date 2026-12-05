@@ -33,6 +33,7 @@ class EmailBody:
     text: str
     source: str  # "inline", "messagedata", "sibling", "efmdata", or "preview"
     source_file: str | None = None
+    source_offset: int | None = None
 
 
 # Formats that carry inline HTML bodies
@@ -219,6 +220,7 @@ class BodyIndex:
     def __init__(self, store: HxStoreFile) -> None:
         self._store = store
         self._all_records: dict[int, tuple[int, bytes, list[str]]] = {}
+        self._physical_offsets: dict[int, int] = {}
         self._html_by_rid: dict[int, str] = {}
         self._efm_by_rid: dict[int, list[Path]] = {}
         self._rids_by_msgid: dict[str, list[int]] = {}
@@ -244,9 +246,11 @@ class BodyIndex:
             if previous is not None:
                 if previous[:2] != (raw_ft, decompressed):
                     del self._all_records[rid]
+                    self._physical_offsets.pop(rid, None)
                     ambiguous_ids.add(rid)
                 continue
             self._all_records[rid] = raw_ft, decompressed, utf16
+            self._physical_offsets[rid] = rec.slot_header.file_offset
 
         for rid, (raw_ft, decompressed, utf16) in self._all_records.items():
             if "IPM.Note" in utf16 or raw_ft in _HTML_FORMATS:
@@ -283,7 +287,8 @@ class BodyIndex:
         raw_ft, decompressed, utf16 = entry
         inline = self._html_by_rid.get(record_id)
         if inline:
-            return EmailBody(record_id, inline, html_to_text(inline), "inline")
+            return EmailBody(record_id, inline, html_to_text(inline), "inline",
+                             source_offset=self._physical_offsets[record_id])
 
         external = self._external_body(record_id)
         if external:
@@ -308,7 +313,10 @@ class BodyIndex:
                     if body:
                         siblings.append(body)
             if len({body.html for body in siblings}) == 1:
-                return siblings[0]
+                chosen = siblings[0]
+                if len(siblings) == 1 and chosen.source == "sibling":
+                    chosen.source_offset = self._physical_offsets[chosen.record_id]
+                return chosen
 
         preview = extract_body_preview(utf16, raw_ft)
         if preview:
@@ -334,7 +342,8 @@ class BodyIndex:
                 candidates[data_id] = self._html_by_rid[data_id]
         if len(candidates) == 1:
             target, html = next(iter(candidates.items()))
-            return EmailBody(target, html, html_to_text(html), "messagedata")
+            return EmailBody(target, html, html_to_text(html), "messagedata",
+                             source_offset=self._physical_offsets[target])
         return None
 
     def _external_body(self, record_id: int) -> EmailBody | None:

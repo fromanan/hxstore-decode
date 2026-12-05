@@ -7,13 +7,14 @@ from hxdecode.files import resolve_profile_file
 
 
 def fake_store(monkeypatch, root, records):
-    def record(kind, identifier, data):
-        return SimpleNamespace(raw_data=bytes(8) + struct.pack("<I", kind),
-                               decoded=(identifier, data, "declared_length"))
+    def records_with_offsets():
+        for offset, (kind, identifier, data) in enumerate(records, 1):
+            yield SimpleNamespace(raw_data=bytes(8) + struct.pack("<I", kind),
+                                  decoded=(identifier, data, "declared_length"),
+                                  slot_header=SimpleNamespace(file_offset=offset * 4096))
 
     monkeypatch.setattr(body, "decode_store_record", lambda _, entry: entry.decoded)
-    return SimpleNamespace(path=root / "HxStore.hxd",
-                           iter_data_records=lambda: map(lambda entry: record(*entry), records))
+    return SimpleNamespace(path=root / "HxStore.hxd", iter_data_records=records_with_offsets)
 
 
 def utf16_strings(*values):
@@ -79,6 +80,20 @@ def test_unique_sibling_retains_provenance(tmp_path, monkeypatch):
     ])
     result = body.BodyIndex(store).get_body(23)
     assert (result.record_id, result.source, result.text) == (24, "sibling", "Fixture body")
+    assert result.source_offset == 8192
+
+
+def test_identical_html_from_distinct_siblings_has_no_unique_slot(tmp_path, monkeypatch):
+    ids = ("IPM.Note", "<shared@example.invalid>")
+    rendered = utf16_strings(*ids) + b"<html>Fixture body</html>"
+    store = fake_store(monkeypatch, tmp_path, [
+        (0x10013, 23, utf16_strings(*ids, "Fixture preview")),
+        (0x03B0, 24, rendered),
+        (0x03B0, 25, rendered),
+    ])
+    result = body.BodyIndex(store).get_body(23)
+    assert result.text == "Fixture body"
+    assert result.source_offset is None
 
 
 def test_html_closing_tag_does_not_treat_a_partial_body_as_closed():
