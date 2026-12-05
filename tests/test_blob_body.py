@@ -292,3 +292,14 @@ def test_rich_envelope_requires_adjacent_message_id_and_close_scan_clock():
     assert corroborate_rich_blob_envelope(payload, ["IPM.Note", "<related@example.test>", mid], mid, receive)
     assert not corroborate_rich_blob_envelope(payload, ["IPM.Note", "other", mid], mid, receive)
     assert not corroborate_rich_blob_envelope(payload, ["IPM.Note", mid], mid, receive.replace(minute=0))
+
+
+def test_meeting_reference_requires_exact_timezone_boundary():
+    from hxdecode.blob_body import corroborate_rich_meeting_reference
+
+    reference = "1234abcd" * 14
+    payload = "Example Standard Time\0".encode("utf-16-le") + reference.encode() + b"x\0"
+    assert corroborate_rich_meeting_reference(payload, reference)
+    assert not corroborate_rich_meeting_reference(payload, reference[:-1])
+    assert not corroborate_rich_meeting_reference(payload[30:], reference)
+    assert not corroborate_rich_meeting_reference(payload + payload, reference)

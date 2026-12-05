@@ -53,12 +53,12 @@ def decode_rich_blob_record_id(blob: BlobDecode) -> int | None:
     return ident if rich_blob_message_class(prefix, extract_utf16le_strings(data)) else None
 
 
-def corroborate_rich_blob_envelope(payload, strings, message_id, received_at):
+def corroborate_rich_blob_envelope(payload, strings, message_id, received_at, *, message_class="IPM.Note"):
     """Check the ID position and the separate URL-scan clock in rich mail."""
     ids = message_id_candidates(strings)
     matches = 0
     for index, token in enumerate(strings):
-        if token != "IPM.Note":
+        if token != message_class:
             continue
         for candidate in strings[index + 1:index + 3]:
             if candidate not in ids:
@@ -72,6 +72,17 @@ def corroborate_rich_blob_envelope(payload, strings, message_id, received_at):
         return False
     clock = parse_url_write_time(observations[0].url_write_time)
     return clock is not None and abs((clock.replace(tzinfo=timezone.utc) - received_at).total_seconds()) < 60
+
+
+_MEETING_REFERENCE_PREFIX = "Standard Time\0".encode("utf-16-le")
+
+
+def corroborate_rich_meeting_reference(payload: bytes, reference: str | None) -> bool:
+    """Check the fixed-width calendar ID beside the rich meeting's timezone field."""
+    if not reference or not re.fullmatch(r"[0-9A-Fa-f]{112}", reference):
+        return False
+    prefix = _MEETING_REFERENCE_PREFIX + reference.encode("ascii")
+    return len(re.findall(re.escape(prefix) + rb".\x00", payload, re.DOTALL)) == 1
 
 
 def decode_blob_body_reference(record_id: int, payload: bytes) -> int | None:

@@ -2022,3 +2022,11 @@ time. The importer combines this with exact send, receive and
 display timestamps, a unique repeated local record ID, folder
 membership and absence of conflicting index or item identities.
 The scan clock does not replace the verified message timestamps.
+
+Two additional unindexed meeting requests carry a 112-character
+hex calendar reference immediately after the UTF-16LE timezone
+suffix `Standard Time` and its null terminator. The same layout
+appeared in previously linked meeting records. The importer
+requires this exact reference from the sync meeting header in
+addition to the Message-ID in the meeting envelope and the
+usual three timestamp and independent scan-clock checks.
