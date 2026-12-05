@@ -213,3 +213,19 @@ def test_rich_blob_record_id_requires_all_repeated_fields_and_mail_marker():
     assert decode_rich_blob_record_id(candidate) == 123456
     payload[87] ^= 1
     assert decode_rich_blob_record_id(replace(candidate, payload=bytes(payload))) is None
+
+
+def test_rich_blob_record_id_requires_matching_prefix_for_mail_subtypes():
+    from dataclasses import replace
+    from hxdecode.blob_body import OUT_OF_OFFICE_CLASS, decode_rich_blob_record_id
+
+    for prefix, subtype in ((2, OUT_OF_OFFICE_CLASS), (4, "IPM.Schedule.Meeting.Request")):
+        payload = bytearray(112)
+        struct.pack_into("<I", payload, 0, prefix)
+        for offset in (39, 59, 67, 87, 107):
+            struct.pack_into("<I", payload, offset, 123456)
+        payload.extend(subtype.encode("utf-16-le"))
+        candidate = replace(blob(), payload=bytes(payload))
+        assert decode_rich_blob_record_id(candidate) == 123456
+        struct.pack_into("<I", payload, 0, 3)
+        assert decode_rich_blob_record_id(replace(candidate, payload=bytes(payload))) is None

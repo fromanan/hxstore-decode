@@ -25,17 +25,31 @@ class BlobBody:
     source_file: str | None = None
 
 
+OUT_OF_OFFICE_CLASS = "IPM.Note.Rules.OofTemplate.Microsoft"
+
+
+def rich_blob_message_class(prefix: int, strings: list[str]) -> str | None:
+    if prefix == 4:
+        return meeting_message_class(strings)
+    if prefix in (2, 3) and "IPM.Note" in strings:
+        return "IPM.Note"
+    if prefix == 2 and strings and strings[0] == OUT_OF_OFFICE_CLASS:
+        return OUT_OF_OFFICE_CLASS
+    return None
+
+
 def decode_rich_blob_record_id(blob: BlobDecode) -> int | None:
     """Read a rich mail blob's repeated internal ID for index corroboration."""
     data = blob.payload
     if blob.status != "decoded" or data is None or len(data) < 111:
         return None
-    if struct.unpack_from("<I", data)[0] not in (2, 3):
+    prefix = struct.unpack_from("<I", data)[0]
+    if prefix not in (2, 3, 4):
         return None
     ident = struct.unpack_from("<I", data, 39)[0]
     if not ident or any(struct.unpack_from("<I", data, offset)[0] != ident for offset in (59, 67, 87, 107)):
         return None
-    return ident if "IPM.Note" in extract_utf16le_strings(data) else None
+    return ident if rich_blob_message_class(prefix, extract_utf16le_strings(data)) else None
 
 
 def decode_blob_body_reference(record_id: int, payload: bytes) -> int | None:
