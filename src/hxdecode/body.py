@@ -12,8 +12,10 @@ import re
 import struct
 import zlib
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterator
+from urllib.parse import unquote
 
 from hxdecode.constants import MSG_DATA_ID_OFFSETS
 from hxdecode.decompress import decode_store_record
@@ -90,6 +92,32 @@ def corroborate_body_hash_offset(
         elif exact_message_times and payload.startswith(b"\x02\x00\x00\x00") and payload[1675:1679] == expected:
             offsets = [1675]
     return offsets[0] if len(offsets) == 1 else None
+
+
+class _InlineImageReferences(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.content_ids: set[str] = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "img":
+            return
+        for name, value in attrs:
+            if name != "src" or not value or value[:4].casefold() != "cid:":
+                continue
+            content_id = unquote(value[4:]).removeprefix("<").removesuffix(">")
+            if 0 < len(content_id) <= 512 and not re.search(r"[<>\s\x00-\x1f\x7f]", content_id):
+                self.content_ids.add(content_id)
+
+
+def extract_inline_image_content_ids(html: str) -> frozenset[str]:
+    """Return explicit CID references from image sources without resolving any URLs."""
+    if "cid:" not in html.casefold():
+        return frozenset()
+    parser = _InlineImageReferences()
+    parser.feed(html)
+    parser.close()
+    return frozenset(parser.content_ids)
 
 
 def extract_html_body(decompressed: bytes) -> str | None:

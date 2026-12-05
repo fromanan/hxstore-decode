@@ -1856,3 +1856,13 @@ account-scoped attachment ID with the unresolved descriptors.
 Timestamp and size agreement alone is insufficient for these
 pairs. The cache exposes the successful download count separately
 from local path and verified attachment identity coverage.
+
+Raw HTML from locally decoded message bodies retains `cid:`
+image sources. The sync attachment descriptors in the audited
+profile exposed no visible Content-ID. A targeted comparison
+found 32 distinct-per-body CID references among sources for
+messages with no decoded attachment paths. None could be
+matched to a local attachment through a validated path or
+an explicit Content-ID in a bounded attachment section.
+The decoder preserves explicit CID image sources for future
+corroboration, without dereferencing remote URLs.

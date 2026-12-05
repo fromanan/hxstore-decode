@@ -157,3 +157,15 @@ def test_meeting_preview_hash_at_2344_requires_network_and_meeting_layout():
     assert body.corroborate_body_hash_offset(
         0x02B0, payload, "-42", meeting_blob=True, network_id_matches=True,
     ) == 2344
+
+
+def test_extracts_explicit_inline_image_content_ids_without_resolving_urls():
+    html = """
+    <IMG SRC="CiD:part%40fixture.test">
+    <img src=cid:part@fixture.test>
+    <img src="cid:%3Csecond%40fixture.test%3E"/>
+    <img src="cid:bad%0Avalue">
+    <img src="https://fixture.test/image.png">
+    <a href="cid:link@fixture.test">Link</a>
+    """
+    assert body.extract_inline_image_content_ids(html) == {"part@fixture.test", "second@fixture.test"}
