@@ -3138,3 +3138,12 @@ exactly matched one other typed member. That member's anchored
 Message-ID, subject, and sender matched a separately imported
 sync message. This provides an independent explanation for the
 competing preview and permits the complete local body to be imported.
+
+One format `0x106f0` batched preview and one complete format `0x03b0`
+slot agreed on the local folder and sent, received, and display
+timestamps. The normalized complete body began with the full preview.
+The primary Message-ID from the complete slot appeared among the
+batch candidates, and a separate metadata record named the complete
+slot exclusively. The importer retains both physical records and
+uses the complete slot as the logical message when the evidence
+identifies a one-to-one match.
