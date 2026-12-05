@@ -919,6 +919,12 @@ class SearchMessageObservation:
     unread_count: int | None = None
     read_receipt_requested: bool | None = None
     read_receipt_pending: bool | None = None
+    last_modified_at: str | None = None
+    importance: str | None = None
+    pinned: bool | None = None
+    flagged: bool | None = None
+    external_sender: bool | None = None
+    mentioned_me: bool | None = None
 
 
 def iter_search_message_observations(profile: Path):
@@ -946,6 +952,7 @@ def iter_search_message_observations(profile: Path):
             if item and display:
                 sent = sync_timestamp(header.get("SentTime", ""))
                 received = sync_timestamp(header.get("ReceivedOrRenewTime", ""))
+                modified = sync_timestamp(header.get("LastModifiedTime", ""))
                 size = header.get("Size", "")
                 unread = header.get("UnReadCount", "")
                 preview = header.get("Preview", "")
@@ -961,4 +968,9 @@ def iter_search_message_observations(profile: Path):
                     visible_value(header.get("ImmThreadId")),
                     int(unread) if unread.isascii() and unread.isdecimal() and len(unread) <= 18 else None,
                     boolean(header.get("IsReadReceiptRequested")), boolean(header.get("IsReadReceiptPending")),
+                    last_modified_at=modified.isoformat() if modified else None,
+                    importance=visible_value(header.get("Importance")),
+                    pinned=boolean(header.get("IsPinned")), flagged=boolean(header.get("Flagged")),
+                    external_sender=boolean(header.get("IsExternalSender_Substrate")),
+                    mentioned_me=boolean(header.get("MentionedMe")),
                 )

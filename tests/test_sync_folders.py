@@ -551,6 +551,9 @@ def test_search_message_observation_preserves_typed_metadata(tmp_path):
         "<HasAttachment>1</HasAttachment><ReceivedOrRenewTime>2026-10-01T03:01:00Z</ReceivedOrRenewTime>"
         "<ItemClass_Substrate>IPM.Note</ItemClass_Substrate><Size>1234</Size>"
         "<IsRepliedMail>1</IsRepliedMail><IsForwardedMail>0</IsForwardedMail>"
+        "<LastModifiedTime>2026-10-01T03:02:00Z</LastModifiedTime><Importance>High</Importance>"
+        "<IsPinned>0</IsPinned><Flagged>1</Flagged><IsExternalSender_Substrate>1</IsExternalSender_Substrate>"
+        "<MentionedMe>0</MentionedMe>"
         "<Preview>PII:fixture</Preview></MessageHeader>",
     )
     write_log(tmp_path, "SubstrateSearchQueryV2", 1,
@@ -567,6 +570,10 @@ def test_search_message_observation_preserves_typed_metadata(tmp_path):
     assert observation.thread_id == "thread-1"
     assert observation.unread_count == 2
     assert observation.read_receipt_requested is True and observation.read_receipt_pending is False
+    assert observation.last_modified_at == "2026-10-01T03:02:00+00:00"
+    assert observation.importance == "High"
+    assert observation.pinned is False and observation.flagged is True
+    assert observation.external_sender is True and observation.mentioned_me is False
     assert "PII:fixture" not in repr(observation)
 
 
