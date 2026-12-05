@@ -4333,3 +4333,30 @@ The integration records this slot-to-blob evidence in
 `explorer_compact_entry_slot_header_links` and groups the
 bodyless parent with the verified message. The other compact
 parent still has only a timestamp-matched sync-header candidate.
+
+### Completion gate for redacted and unavailable resources
+
+Before declaring decoder and cache recovery complete, audit all
+observed redacted or unavailable fields and resources, including
+sender and all recipient roles (Reply-To included), headers,
+folders, categories, bodies, attachments, and inline or remotely
+hosted content. Every remaining gap must either resolve through
+verified evidence or have a documented exhaustion result.
+Record which available sources and representations were checked,
+what those checks found, and what is absent, redacted, ambiguous,
+or outside the authorized read-only scope. A placeholder or an
+inferred value does not satisfy the gate. Record areas with no
+coverage as open rather than assuming a zero count. Recheck
+remaining gaps when new source data or decoder capabilities
+become available.
+
+The canonical mail cache currently has nine messages with one
+unresolved Reply-To address each. The nine gaps use seven
+distinct account-scoped tokens. None appears as a To, Cc, or
+Bcc token on another cached sync item or in the local recipient
+directory. Some recur in Reply-To on other items without exposing
+a clear address. The reported example has a token shared with
+one other unresolved item and no literal Reply-To marker in its
+verified physical sources. These observations do not exhaust
+all recoverable sources. The integration exposes canonical
+Reply-To coverage through `explorer_reply_to_coverage`.
