@@ -94,6 +94,15 @@ def corroborate_body_hash_offset(
     return offsets[0] if len(offsets) == 1 else None
 
 
+def inline_image_content_id(source: str | None) -> str | None:
+    if not source or source[:4].casefold() != "cid:":
+        return None
+    content_id = unquote(source[4:]).removeprefix("<").removesuffix(">")
+    if 0 < len(content_id) <= 512 and not re.search(r"[<>\s\x00-\x1f\x7f]", content_id):
+        return content_id
+    return None
+
+
 class _InlineImageReferences(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -103,10 +112,7 @@ class _InlineImageReferences(HTMLParser):
         if tag != "img":
             return
         for name, value in attrs:
-            if name != "src" or not value or value[:4].casefold() != "cid:":
-                continue
-            content_id = unquote(value[4:]).removeprefix("<").removesuffix(">")
-            if 0 < len(content_id) <= 512 and not re.search(r"[<>\s\x00-\x1f\x7f]", content_id):
+            if name == "src" and (content_id := inline_image_content_id(value)):
                 self.content_ids.add(content_id)
 
 
