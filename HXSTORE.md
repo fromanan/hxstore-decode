@@ -2929,3 +2929,12 @@ also seen in sync, but neither pair equaled an observed interval for
 that ID. The 30-minute pair is retained here as evidence for further
 validation. This audit does not establish that the fields encode
 the current event interval for every matching payload.
+
+The 15 physical occurrences group into 12 distinct candidate
+intervals across four GlobalObjectIds. Ten intervals span 30 minutes
+and two span 15 minutes. Two intervals recur across separate physical
+sources. Each of the four IDs has multiple candidate intervals.
+Two candidates have a sync observation for the ID with the same
+duration, but their dates and start times differ. Grouping by the
+ID and both endpoints preserves this variation without selecting an
+occurrence.
