@@ -1624,3 +1624,11 @@ so snapshot counts can differ from earlier audits. The
 `audit-hfl` command now reports both partitioned payload counts
 and inner record counts. Inner field semantics and email category
 assignments remain unverified.
+
+The 16 bytes at offset zero in each inner record were either
+all zero or a version-4 UUID in network byte order across all
+4,958,604 records in one snapshot. Almost every distinct nonzero
+value recurred within its companion. No value matched either byte
+order of any of 4,054 independently observed network message
+UUIDs. The evidence supports a repeated record identifier field,
+but supplies no message ownership or category relationship.
