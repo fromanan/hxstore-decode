@@ -749,6 +749,9 @@ class SearchMessageObservation:
     folder_id: str | None
     display_at: str
     observed_at: str
+    sent_at: str | None = None
+    conversation_id: str | None = None
+    has_attachment: bool | None = None
 
 
 def iter_search_message_observations(profile: Path):
@@ -774,7 +777,9 @@ def iter_search_message_observations(profile: Path):
             views = [fields(child) for child in headers[0] if tag(child) == "ViewId"]
             folder = visible_value(views[0].get("ImmId")) if len(views) == 1 else None
             if item and display:
+                sent = sync_timestamp(header.get("SentTime", ""))
                 yield SearchMessageObservation(
                     account, item, visible_value(header.get("InternetMessageId")), folder,
-                    display.isoformat(), observed.isoformat(),
+                    display.isoformat(), observed.isoformat(), sent.isoformat() if sent else None,
+                    visible_value(header.get("ImmConversationId")), boolean(header.get("HasAttachment")),
                 )

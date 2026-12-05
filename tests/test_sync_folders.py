@@ -537,3 +537,20 @@ def test_mailbox_guid_requires_successful_unambiguous_initialization(tmp_path):
     with gzip.open(path, "wt") as output:
         output.write(f"<response><AccountId>another</AccountId><StatusCode>Success</StatusCode>{init}</response>")
     assert list(iter_sync_mailbox_guids(tmp_path)) == []
+
+
+def test_search_message_observation_preserves_typed_metadata(tmp_path):
+    from hxdecode.sync_folders import iter_search_message_observations
+
+    header = message("item-1").replace(
+        "</MessageHeader>",
+        "<SentTime>2026-10-01T03:00:00Z</SentTime>"
+        "<ImmConversationId>conversation-1</ImmConversationId>"
+        "<HasAttachment>1</HasAttachment></MessageHeader>",
+    )
+    write_log(tmp_path, "SubstrateSearchQueryV2", 1,
+              f"<StatusCode>Success</StatusCode><MessageResult>{header}</MessageResult>")
+    observation, = iter_search_message_observations(tmp_path)
+    assert observation.sent_at == "2026-10-01T03:00:00+00:00"
+    assert observation.conversation_id == "conversation-1"
+    assert observation.has_attachment is True
