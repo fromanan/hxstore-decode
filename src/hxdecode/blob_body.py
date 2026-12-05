@@ -21,6 +21,19 @@ class BlobBody:
     source_file: str | None = None
 
 
+def decode_rich_blob_record_id(blob: BlobDecode) -> int | None:
+    """Read a rich mail blob's repeated internal ID for index corroboration."""
+    data = blob.payload
+    if blob.status != "decoded" or data is None or len(data) < 111:
+        return None
+    if struct.unpack_from("<I", data)[0] not in (2, 3):
+        return None
+    ident = struct.unpack_from("<I", data, 39)[0]
+    if not ident or any(struct.unpack_from("<I", data, offset)[0] != ident for offset in (59, 67, 87, 107)):
+        return None
+    return ident if "IPM.Note" in extract_utf16le_strings(data) else None
+
+
 def decode_blob_body_reference(record_id: int, payload: bytes) -> int | None:
     """Read the rich body record ID from a validated mixed message header."""
     header = decode_mixed_header(record_id, payload)

@@ -199,3 +199,17 @@ def test_body_hash_recovery_requires_confirmed_identity_preview_and_unique_body(
     assert index.resolve_by_body_hash(MSG_ID, str(key), "This fixture") is None
     index.add(candidate(1024, prefix + " Conflicting body."))
     assert index.resolve_by_body_hash(MSG_ID, str(key), prefix) is None
+
+
+def test_rich_blob_record_id_requires_all_repeated_fields_and_mail_marker():
+    from dataclasses import replace
+    from hxdecode.blob_body import decode_rich_blob_record_id
+
+    sample = blob()
+    payload = bytearray(sample.payload.ljust(111, b"\0"))
+    for offset in (39, 59, 67, 87, 107):
+        struct.pack_into("<I", payload, offset, 123456)
+    candidate = replace(sample, payload=bytes(payload))
+    assert decode_rich_blob_record_id(candidate) == 123456
+    payload[87] ^= 1
+    assert decode_rich_blob_record_id(replace(candidate, payload=bytes(payload))) is None
