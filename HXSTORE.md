@@ -3057,3 +3057,10 @@ files. Its Message-ID, folder-independent envelope fields, and
 all three timestamps failed to corroborate the unassigned body.
 The shared files establish matching content across records and leave
 message ownership unresolved.
+
+The complete body with two unassigned paths includes two rendered
+Content-IDs. One ID has two local path candidates, both requiring an
+independently corroborated owner. Both files have valid PNG signatures,
+but their SHA-256 digests differ. The second Content-ID has no
+same-source candidate path. Other mail records reuse these
+Content-IDs, so their file mappings cannot supply ownership here.
