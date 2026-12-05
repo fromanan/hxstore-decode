@@ -187,9 +187,31 @@ _INLINE_ATTACHMENT_SEPARATORS = (_INLINE_ATTACHMENT_PREFIX + _INLINE_ATTACHMENT_
 )
 
 
+_INLINE_ATTACHMENT_LONG_SUFFIX = bytes.fromhex("01010101fff78212fff38212ffef8212ffeb821200")
+
+
+def _matches_inline_attachment_sequence(payload, start, end):
+    if any(start + separator + end in payload for separator in _INLINE_ATTACHMENT_SEPARATORS):
+        return True
+    for match in re.finditer(re.escape(start), payload):
+        cursor = match.end()
+        for length in (87, 95):
+            gap = payload[cursor:cursor + length]
+            if (
+                gap.startswith(bytes(2)) and gap[26:28] == b"\x0d\x20"
+                and gap.endswith(_INLINE_ATTACHMENT_LONG_SUFFIX)
+                and (length == 87 or gap[66:74] == _INLINE_ATTACHMENT_SUFFIX[:8])
+                and payload.startswith(end, cursor + length)
+            ):
+                return True
+    return False
+
+
 def iter_inline_attachment_references(payload: bytes, content_ids):
     """Yield CID, filename and path triples from verified binary sequences."""
-    if not content_ids or _INLINE_ATTACHMENT_PREFIX not in payload:
+    if not content_ids or (
+        _INLINE_ATTACHMENT_PREFIX not in payload and _INLINE_ATTACHMENT_LONG_SUFFIX not in payload
+    ):
         return
     strings = extract_utf16le_strings(payload)
     for token, filename, path in zip(strings, strings[1:], strings[2:]):
@@ -198,5 +220,5 @@ def iter_inline_attachment_references(payload: bytes, content_ids):
             continue
         start = token.encode("utf-16-le")
         end = (filename + "\0" + path).encode("utf-16-le")
-        if any(start + separator + end in payload for separator in _INLINE_ATTACHMENT_SEPARATORS):
+        if _matches_inline_attachment_sequence(payload, start, end):
             yield content_id, filename, path

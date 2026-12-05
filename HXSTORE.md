@@ -1881,3 +1881,11 @@ suffix. Five adjacent CID, name, and path sequences on verified
 mail sources used this form in one snapshot. The decoder accepts
 only the observed values of the extra field. The same-message
 filename and path corroboration still applies before rendering.
+
+Two longer separators have lengths 87 and 95. Both contain
+`0d20` at offset 26 and end with the same 21-byte marker.
+The 95-byte form has the eight-byte extension beginning at
+offset 66. In the audited snapshot 15 and nine additional
+same-message CID, filename, and path sequences respectively
+used these forms. The decoder again requires the exact CID in
+the HTML and corroborates the filename and path in the cache.

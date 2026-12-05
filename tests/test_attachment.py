@@ -180,3 +180,19 @@ def test_inline_attachment_accepts_verified_extended_separator_only():
     after = suffix + (name + "\0" + path).encode("utf-16-le")
     assert list(iter_inline_attachment_references(before + b"\x1a" + after, {cid})) == [(cid, name, path)]
     assert list(iter_inline_attachment_references(before + b"\x00" + after, {cid})) == []
+
+
+def test_inline_attachment_long_sequence_validates_length_and_signature():
+    from hxdecode.attachment import iter_inline_attachment_references
+
+    cid, name, path = "part@fixture.test", "fixture.png", "~/Files/S0/2/Attachments/0/fixture.png"
+    before = cid.encode("utf-16-le")
+    after = (name + "\0" + path).encode("utf-16-le")
+    separator = bytes(26) + b"\x0d\x20" + bytes(38)
+    suffix = bytes.fromhex("01010101fff78212fff38212ffef8212ffeb821200")
+    for extension in (b"", bytes.fromhex("07330e7e0e700e25")):
+        material = before + separator + extension + suffix + after
+        assert list(iter_inline_attachment_references(material, {cid})) == [(cid, name, path)]
+        assert list(iter_inline_attachment_references(
+            before + separator + extension + suffix[:-1] + b"\x01" + after, {cid},
+        )) == []
