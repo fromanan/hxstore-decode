@@ -28,12 +28,15 @@ class FolderNameIndex:
         if self._scan is None:
             return
         for match in self._scan.finditer(data):
-            marker = _VIEW_NAME_TAG.search(data, match.end(), match.start() + 165)
-            if marker is None:
-                continue
-            name = self._read_name(data, marker.end())
+            name = self.label_after_id(data, match.start())
             if name:
                 self._names[self._raw_ids[match.group()]][name].add(source_offset)
+
+    @classmethod
+    def label_after_id(cls, data, id_offset):
+        """Decode the bounded label field following an immutable folder ID."""
+        marker = _VIEW_NAME_TAG.search(data, id_offset + _ID_SIZE, id_offset + 165)
+        return cls._read_name(data, marker.end()) if marker else None
 
     @staticmethod
     def _read_name(data, start):
