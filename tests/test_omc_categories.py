@@ -68,7 +68,10 @@ def test_id_pair_locator_requires_both_words_and_exact_spacing():
 
 
 def test_decodes_length_framed_hxstore_category_without_companion_catalog():
-    from hxdecode.omc_categories import HxStoreCategoryCatalogEntry, iter_hxstore_category_catalog_entries
+    from hxdecode.omc_categories import (
+        HxStoreCategoryCatalogEntry, decode_hxstore_category_catalog_reference,
+        iter_hxstore_category_catalog_entries,
+    )
 
     name = "Fixture category"
     label = name.encode("utf-16-le")
@@ -88,6 +91,13 @@ def test_decodes_length_framed_hxstore_category_without_companion_catalog():
         HxStoreCategoryCatalogEntry("0000000000000012", name, len(prefix), len(prefix) + len(entry))
     ]
     assert list(iter_hxstore_category_catalog_entries(framed[:-2])) == []
+    header = bytearray(prefix + bytes(60))
+    for offset in (39, 59):
+        header[offset:offset + 4] = (91).to_bytes(4, "little")
+    assert decode_hxstore_category_catalog_reference(header + entry + label + b"\0\0") == 91
+    assert decode_hxstore_category_catalog_reference(header) is None
+    header[59] = 90
+    assert decode_hxstore_category_catalog_reference(header + entry + label + b"\0\0") is None
     entry[51] = 0x13
     assert list(iter_hxstore_category_catalog_entries(prefix + entry + label + b"\0\0")) == []
 

@@ -177,6 +177,16 @@ def iter_hxstore_category_catalog_entries(payload: bytes):
         if name and name.isprintable() and name.strip() == name:
             yield HxStoreCategoryCatalogEntry(category_id, name, entry, label)
 
+def decode_hxstore_category_catalog_reference(payload: bytes) -> int | None:
+    """Read an agreeing header ID from a structurally verified category catalog."""
+    if len(payload) < 63 or payload[39:43] != payload[59:63]:
+        return None
+    identity = int.from_bytes(payload[39:43], "little")
+    if identity and next(iter_hxstore_category_catalog_entries(payload), None) is not None:
+        return identity
+    return None
+
+
 _HXSTORE_MAILBOX_PAIR_FIELDS = bytes.fromhex(
     "03000303007e000000000080080040000000000300000000000000000000000000000000"
 )

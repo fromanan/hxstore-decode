@@ -3755,3 +3755,11 @@ It contains none of the three referring `0x0049` IDs, the verified
 `0x811f3` members, known exact immutable mail or folder IDs, mailbox
 GUIDs, or HTML. It is a concrete physical candidate, with the
 target's owning identity still unverified.
+
+The unique prefix-six candidate is the independently decoded OMC
+category catalog, with six length-framed entries. All six IDs also
+occur in one account's sync category list. The `0x811f3` branch of
+the same `0x0049` root references mail items from a different
+account. The two target references therefore do not establish a
+single-owner mailbox root. They supply a catalog-level association
+without a category assignment to a message or calendar item.
