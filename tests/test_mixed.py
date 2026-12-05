@@ -2,7 +2,7 @@ import struct
 
 from hxdecode.mixed import (
     decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
-    iter_mixed_chain_repeated_ids,
+    iter_mixed_chain_repeated_ids, iter_mixed_root_members,
 )
 
 
@@ -289,3 +289,15 @@ def test_811f3_container_members_distinguish_object_layouts():
             struct.pack_into("<I", data, start + distance, value)
     assert list(iter_811f3_container_members(0x811F3, data, {57, 58, 59}, object_type=0x172)) == [(57, 64)]
     assert list(iter_811f3_container_members(0x811F3, data, {57, 58, 59}, object_type=0x1B0)) == [(58, 500)]
+
+
+def test_mixed_root_member_groups_are_specific_to_slot_and_object_type():
+    data = bytearray(700)
+    for distance in (0, 20, 112, 140):
+        struct.pack_into("<I", data, 128 + distance, 57)
+    for distance in (0, 28):
+        struct.pack_into("<I", data, 400 + distance, 58)
+    assert list(iter_mixed_root_members(0x06B0, data, {57, 58}, object_type=0xAA)) == [(57, 128)]
+    assert list(iter_mixed_root_members(0x607F1, data, {57, 58}, object_type=0xAA)) == [(57, 128)]
+    assert list(iter_mixed_root_members(0x607F1, data, {58}, object_type=0x49)) == [(58, 400)]
+    assert list(iter_mixed_root_members(0x06B0, data, {57, 58}, object_type=0x49)) == []

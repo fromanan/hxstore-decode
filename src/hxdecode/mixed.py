@@ -53,7 +53,10 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     adjustment = {"record_slot": 8, "blob": 16}.get(source_kind)
     if header is None or adjustment is None:
         return None
-    counts = {0x0172: 8, 0x01B0: 2, 0x0288: 1, 0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1}
+    counts = {
+        0x0049: 1, 0x00AA: 1, 0x0172: 8, 0x01B0: 2, 0x0288: 1,
+        0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1,
+    }
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
         return None
     if header.object_type == 0x0288 and header.declared_size != 134:
@@ -108,6 +111,21 @@ def iter_811f3_container_members(record_format: int, data: bytes, candidate_ids,
     }.get(object_type)
     if record_format != 0x811F3 or len(data) != 224_142 or distances is None:
         return
+    yield from _iter_container_id_groups(data, candidate_ids, distances)
+
+
+def iter_mixed_root_members(record_format: int, data: bytes, candidate_ids, *, object_type: int):
+    """Find the observed ID group for a typed member of a mixed root."""
+    distances = {
+        (0x06B0, 0x00AA): (20, 112, 140),
+        (0x607F1, 0x00AA): (20, 112, 140),
+        (0x607F1, 0x0049): (28,),
+    }.get((record_format, object_type))
+    if distances is not None:
+        yield from _iter_container_id_groups(data, candidate_ids, distances)
+
+
+def _iter_container_id_groups(data, candidate_ids, distances):
     for candidate in sorted(set(candidate_ids) - {0}):
         encoded = struct.pack("<I", candidate)
         start = 64

@@ -3718,3 +3718,12 @@ have eight header entries and six repeated IDs at relative offsets
 188, 296 and 324. Both types use the same envelope length
 adjustment as the other mixed objects. These layouts give 20
 additional reciprocal observations and do not establish item roles.
+
+The shared root of the six `0x00aa` and seven `0x0049` identities
+has 16 complete slot copies. All 16 repeat each `0x00aa` ID at
+relative offsets 0, 20, 112 and 140. Fourteen copies with format
+`0x607f1` also repeat each `0x0049` ID at offsets 0 and 28.
+The two `0x06b0` copies lack these `0x0049` members. Both member
+types have one header entry and the established slot or blob length
+adjustment. The 28-byte pair can also occur inside a four-field
+group, so the parser requires independently typed candidate IDs.
