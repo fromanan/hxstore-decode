@@ -1991,3 +1991,15 @@ also contained a mailbox-scoped category pair. In each, that pair
 was outside the common external-body region. These observations
 corroborate a shared region and its byte offsets. Its relationship
 to individual items remains unverified.
+
+### URL-scan metadata in mail payloads
+
+One repeated UTF-16LE field is Base64 wrapping a JSON object
+whose keys include `IsUrlBeingScanned`, `UrlWriteTime`,
+`ASDirectionality`, `PhishEdu`, and `MsgScanSuspicionLevel`.
+The decoder preserves the five raw strings and their physical
+offset. It does not interpret the enum values or timestamp
+timezone. The object also occurs in two EFMData-referencing
+blobs with unverified message ownership. A scan of 4,495
+Base64 JSON objects found no category, Keywords, message ID,
+conversation ID, or thread ID keys.
