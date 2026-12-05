@@ -456,7 +456,7 @@ The MessageHeader links to its MessageData via a `_messageDataId` property. In d
 
 ### Folder/Mailbox Mapping
 
-Email-to-folder membership is now fully decoded for `0x10013` records.
+Two folder-reference layouts are verified for typed `0x10013` message headers.
 
 #### Folder Reference in Email Records
 
@@ -3270,3 +3270,9 @@ UTF-16LE label for all 52 named controls. Neither unnamed ID had a
 nearby ASCII-compatible printable text candidate of at least four
 characters in UTF-16LE or null-terminated UTF-8. Shorter and other
 Unicode-only labels were outside this candidate scan.
+
+The sole unorganized row in the refreshed viewer was reclassified as
+a structurally verified folder object. Its decoded payload contained a
+mail marker and three pointers to known folders, but it was not itself
+a message header. The importer filters typed non-mail containers out
+of canonical mail after recording their physical object metadata.
