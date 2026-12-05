@@ -3342,3 +3342,10 @@ A byte-aligned scan across the same unexplained pages looked for type-4
 blob flags, mode, and bounded positive declared and compressed lengths
 between standard slot boundaries. It found zero candidates. Moving the
 standard blob scan off slot boundaries did not recover a record.
+
+Exact whole-page comparison found 31 pairs linking 27 unclassified
+pages to pages in verified spans. Six of the 27 unclassified pages
+had allocation marks. The matches lay in decoded blob spans for 16
+pages, complete slot spans for eight, and the bitmap span for three.
+The comparison identifies repeated bytes without establishing record
+ownership at the unclassified addresses.
