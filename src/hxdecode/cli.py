@@ -350,7 +350,8 @@ def mail_body(record_id: int, show_html: bool, path: str | None) -> None:
 @cli.command()
 @click.option("--path", type=click.Path(), default=None, help="Path to HxStore.hxd file.")
 @click.option("--objects", is_flag=True, help="Also count typed slot and blob objects and sections.")
-def audit(path: str | None, objects: bool) -> None:
+@click.option("--sync-categories", is_flag=True, help="Count category fields in typed local sync documents.")
+def audit(path: str | None, objects: bool, sync_categories: bool) -> None:
     """Print aggregate decode counts without displaying mailbox contents."""
     with _open_store(path) as store:
         totals: Counter[str] = Counter()
@@ -411,6 +412,13 @@ def audit(path: str | None, objects: bool) -> None:
                     count_object("blob", record_id, blob.payload, header)
             for label, count in sorted(object_counts.items()):
                 click.echo(f"{label}: {count}")
+        if sync_categories:
+            from hxdecode.sync_categories import audit_sync_category_fields
+
+            counts = audit_sync_category_fields(store.path.parent)
+            for direction in ("request", "response"):
+                for scope in ("parsed_documents", "mail", "calendar", "other"):
+                    click.echo(f"sync_category_{direction}_{scope}: {counts[direction, scope]}")
 
 
 # ---------------------------------------------------------------------------

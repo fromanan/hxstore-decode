@@ -1955,6 +1955,12 @@ categories linked to calendar items remain the positive evidence
 for category assignments in this snapshot. New Outlook mail
 category assignments remain unverified.
 
+Run `hxdecode audit --sync-categories --path /path/to/HxStore.hxd`
+to count readable request and response documents and the documents with
+category-like fields inside typed mail, calendar, or other XML contexts.
+The audit reports counts only. A field outside a typed item does not
+establish an assignment.
+
 A follow-up checked the inverse relationship, looking for known sync
 mail item IDs inside the decoded category-pair sources. The current
 snapshot had 23 pair occurrences across four blobs and four record

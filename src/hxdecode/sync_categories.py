@@ -1,5 +1,6 @@
 """Read account-scoped category definitions observed in Outlook sync logs."""
 
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -100,3 +101,33 @@ def iter_master_categories(profile: Path):
                 latest[account] = stamp, {}
     for _, entries in latest.values():
         yield from entries.values()
+
+
+def audit_sync_category_fields(profile: Path):
+    """Count category-like fields by enclosing typed context without reading values."""
+    counts = Counter()
+    mail_tags = {"MessageHeader", "NewMessageHeader", "UpdatedMessageHeader", "MessageData", "MessageResult"}
+    calendar_tags = {"Appointment", "AppointmentHeader", "AppointmentBody", "UpdateEvent",
+                     "GetAppointmentBody", "SyncAppointmentHeader"}
+    for path in (profile / "Osa").rglob("*.xmlgz"):
+        suffix = path.name.rsplit(".", 2)[-2]
+        document_type = {"req": "request", "res": "response"}.get(suffix)
+        if document_type is None or (root := read_response(path, document_type=document_type)) is None:
+            continue
+        counts[document_type, "parsed_documents"] += 1
+        scopes = set()
+        pending = [(root, "other")]
+        while pending:
+            node, scope = pending.pop()
+            name = tag(node)
+            if name in mail_tags:
+                scope = "mail"
+            elif name in calendar_tags:
+                scope = "calendar"
+            for key in (name, *(key.rsplit("}", 1)[-1] for key in node.attrib)):
+                if "categor" in key.casefold() or key.casefold() == "keywords":
+                    scopes.add(scope)
+            pending.extend((child, scope) for child in node)
+        for scope in scopes:
+            counts[document_type, scope] += 1
+    return counts
