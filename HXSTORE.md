@@ -3413,3 +3413,11 @@ An exact decoded-copy audit revalidated all 28 physical sources with
 category-pair evidence. No source had a byte-identical decoded copy at
 a distinct mail-linked location, including indexed slots and blobs,
 verified body locations, and independently linked mixed headers.
+
+A synthetic SQLite check ran the production category-label views with
+a reused category ID in two accounts and conflicting labels within
+one account. The account with a visible label retained it, the other
+did not inherit it, and the conflicting label stayed unresolved.
+In the live cache, four explorer-linked calendar category rows shared
+one diagnostic ID with a redacted master label. None matched an OMC
+or account category-list ID, and color supplied no linked label.
