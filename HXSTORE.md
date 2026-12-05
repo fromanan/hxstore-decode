@@ -3469,3 +3469,10 @@ IDs were absent after byte 64 in all 48 copies of their immediate
 targets, 14 copies at the next chain level, and seven terminal copies.
 One of the eight had an address-, size-, and ID-verified index entry.
 Seven had no fully marked span in either candidate bitmap bit order.
+
+The chain also has corroborated `0x02a5 → 0x02bd` links. Eight
+copies of the same ID appear at offsets 0, 20, 112, 140, 160, 188,
+208, and 236 relative to each group start in a validated `0x02a5`
+payload. All 19 observed `0x02bd` IDs point back to the matching
+`0x02a5` ID at offset 48. The cache retains 113 physical observations
+of this relationship in `hxstore_mixed_chain_02bd_links`.
