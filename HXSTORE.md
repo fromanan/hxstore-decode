@@ -3667,3 +3667,21 @@ and a 224,142-byte payload. Each contains four copies of all seven
 `0x033c` IDs at relative offsets 0, 20, 120 and 148. This supplies
 28 reciprocal physical observations. The container and member object
 semantics remain unverified.
+
+All four `0x811f3` container copies contain one known mailbox GUID.
+They each contain three exact immutable folder IDs and ten exact
+immutable mail item IDs, all from that mailbox. Each of the ten
+51-byte item IDs appears twice, 1,206 bytes apart. Within each
+copy of that list, the IDs occur at a stride of 116 bytes. The
+ten items share one observed folder, whose immutable ID is absent
+from the container. Nine appear in the sync folder page inventory
+and one in sync search results. The item and folder ID fields
+are outside all seven verified `0x033c` member groups.
+
+None of the seven member payloads contains an exact known immutable
+folder or mail item ID, mailbox GUID, Internet Message-ID, item
+class marker, HTML body, or observed category ID pair. The same
+checks on the container found the mailbox and immutable IDs above,
+but no Internet Message-ID, item class marker, HTML body, or category
+pair. The store can corroborate the container's mailbox and a
+repeated item list while leaving the member semantics unresolved.
