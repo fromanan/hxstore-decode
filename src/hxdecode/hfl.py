@@ -83,3 +83,24 @@ def _decode_hfl_frame_at(data: bytes, start: int, limit: int) -> Iterator[tuple[
     payload = decode_hfl_payload(data, frame)
     if payload is not None:
         yield frame, payload
+
+
+@dataclass(frozen=True, slots=True)
+class HflRecord:
+    offset: int
+    size: int
+
+
+def iter_hfl_records(payload: bytes) -> Iterator[HflRecord]:
+    """Yield inner record boundaries when the chain consumes the entire payload."""
+    header = struct.Struct("<HH")
+    offset = 0
+    records = []
+    while offset + 40 <= len(payload):
+        size, header_size = header.unpack_from(payload, offset + 32)
+        if header_size != 40 or size < header_size or size % 8 or offset + size > len(payload):
+            return
+        records.append(HflRecord(offset, size))
+        offset += size
+    if offset == len(payload):
+        yield from records

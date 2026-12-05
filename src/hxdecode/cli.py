@@ -634,7 +634,7 @@ def attachments(limit: int, fmt: str, path: str | None) -> None:
 )
 def audit_hfl(paths: tuple[Path, ...]) -> None:
     """Count decoded frames in Outlook HFL files without displaying payloads."""
-    from hxdecode.hfl import iter_decoded_hfl_frames, iter_hfl_frames
+    from hxdecode.hfl import iter_decoded_hfl_frames, iter_hfl_frames, iter_hfl_records
 
     totals: Counter[str] = Counter()
     for path in paths:
@@ -646,9 +646,12 @@ def audit_hfl(paths: tuple[Path, ...]) -> None:
             totals["decoded_frames"] += 1
             totals["decoded_frame_bytes"] += frame.size
             totals["expanded_payload_bytes"] += len(payload)
+            records = sum(1 for _ in iter_hfl_records(payload))
+            totals["record_framed_payloads"] += bool(records)
+            totals["inner_records"] += records
     for label in (
         "files", "file_bytes", "successor_verified_frames", "decoded_frames",
-        "decoded_frame_bytes", "expanded_payload_bytes",
+        "decoded_frame_bytes", "expanded_payload_bytes", "record_framed_payloads", "inner_records",
     ):
         click.echo(f"{label}: {totals[label]}")
 

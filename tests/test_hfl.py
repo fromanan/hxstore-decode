@@ -52,3 +52,15 @@ def test_hfl_decoded_iterator_checks_tail_at_a_verified_boundary():
     assert list(iter_decoded_hfl_frames(frame + frame[:-1])) == [
         (HflFrame(0, size), payload),
     ]
+
+
+def test_hfl_record_lengths_must_consume_the_entire_payload():
+    from hxdecode.hfl import HflRecord, iter_hfl_records
+
+    first = bytes(32) + struct.pack("<HH", 40, 40) + bytes(4)
+    second = bytes(32) + struct.pack("<HH", 48, 40) + bytes(12)
+    assert list(iter_hfl_records(first + second)) == [
+        HflRecord(0, 40), HflRecord(40, 48),
+    ]
+    assert list(iter_hfl_records(first + second[:-1])) == []
+    assert list(iter_hfl_records(first + second + b"x")) == []

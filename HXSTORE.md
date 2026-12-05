@@ -1609,3 +1609,18 @@ No master catalog IDs occurred literally. Sixteen-digit account
 catalog IDs had substring hits in 4,064 frames, but none matched
 with alphanumeric token boundaries in ASCII or UTF-16LE. These
 partial matches supply no verified category link.
+
+### Records inside expanded HFL frames
+
+Each observed inner record has a 16-bit little-endian record
+length at offset 32 and a 16-bit header length of 40 at offset 34.
+Record lengths are multiples of eight. The reader walks from
+offset zero and yields boundaries only when the chain consumes
+the entire expanded frame and every header and length validates.
+
+One read-only pass partitioned all 6,243 frames in the live
+snapshot into 4,958,604 inner records. The companions rotate,
+so snapshot counts can differ from earlier audits. The
+`audit-hfl` command now reports both partitioned payload counts
+and inner record counts. Inner field semantics and email category
+assignments remain unverified.
