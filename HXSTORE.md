@@ -3019,3 +3019,13 @@ distinct values. None was within one second of an observed calendar
 category update, master category response, or mail display timestamp
 in the cache. The field's meaning and item ownership remain
 unverified.
+
+Across the eight hash-confirmed variants, the six consecutive
+eight-byte words starting at regional byte 924 held one repeated
+value within each region. Only two such values occurred across all
+variants, compared with seven distinct timestamp-like words at
+byte 636. Neither repeated value matched an OMC category ID in
+either byte order. Their four-byte halves did not match a decoded
+folder ID or account root. The aligned words around the other
+varying positions likewise did not match a cached mail or body
+record ID.
