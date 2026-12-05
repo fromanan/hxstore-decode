@@ -89,3 +89,19 @@ def test_hfl_attachment_hits_must_stay_inside_validated_record():
     payload = record(token + other) + record(token[:32]) + record(token[32:])
     records = list(iter_hfl_records(payload))
     assert list(iter_hfl_attachment_id_hits(payload, records, {token}, {token[:16]})) == [(0, 40, token)]
+
+
+def test_hfl_attachment_descriptor_size_checks_layout_and_marker():
+    from hxdecode.hfl import decode_hfl_attachment_descriptor_size, iter_hfl_records
+
+    body = bytearray(192)
+    identifier_position = 44
+    field = identifier_position + 131
+    body[field - 2:field + 6] = b"\x00\x16" + struct.pack("<I", 15100) + bytes(2)
+    payload = struct.pack("<16sQIIHHI", bytes(16), 0, 7524, 15, 232, 40, 17104982) + body
+    record, = iter_hfl_records(payload)
+    assert decode_hfl_attachment_descriptor_size(payload, record, 40 + identifier_position) == 15100
+    assert decode_hfl_attachment_descriptor_size(payload, record, 41 + identifier_position) is None
+    bad = bytearray(payload)
+    bad[40 + field - 1] = 0
+    assert decode_hfl_attachment_descriptor_size(bad, record, 40 + identifier_position) is None

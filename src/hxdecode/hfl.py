@@ -145,3 +145,27 @@ def iter_hfl_attachment_id_hits(
             record = next(current, None)
         if record is not None and record.offset + 40 <= offset and offset + 72 <= record.offset + record.size:
             yield record.offset, offset, identifier
+
+
+_ATTACHMENT_SIZE_LAYOUTS = {
+    (15, 17104982, 44): (129, 131),
+    (19, 17105086, 92): (126, 128),
+    (22, 17105462, 109): (131, 133),
+}
+
+
+def decode_hfl_attachment_descriptor_size(
+    payload: bytes, record: HflRecord, identifier_offset: int,
+) -> int | None:
+    """Read the descriptor size in a corroborated HFL record layout."""
+    header = record.header(payload)
+    position = identifier_offset - record.offset - 40
+    offsets = _ATTACHMENT_SIZE_LAYOUTS.get((header.word_28, header.word_36, position), ())
+    body = record.body(payload)
+    sizes = []
+    for relative in offsets:
+        start = position + relative
+        if start + 6 > len(body) or body[start - 2:start] != b"\x00\x16" or body[start + 4:start + 6] != bytes(2):
+            continue
+        sizes.append(struct.unpack_from("<I", body, start)[0])
+    return sizes[0] if len(sizes) == 1 else None

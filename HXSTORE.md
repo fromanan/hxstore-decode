@@ -2166,3 +2166,11 @@ independent ownership evidence. The HFL reader counts exact
 entirely in a verified inner record. The sampled records carried no
 local attachment path marker, so the observation alone supplies
 no path link.
+
+Three HFL record layouts also expose a little-endian 32-bit descriptor
+size after the attachment identifier. The field is preceded by
+`00 16` and followed by two zero bytes. The position varies by two
+bytes in each layout. The decoder checks the record subtype, the ID
+position, the field markers and uniqueness. In a read-only audit,
+100 observations agreed with the sync descriptor size. None carried
+the separately recorded download byte count at those locations.
