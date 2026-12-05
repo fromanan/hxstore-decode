@@ -1435,6 +1435,18 @@ four-byte gap. The cache retains a repeated metadata reference
 from that prefix only when the self-ID and reference layouts
 both validate. The slot retains its length-mismatch status.
 
+A follow-up bounded scan of 36 mismatched slots (eight with the mail
+class marker) tested every available byte through the last occupied
+slot boundary. None produced the declared length or at most nine bytes
+of overrun with a valid complete stream and matching decoded prefix.
+One length-valid slot shared the same local record ID and format, but
+its bytes did not match the recovered prefix. Two same-ID Cola blob
+targets did not pass the bounded indexed blob read. These observations
+supply no verified replacement payloads. The counts-only
+`audit --objects` command reports the remaining failures by format,
+stop reason, and decoded length gap.
+
+
 ### Recipient directory limits
 
 The local GetContact and GetPdl responses in this profile carried
