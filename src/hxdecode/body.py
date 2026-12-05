@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Iterator
 from urllib.parse import unquote
 
+from hxdecode.blob import decode_prefix_one_record_id
 from hxdecode.constants import MSG_DATA_ID_OFFSETS
 from hxdecode.decompress import decode_store_record
 from hxdecode.extract import DOTNET_SENTINEL, decode_datetime_ticks, decode_rich_message_times, extract_email_fields, extract_utf16le_strings
@@ -513,30 +514,40 @@ def iter_batch_mail_previews(record_format: int, payload: bytes) -> Iterator[Bat
                     yield BatchMailPreview(offset, mid, preview, subject, address, name)
 
 
-def iter_compact_folder_time_entries(record_format: int, payload: bytes):
-    """Read repeated clock, folder and local reference fields in compact slot entries."""
+def _decode_compact_folder_time_fields(payload: bytes, anchor: int):
+    if (anchor + 464 > len(payload) or payload[anchor:anchor + 8] != DOTNET_SENTINEL
+            or payload[anchor + 16:anchor + 24] != DOTNET_SENTINEL):
+        return None
+    ticks, = struct.unpack_from("<Q", payload, anchor + 8)
+    if payload[anchor + 8:anchor + 16] != payload[anchor + 456:anchor + 464]:
+        return None
+    timestamp = decode_datetime_ticks(ticks)
+    folder, zero, tag, root = struct.unpack_from("<IIII", payload, anchor + 316)
+    encoded_root = payload[anchor + 328:anchor + 332]
+    if (timestamp is None or zero or tag != 2 or not folder or not root or folder == root
+            or payload[anchor - 24:anchor - 20] != encoded_root or payload[anchor - 8:anchor - 4] != encoded_root):
+        return None
+    ids = []
+    for offsets in ((-36, -16, 364, 392), (76, 96, 124, 144, 172, 192, 268, 288)):
+        fields = {struct.unpack_from("<I", payload, anchor + at)[0] for at in offsets}
+        value = next(iter(fields)) if len(fields) == 1 and not fields.intersection({0, root, folder}) else None
+        ids.append(value)
+    return timestamp, root, folder, *ids
+
+
+def iter_compact_folder_time_entries(record_format: int, payload: bytes, *, record_id=None):
+    """Read repeated clock, folder and references in leading and embedded compact entries."""
     if record_format not in (0x104F5, 0x108F1) or payload[:4] != b"\x01\0\0\0":
         return
-    for match in re.finditer(re.escape("IPM.Note".encode("utf-16-le")), payload):
-        anchor = match.start() + 247
-        if (anchor + 464 > len(payload) or payload[anchor:anchor + 8] != DOTNET_SENTINEL
-                or payload[anchor + 16:anchor + 24] != DOTNET_SENTINEL):
-            continue
-        ticks, = struct.unpack_from("<Q", payload, anchor + 8)
-        if payload[anchor + 8:anchor + 16] != payload[anchor + 456:anchor + 464]:
-            continue
-        timestamp = decode_datetime_ticks(ticks)
-        folder, zero, tag, root = struct.unpack_from("<IIII", payload, anchor + 316)
-        if (timestamp is None or zero or tag != 2 or not folder or not root or folder == root
-                or payload[anchor - 24:anchor - 20] != payload[anchor + 328:anchor + 332]
-                or payload[anchor - 8:anchor - 4] != payload[anchor + 328:anchor + 332]):
-            continue
-        ids = []
-        for offsets in ((211, 231, 611, 639), (323, 343, 371, 391, 419, 439, 515, 535)):
-            fields = {struct.unpack_from("<I", payload, match.start() + at)[0] for at in offsets}
-            value = next(iter(fields)) if len(fields) == 1 and not fields.intersection({0, root, folder}) else None
-            ids.append(value)
-        yield match.start(), timestamp, root, folder, *ids
+    marker = "IPM.Note".encode("utf-16-le")
+    if record_id and decode_prefix_one_record_id(payload) == record_id and not payload.startswith(marker, 64):
+        fields = _decode_compact_folder_time_fields(payload, 311)
+        if fields and all(fields[-2:]):
+            yield 0, *fields
+    for match in re.finditer(re.escape(marker), payload):
+        fields = _decode_compact_folder_time_fields(payload, match.start() + 247)
+        if fields:
+            yield match.start(), *fields
 
 
 OPEN_BODY_FRAGMENT_END = 0xFFFFFFFF

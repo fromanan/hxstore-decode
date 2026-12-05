@@ -306,6 +306,13 @@ def test_compact_folder_time_entry_requires_repeated_clock_and_folder_root():
     assert list(iter_compact_folder_time_entries(0x108F1, payload)) == [
         (marker, decode_datetime_ticks(ticks), root, folder, 301, 401)
     ]
+    leading = bytearray(payload)
+    leading[marker:marker + len(tag)] = bytes(len(tag))
+    leading[:16] = bytes.fromhex("01000000f001f5010000000000003700")
+    assert list(iter_compact_folder_time_entries(0x108F1, leading, record_id=501)) == [
+        (0, decode_datetime_ticks(ticks), root, folder, 301, 401)
+    ]
+    assert list(iter_compact_folder_time_entries(0x108F1, leading, record_id=502)) == []
     payload[marker + 639] = 0
     assert list(iter_compact_folder_time_entries(0x108F1, payload)) == [
         (marker, decode_datetime_ticks(ticks), root, folder, None, 401)

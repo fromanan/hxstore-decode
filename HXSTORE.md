@@ -4299,3 +4299,14 @@ headers to `hxstore_mixed_header_message_links` with evidence kind
 `compact_entry_and_complete_header`, so category provenance and
 other header consumers see the same set of verified sources.
 The header and body offsets carry no observed category pair.
+
+### Leading compact entries
+
+Compact slots also have a leading entry at the fixed clock
+anchor of byte 311. This entry shares the embedded entries'
+repeated timestamp, folder/root fields, and two local references.
+It lacks the embedded class marker at byte 64, so the decoder
+requires the prefix-one self ID to match the physical record
+and both repeated references to validate before reporting it.
+The cache records the leading entry at offset zero. All 76
+compact rows with unavailable bodies have one such entry.
