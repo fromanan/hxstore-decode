@@ -3515,3 +3515,18 @@ same closed HTML, and the full blob already supplied one explorer
 message body. This corroborates the body copy while leaving exact
 slot reconstruction and the extra bytes' semantics unverified.
 The other six slots had no complete prefix match.
+
+Across the five roots with agreed physical membership, 35 local
+folder IDs had no mailbox-catalog match even when the root requirement
+was relaxed. None joined a verified listing or an imported message's
+root and folder pair. The legacy container proximity heuristic
+produced eight same-root name candidates from a recovered-tail slot.
+None matched a sync-observed catalog name after trimming and case
+folding, and these candidates lack independent name evidence.
+
+One prefix-one index blob independently corroborated 19 of the 35
+root and folder pairs across four roots using the repeated folder ID
+and account-root fields. The two multi-member roots it covered had
+four and five adjacent order inversions, respectively, relative to
+the root payload order. The two sequences can corroborate membership
+but cannot establish a shared mailbox display order.
