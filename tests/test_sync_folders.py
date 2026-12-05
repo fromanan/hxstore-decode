@@ -546,7 +546,10 @@ def test_search_message_observation_preserves_typed_metadata(tmp_path):
         "</MessageHeader>",
         "<SentTime>2026-10-01T03:00:00Z</SentTime>"
         "<ImmConversationId>conversation-1</ImmConversationId>"
-        "<HasAttachment>1</HasAttachment></MessageHeader>",
+        "<HasAttachment>1</HasAttachment><ReceivedOrRenewTime>2026-10-01T03:01:00Z</ReceivedOrRenewTime>"
+        "<ItemClass_Substrate>IPM.Note</ItemClass_Substrate><Size>1234</Size>"
+        "<IsRepliedMail>1</IsRepliedMail><IsForwardedMail>0</IsForwardedMail>"
+        "<Preview>PII:fixture</Preview></MessageHeader>",
     )
     write_log(tmp_path, "SubstrateSearchQueryV2", 1,
               f"<StatusCode>Success</StatusCode><MessageResult>{header}</MessageResult>")
@@ -554,6 +557,12 @@ def test_search_message_observation_preserves_typed_metadata(tmp_path):
     assert observation.sent_at == "2026-10-01T03:00:00+00:00"
     assert observation.conversation_id == "conversation-1"
     assert observation.has_attachment is True
+    assert observation.received_or_renewed_at == "2026-10-01T03:01:00+00:00"
+    assert observation.message_class == "IPM.Note"
+    assert observation.reported_size_bytes == 1234
+    assert observation.replied is True and observation.forwarded is False
+    assert observation.preview_state == "redacted"
+    assert "PII:fixture" not in repr(observation)
 
 
 def test_directory_recipients_require_success_and_direct_typed_entries(tmp_path):

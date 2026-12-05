@@ -752,6 +752,12 @@ class SearchMessageObservation:
     sent_at: str | None = None
     conversation_id: str | None = None
     has_attachment: bool | None = None
+    received_or_renewed_at: str | None = None
+    message_class: str | None = None
+    reported_size_bytes: int | None = None
+    replied: bool | None = None
+    forwarded: bool | None = None
+    preview_state: str = "unavailable"
 
 
 def iter_search_message_observations(profile: Path):
@@ -778,8 +784,16 @@ def iter_search_message_observations(profile: Path):
             folder = visible_value(views[0].get("ImmId")) if len(views) == 1 else None
             if item and display:
                 sent = sync_timestamp(header.get("SentTime", ""))
+                received = sync_timestamp(header.get("ReceivedOrRenewTime", ""))
+                size = header.get("Size", "")
+                preview = header.get("Preview", "")
+                preview_state = "redacted" if is_diagnostic_token(preview) else "visible" if preview else "unavailable"
                 yield SearchMessageObservation(
                     account, item, visible_value(header.get("InternetMessageId")), folder,
                     display.isoformat(), observed.isoformat(), sent.isoformat() if sent else None,
                     visible_value(header.get("ImmConversationId")), boolean(header.get("HasAttachment")),
+                    received.isoformat() if received else None,
+                    visible_value(header.get("ItemClass_Substrate")),
+                    int(size) if size.isascii() and size.isdecimal() and len(size) <= 18 else None,
+                    boolean(header.get("IsRepliedMail")), boolean(header.get("IsForwardedMail")), preview_state,
                 )
