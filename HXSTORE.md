@@ -3773,8 +3773,9 @@ contained any of those 13 local member IDs.
 The two longer `0x00aa` blobs (declared size 1,208) each repeated
 an ID at bytes 378 and 398 that resolved to a typed folder under
 a different root. These two pairs were the only body matches to
-other typed objects in the 19 audited records. Neither target
-appeared in the mailbox catalog or verified root membership
-inventory, and neither folder contained the referring ID. The
+other typed objects in the 19 audited records. Both source records
+reference the same target folder. It did not appear in the mailbox
+catalog or verified root membership inventory and contained neither
+referring ID. The
 cross-root references remain evidence without a verified folder
 assignment.
