@@ -3354,3 +3354,10 @@ Extending all 31 exact page-copy pairs to the maximal contiguous
 byte-identical spans produced 22 distinct runs. Eighteen were one
 page long, with one each at lengths two through five. None contained
 the complete span of a decoded blob or standard data-slot record.
+
+A counts-only transport-header scan checked 5,637 complete decoded
+slots and 12,019 decoded blobs. It found no ASCII or UTF-16LE block
+containing line-delimited Received, Message-ID, From, and Date fields
+together within 64 KiB. The canonical cache had structured Internet
+Message-IDs on 4,084 of 4,563 messages and network IDs on 4,003. The
+scan does not exclude other encodings or separated header fields.
