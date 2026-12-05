@@ -14,6 +14,17 @@ class SparseCellLayout:
     empty_cells: int
 
 
+def compare_sparse_cell_arrays(first: bytes, second: bytes) -> tuple[SparseCellLayout, int] | None:
+    """Validate aligned arrays with equal occupancy and identical trailing bytes."""
+    if len(first) != len(second) or len(first) % 5 or first[4::5] != second[4::5]:
+        return None
+    layout = inspect_sparse_cells(first)
+    if layout is None or layout.phase != 0 or inspect_sparse_cells(second) != layout:
+        return None
+    changed = sum(first[i:i + 4] != second[i:i + 4] for i in range(0, len(first), 5))
+    return layout, changed
+
+
 def inspect_sparse_cells(payload: bytes) -> SparseCellLayout | None:
     """Recognize the repeated five-byte layout without assigning field semantics."""
     matches = []

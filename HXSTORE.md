@@ -2500,3 +2500,11 @@ are distinct among populated cells and are zero exactly when the fifth
 byte is zero. One copy of each run contains 14,134 populated and 49,762
 empty complete cells in total. The scan excludes partial boundary cells.
 Neither the four-byte field nor the trailing byte has a verified meaning.
+
+The repeated anchors share a displacement of 80 pages. Checking both
+adjacent 80-page regions from the first anchor verifies two aligned arrays
+of 65,536 cells each. Each has 14,460 populated cells and 51,076 empty cells
+in the same positions, with identical trailing bytes. Three value bytes
+differ across two cells. Direct comparison of the values with decoded slot
+numbers and index targets matched only a small fraction. Array ownership
+and the reason for the differing values remain open.
