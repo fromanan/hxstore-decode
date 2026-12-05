@@ -2140,3 +2140,10 @@ IDs begin at -333 and -221, -335 and -221, or -449 and -337. The first
 copy has a four-byte zero prefix. Both shorter layouts end the path
 with a null followed by R, T, or K. The -449 layout uses C. Links
 require existing path ownership and a matching full-download length.
+
+In one snapshot, the extended R and T layouts produced 14 further
+physical matches for unresolved descriptors. Each path already
+belonged to a different sync item. All matched the existing owner's
+account, but only two also matched both its confirmed Internet
+Message-ID and full-body hash. The cache kept all 14 competing
+observations out of the verified attachment links.
