@@ -3185,3 +3185,10 @@ account token independently mapped to that address on another
 message. The importer contributes the bounded meeting pair as a
 second witness, leaving role and conflict handling to the existing
 multi-item token resolver.
+
+A follow-up checked the materialized category coverage view against the
+refreshed integration cache. Of 57 candidate pairs, seven overlapped a
+category catalog region and zero linked through either the physical mail
+or sync mail indexes exposed by this view. The cache separately held 142
+calendar category links and four explorer-linked calendar category rows.
+The mail candidate audit supplies no message-level category assignment.
