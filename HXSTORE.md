@@ -4322,3 +4322,14 @@ The existing complete messages stay canonical. Both the
 physical rows and the independently linked embedded entries
 remain queryable. Two unresolved compact parents still appear
 as separate logical rows.
+
+One of the two remaining compact parents points to a unique
+declared-length typed message header slot and a unique complete
+body blob. The slot's explicit pointer names that blob. Both
+sources independently carry the sync header's primary Internet
+Message-ID, and the same folder, exact timestamps, and complete
+sanitized body agree with one existing canonical message.
+The integration records this slot-to-blob evidence in
+`explorer_compact_entry_slot_header_links` and groups the
+bodyless parent with the verified message. The other compact
+parent still has only a timestamp-matched sync-header candidate.
