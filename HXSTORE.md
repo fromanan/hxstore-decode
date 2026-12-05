@@ -3503,3 +3503,15 @@ all copies. Neither the typed targets nor their root groups contained
 a verified mailbox catalog identity or tagged name. The SQLite order
 view represents the shared physical sequence; UI folder order has
 not been independently verified for this root.
+
+A read-only decoded-prefix comparison covered all seven unresolved slot
+entries in the refreshed decode-gap view, 5,637 completely decoded
+slots, and 12,019 completely decoded blobs. One `0x02b0` slot matched
+a blob on both the entire 2,375-byte decoded prefix and the indexed
+local record ID. The blob was 40 bytes longer than the slot's
+declared payload length, with 31 nonzero bytes in that extra span.
+Trimming the blob to the slot's declared payload length left the
+same closed HTML, and the full blob already supplied one explorer
+message body. This corroborates the body copy while leaving exact
+slot reconstruction and the extra bytes' semantics unverified.
+The other six slots had no complete prefix match.
