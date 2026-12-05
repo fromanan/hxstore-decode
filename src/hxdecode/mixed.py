@@ -54,7 +54,8 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     if header is None or adjustment is None:
         return None
     counts = {
-        0x0049: 1, 0x00AA: 1, 0x0120: 1, 0x0172: 8, 0x01B0: 2, 0x0288: 1,
+        0x0049: 1, 0x00AA: 1, 0x0120: 1, 0x016A: 1,
+        0x0172: 8, 0x01B0: 2, 0x0219: 1, 0x0288: 1,
         0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1,
     }
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
@@ -158,6 +159,7 @@ def iter_811f3_container_members(record_format: int, data: bytes, candidate_ids,
 def iter_mixed_root_members(record_format: int, data: bytes, candidate_ids, *, object_type: int):
     """Find the observed ID group for a typed member of a mixed root."""
     distances = {
+        (0x02B0, 0x0219): (20, 120, 148),
         (0x06B0, 0x00AA): (20, 112, 140),
         (0x607F1, 0x00AA): (20, 112, 140),
         (0x607F1, 0x0049): (28,),

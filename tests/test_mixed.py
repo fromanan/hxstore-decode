@@ -333,3 +333,13 @@ def test_811f3_search_members_require_adjacent_typed_rows_and_zero_word():
     assert list(iter_811f3_container_members(0x811F3, data, {57, 58, 59, 60}, object_type=0x120)) == [
         (57, 100), (58, 118),
     ]
+
+
+def test_0219_member_requires_four_references_in_mail_slot_layout():
+    mail = bytearray(700)
+    for delta in (0, 20, 120, 148):
+        struct.pack_into("<I", mail, 128 + delta, 57)
+    assert list(iter_mixed_root_members(0x02B0, mail, {57}, object_type=0x0219)) == [(57, 128)]
+    assert list(iter_mixed_root_members(0x06B0, mail, {57}, object_type=0x0219)) == []
+    struct.pack_into("<I", mail, 276, 58)
+    assert list(iter_mixed_root_members(0x02B0, mail, {57}, object_type=0x0219)) == []

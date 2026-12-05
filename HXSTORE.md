@@ -3799,3 +3799,19 @@ appears 22 bytes before its verified row, so its first literal
 occurrence is outside the sequence. The search-session payloads did not expose observed exact
 immutable mail or folder IDs, HTML, category keywords, or known
 category ID pairs.
+
+Eight top-level `0x016a` copies represent three logical records.
+Each has one entry and a declared length of 134. Their payloads
+contain no decoded UTF-16LE string, cached attachment path, exact
+known attachment ID, or repeated attachment ID at the offsets
+validated for nested `0x031e/0x016a` sections. The dedicated
+attachment-section decoder does not apply to these records.
+
+One `0x0219` blob has a verified byte-48 reference to a complete
+`0x02b0` slot that owns a canonical cached message. The slot
+repeats the blob's ID at several positions. One bounded group has
+relative offsets 0, 20, 120 and 148. The blob has one entry and
+778 declared bytes with the expected blob envelope adjustment.
+It does not expose a decoded HTML body or local attachment path.
+The reciprocal link establishes an association with the mail
+slot, while the blob's role in that message remains unverified.
