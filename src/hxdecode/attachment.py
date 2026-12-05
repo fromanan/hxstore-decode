@@ -391,6 +391,24 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
     yield from (entry for entry in fallback if entry[0] not in matched)
 
 
+def decode_prefix_one_inline_owner(payload: bytes, record_id: int, relative_path: str) -> int | None:
+    """Find a bounded, repeated local mail ID before an inline attachment path."""
+    from hxdecode.blob import decode_prefix_one_record_id
+
+    container = decode_prefix_one_record_id(payload)
+    if not container or not record_id or container == record_id:
+        return None
+    owner = struct.pack("<I", record_id)
+    path = ("~/" + relative_path + "\0").encode("utf-16-le")
+    matches = set()
+    for match in re.finditer(re.escape(path), payload):
+        for distance in (674, 676):
+            at = match.start() - distance
+            if at >= 71 and all(payload.startswith(owner, at + d) for d in (0, 20, 28, 48, 68, 554)):
+                matches.add(at)
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
 def corroborate_016a_attachment_path(payload: bytes, relative_path: str, root_id: int, member_id: int):
     """Require two matching attachment path groups with repeated root and member IDs."""
     if not payload.startswith(b"\x02\0\0\0") or not root_id or member_id in (0, root_id):

@@ -402,3 +402,21 @@ def test_reversed_inline_path_with_repeated_content_id_requires_matching_basenam
     bad_path = path.replace("example-cid[", "different[")
     wrong = payload.replace(path.encode("utf-16-le"), bad_path.encode("utf-16-le"))
     assert list(iter_inline_attachment_references(wrong, {cid}, variable_only=True)) == []
+
+
+def test_prefix_one_inline_owner_requires_all_six_repetitions_near_the_path():
+    import struct
+
+    from hxdecode.attachment import decode_prefix_one_inline_owner
+
+    payload = bytearray(900)
+    payload[:16] = bytes.fromhex("01000000f00105000000000000003700")
+    path = "Files/test/Attachments/image.png"
+    at = 90
+    for distance in (0, 20, 28, 48, 68, 554):
+        struct.pack_into("<I", payload, at + distance, 101)
+    encoded = ("~/" + path + "\0").encode("utf-16-le")
+    payload[at + 674:at + 674 + len(encoded)] = encoded
+    assert decode_prefix_one_inline_owner(payload, 101, path) == at
+    payload[at + 554] = 0
+    assert decode_prefix_one_inline_owner(payload, 101, path) is None

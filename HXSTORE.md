@@ -4421,3 +4421,14 @@ The other four candidates have no independently linked file for
 their ID. Where a newly decoded candidate competes with an
 existing byte-verified path, the cache gives priority to the
 unique byte-verified path.
+
+Independent prefix-one metadata blobs also corroborate inline
+file ownership. A repeated mail ID appears at offsets 0, 20, 28,
+48, 68, and 554 relative to the start of a local reference group.
+The attachment path follows at offset 674 or 676. The same blob
+must independently decode the exact Content-ID, filename, and
+path, and its prefix-one self ID must differ from the mail ID.
+The integration requires an independently owned complete mail
+body, a recognized local raster file, and an unambiguous path and
+canonical owner before exposing the bytes. It records the
+physical provenance in `hxstore_inline_attachment_blob_witnesses`.
