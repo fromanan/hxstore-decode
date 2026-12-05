@@ -31,6 +31,32 @@ class SparseCellLayout:
     empty_cells: int
 
 
+@dataclass(frozen=True, slots=True)
+class SparseCellDifferences:
+    first_only: int
+    second_only: int
+    moved: int
+    changed_trailing_byte: int
+
+
+def sparse_cell_differences(first: bytes, second: bytes) -> SparseCellDifferences:
+    """Compare already validated, aligned cells by their unique four-byte value."""
+    def positions(payload):
+        return {
+            payload[i:i + 4]: (i // 5, payload[i + 4])
+            for i in range(0, len(payload), 5) if payload[i + 4]
+        }
+
+    left, right = positions(first), positions(second)
+    shared = left.keys() & right.keys()
+    return SparseCellDifferences(
+        len(left.keys() - right.keys()),
+        len(right.keys() - left.keys()),
+        sum(left[word][0] != right[word][0] for word in shared),
+        sum(left[word][1] != right[word][1] for word in shared),
+    )
+
+
 def compare_sparse_cell_arrays(first: bytes, second: bytes) -> tuple[SparseCellLayout, int] | None:
     """Validate aligned arrays with equal occupancy and identical trailing bytes."""
     if len(first) != len(second) or len(first) % 5 or first[4::5] != second[4::5]:

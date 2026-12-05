@@ -2,8 +2,8 @@ from struct import pack_into
 
 from hxdecode.constants import HXSTORE_MAGIC, PAGE_SIZE
 from hxdecode.page_copies import (
-    SparseCellLayout, compare_sparse_cell_arrays, header_sparse_array_pages, inspect_sparse_cells,
-    iter_repeated_page_runs,
+    SparseCellDifferences, SparseCellLayout, compare_sparse_cell_arrays, header_sparse_array_pages,
+    inspect_sparse_cells, iter_repeated_page_runs, sparse_cell_differences,
 )
 from hxdecode.parser import HxStoreFile
 
@@ -36,6 +36,12 @@ def test_compare_sparse_arrays_requires_equal_occupancy_and_trailing_bytes():
     assert compare_sparse_cell_arrays(first, second) == (SparseCellLayout(0, 32, 1), 1)
     assert compare_sparse_cell_arrays(first, second[:4] + b"\x08" + second[5:]) is None
     assert compare_sparse_cell_arrays(first, second[5:] + second[:5]) is None
+
+
+def test_array_differences_distinguish_movement_from_replacement():
+    first = b"\x01\0\0\0\x10\x02\0\0\0\x20\x03\0\0\0\x30"
+    second = b"\x04\0\0\0\x10\x03\0\0\0\x31\x02\0\0\0\x20"
+    assert sparse_cell_differences(first, second) == SparseCellDifferences(1, 1, 2, 1)
 
 
 def test_bounded_header_array_pointers(tmp_path):

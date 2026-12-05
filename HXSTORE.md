@@ -2523,3 +2523,9 @@ differed in 31 cells and the trailing byte differed in 17. The physical
 coverage audit recognizes all 160 header-referenced array pages, leaving
 195 other nonzero fallback pages without a verified structure in that
 snapshot.
+
+In that divergent snapshot the two arrays shared 14,440 four-byte
+values. Every shared value kept its cell position and trailing byte.
+The arrays also held 31 and 20 values unique to each copy. This
+distinguishes replacement and occupancy differences from movement,
+but does not establish which copy is current or what the values mean.
