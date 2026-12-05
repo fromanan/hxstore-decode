@@ -2457,3 +2457,8 @@ body has one local attachment path. Its image bytes match three
 independently owned files already linked to the same content ID.
 The cache uses that byte evidence together with the verified body
 and path, without assigning a sync attachment descriptor.
+
+The cache can retain the byte-corroborated image independently of the
+Outlook file. The fallback requires the same account, immutable sync
+item, Internet Message-ID, content ID, and digest of the complete
+cached HTML. A changed body invalidates the retained-image link.
