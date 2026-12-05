@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
+    decode_0049_alternate_reference, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
     iter_mixed_chain_repeated_ids, iter_mixed_root_members,
 )
 
@@ -301,3 +301,13 @@ def test_mixed_root_member_groups_are_specific_to_slot_and_object_type():
     assert list(iter_mixed_root_members(0x607F1, data, {57, 58}, object_type=0xAA)) == [(57, 128)]
     assert list(iter_mixed_root_members(0x607F1, data, {58}, object_type=0x49)) == [(58, 400)]
     assert list(iter_mixed_root_members(0x06B0, data, {57, 58}, object_type=0x49)) == []
+
+
+def test_0049_alternate_reference_checks_envelope_and_rejects_self():
+    slot = header(0x49)
+    struct.pack_into("<II", slot, 8, 1, len(slot) - 8)
+    struct.pack_into("<I", slot, 36, 57)
+    assert decode_0049_alternate_reference(17, slot, source_kind="record_slot") == (42, 57)
+    assert decode_0049_alternate_reference(17, slot, source_kind="blob") is None
+    struct.pack_into("<I", slot, 36, 17)
+    assert decode_0049_alternate_reference(17, slot, source_kind="record_slot") is None

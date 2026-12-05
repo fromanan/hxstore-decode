@@ -64,6 +64,17 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     return header
 
 
+def decode_0049_alternate_reference(record_id: int, data: bytes, *, source_kind: str):
+    """Return the root and alternate ID from a complete typed 0x0049 record."""
+    header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
+    if header is None or header.object_type != 0x0049 or not header.account_root_id:
+        return None
+    alternate, = struct.unpack_from("<I", data, 36)
+    if alternate in (0, record_id, header.account_root_id):
+        return None
+    return header.account_root_id, alternate
+
+
 def decode_mixed_chain_repeated_id(record_id: int, data: bytes, *, source_kind: str) -> int | None:
     """Return the repeated ID in the observed 0x02A8 envelope."""
     header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
