@@ -1434,3 +1434,15 @@ subset of `0x0190` slots stops with the input exhausted and a
 four-byte gap. The cache retains a repeated metadata reference
 from that prefix only when the self-ID and reference layouts
 both validate. The slot retains its length-mismatch status.
+
+### Recipient directory limits
+
+The local GetContact and GetPdl responses in this profile carried
+sync state but no contact or distribution-list records. The HxStore
+scan found no validated mixed contact objects. SyncRecipients
+contained 566 entries, all with redacted email addresses. Of 142
+distinct account-scoped directory address tokens, 76 also appeared
+among 94 distinct redacted To, Cc, Bcc, or Reply-To tokens in
+GetMessage responses. This verifies shared token equality across
+the two sources. The directory exposes no clear addresses to add
+to the verified recipient mappings.
