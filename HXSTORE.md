@@ -2451,3 +2451,9 @@ verified folder bridge and a dated folder membership response for
 the same item. The cache uses the meeting body with this combined
 evidence. The source also contains one inline content reference,
 which requires separate attachment evidence before display.
+
+The inline content reference in the sync-linked prefix-five meeting
+body has one local attachment path. Its image bytes match three
+independently owned files already linked to the same content ID.
+The cache uses that byte evidence together with the verified body
+and path, without assigning a sync attachment descriptor.
