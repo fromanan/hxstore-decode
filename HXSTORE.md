@@ -3219,3 +3219,10 @@ with a single mail-class marker and an unclosed HTML fragment that
 sanitized to empty. No typed message ID, folder reference, or message
 timestamps were decoded from that slot. Its local record ID had no
 other occurrence in the cached slot inventory.
+
+The live decode-gap view also found one unowned closed HTML fragment
+in an incomplete slot outside the mail-marker group. It had no decoded
+message ID, folder reference, or message timestamps, no incoming typed
+metadata reference to the partial slot, and no exact sanitized HTML
+match among canonical cached bodies. It remains preserved as an
+unassigned physical artifact.
