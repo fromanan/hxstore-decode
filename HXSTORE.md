@@ -2881,3 +2881,13 @@ listing evidence in this snapshot. Eight had a local name candidate.
 The typed object name differed from the mailbox display name for
 all 45 catalog matches, so it does not supply a validated viewer
 label for the remaining folders.
+
+None of the 75 corroborated folder IDs appeared in the decoded
+object-folder reference or folder GUID evidence. Of the 30
+out-of-catalog identities, 11 belonged to an account root already
+bridged to sync and 19 belonged to four other roots with no
+unambiguous sync bridge. The same-account catalog comparison found
+zero exact name-candidate matches. Four of the 30 folders also had
+a typed header at an index-verified address with matching size and
+record ID. That verifies another physical relationship for those
+folders and leaves their sync identity and parent unresolved.
