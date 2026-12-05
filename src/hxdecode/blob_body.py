@@ -39,6 +39,23 @@ def rich_blob_message_class(prefix: int, strings: list[str]) -> str | None:
     return None
 
 
+def decode_local_prefix_three_message_id(strings: list[str]) -> str | None:
+    """Identify the primary Internet Message-ID in the anchored local mail envelope."""
+    candidates = message_id_candidates(strings)
+    positions = [index for index, token in enumerate(strings) if token == "IPM.Note"]
+    if len(candidates) == 1:
+        identity, = candidates
+        return identity if sum(identity in strings[index + 1:index + 3] for index in positions) == 1 else None
+    if len(candidates) != 2 or any(strings.count(identity) != 1 for identity in candidates):
+        return None
+    anchors = [
+        strings[index + 3] for index in positions
+        if len(strings) > index + 3 and set(strings[index + 2:index + 4]) == candidates
+        and strings[index + 1] not in candidates
+    ]
+    return anchors[0] if len(anchors) == 1 else None
+
+
 def decode_rich_blob_record_id(blob: BlobDecode) -> int | None:
     """Read a rich mail blob's repeated internal ID for index corroboration."""
     data = blob.payload

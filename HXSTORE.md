@@ -1897,6 +1897,15 @@ Internet Message-IDs each occurred once across decoded prefix-two
 and prefix-three blobs, and none appeared in a typed search result
 in that snapshot.
 
+A prefix-three envelope can store two adjacent Message-ID strings
+after its mail class and adjacent label. The second ID agreed with
+the independently confirmed Internet Message-ID in one prefix-three
+control and in 116 prefix-two controls with the analogous adjacent
+pair. The decoder requires exactly one pair and one occurrence of
+each value. A local fixture accepted 90 previously unlinked complete
+messages with unique primary IDs and verified folders. None had an
+identical rendered body in the existing cache.
+
 The Outlook importer's local metadata rule also recovered 10
 prefix-five meeting records with distinct complete HTML, verified
 folders, and unique local metadata targets. Two additional candidates

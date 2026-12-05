@@ -303,3 +303,12 @@ def test_meeting_reference_requires_exact_timezone_boundary():
     assert not corroborate_rich_meeting_reference(payload, reference[:-1])
     assert not corroborate_rich_meeting_reference(payload[30:], reference)
     assert not corroborate_rich_meeting_reference(payload + payload, reference)
+def test_prefix_three_two_ids_require_a_unique_adjacent_pair():
+    from hxdecode.blob_body import decode_local_prefix_three_message_id
+
+    alternate, primary = "<alternate@example.test>", "<primary@example.test>"
+    strings = ["IPM.Note", "subject", alternate, primary, "body"]
+    assert decode_local_prefix_three_message_id(strings) == primary
+    assert decode_local_prefix_three_message_id(strings + [alternate]) is None
+    assert decode_local_prefix_three_message_id(["IPM.Note", alternate, "padding", primary]) is None
+    assert decode_local_prefix_three_message_id(["IPM.Note", "subject", primary]) == primary
