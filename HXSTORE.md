@@ -4014,3 +4014,15 @@ The corresponding live checks use `hxstore_mixed_object_coverage`,
 351 tests, and the viewer on port 8766 returned HTTP 200 for a
 canonical message. The response was checked without reporting
 message contents.
+
+### Conflicting sender fields in sibling records
+
+Two remaining local header/body pairs share a primary decoded
+Internet Message-ID and complete body, but both source records
+supply different nonempty sender addresses. The exact candidate
+Message-IDs returned no typed sync headers or search results.
+No other physical message had a confirmed matching Message-ID,
+none of the 32 typed quoted-header rows matched either pair's
+decoded subjects, and neither disputed address appeared in either
+pair's local recipient candidates. The importer keeps these
+pairs separate pending an independently verified sender role.
