@@ -1907,6 +1907,12 @@ end in the marker `ff f8 82 12 00`. Each sequence was observed
 with independently corroborated filenames and paths on the same
 messages. The decoder matches the full separator bytes.
 
+Three layouts place the filename and profile-relative path before
+a 67-, 71-, or 95-byte separator and a UTF-16LE image name.
+The image name's stem must exactly match a Content-ID referenced
+in the rendered HTML. The decoder returns these layouts only
+in the mode that requires independent attachment ownership evidence.
+
 Separators of lengths 41, 49 and 97 have recurring byte positions
 and variable fields. A comparison found two, three and two
 sequences respectively with exact CIDs and independently decoded

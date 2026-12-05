@@ -247,7 +247,24 @@ _EXACT_VARIABLE_INLINE_SEPARATORS = (
         "8212fff48212fff08212ffec8212ffe8821200"
     ),
 )
-_VARIABLE_INLINE_PREFIXES = tuple(separator[:8] for separator in _EXACT_VARIABLE_INLINE_SEPARATORS)
+_REVERSED_INLINE_SEPARATORS = (
+    bytes.fromhex(
+        "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e0a0e2c0e210e"
+        "0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200"
+    ),
+    bytes.fromhex(
+        "00000e0a0e910e250e320e0a0e7c0e700e250e210e700e210e8a0e320e0a0e020e990e990e020e"
+        "0a0e2c0e510e210e700e9907330e7e0e700e2501010101fffc8212fff8821200"
+    ),
+    bytes.fromhex(
+        "00000d280e020e090d2a0d200e210d1c0e0a0d260d220e230d280d200d1e0e0a0d240d2a0d200e"
+        "230e1a0d030e1a0d2a0e090e210d1e0d220d240d1e0d1a0e0a0e0a07330e7e0e700e2501010101"
+        "fff78212fff38212ffef8212ffeb821200"
+    ),
+)
+_VARIABLE_INLINE_PREFIXES = tuple(
+    separator[:8] for separator in (*_EXACT_VARIABLE_INLINE_SEPARATORS, *_REVERSED_INLINE_SEPARATORS)
+)
 _VARIABLE_INLINE_SEPARATORS = tuple(map(re.escape, _EXACT_VARIABLE_INLINE_SEPARATORS)) + (
     re.escape(bytes.fromhex(
         "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e0a0e2c0e21"
@@ -317,6 +334,16 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
         return
     strings = extract_utf16le_strings(payload)
     if variable_only:
+        for filename, path, image_name in zip(strings, strings[1:], strings[2:]):
+            content_id, _, extension = image_name.rpartition(".")
+            if (content_id not in content_ids or extension.casefold() not in ("png", "jpg", "gif")
+                    or not path.startswith("~/Files/") or "/Attachments/" not in path):
+                continue
+            start = (filename + "\0" + path).encode("utf-16-le")
+            end = image_name.encode("utf-16-le")
+            if any(start + separator + end in payload for separator in _REVERSED_INLINE_SEPARATORS):
+                yield content_id, filename, path
+
         for token, media_type, filename, path in zip(strings, strings[1:], strings[2:], strings[3:]):
             content_id = token.removeprefix("<").removesuffix(">")
             if (content_id in content_ids and media_type in _INLINE_MEDIA_TYPES

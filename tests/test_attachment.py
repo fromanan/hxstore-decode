@@ -342,3 +342,25 @@ def test_length_prefixed_attachment_requires_length_and_three_copies():
     assert attachment.corroborate_rich_body_attachment_id(payload, path, identifier) == "length_prefixed_descriptor"
     payload[start + 658] = 71
     assert attachment.corroborate_rich_body_attachment_id(payload, path, identifier) is None
+
+
+@pytest.mark.parametrize("separator_hex", [
+    "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e0a0e2c0e210e"
+    "0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200",
+    "00000e0a0e910e250e320e0a0e7c0e700e250e210e700e210e8a0e320e0a0e020e990e990e020e"
+    "0a0e2c0e510e210e700e9907330e7e0e700e2501010101fffc8212fff8821200",
+    "00000d280e020e090d2a0d200e210d1c0e0a0d260d220e230d280d200d1e0e0a0d240d2a0d200e"
+    "230e1a0d030e1a0d2a0e090e210d1e0d220d240d1e0d1a0e0a0e0a07330e7e0e700e2501010101"
+    "fff78212fff38212ffef8212ffeb821200",
+])
+def test_inline_layout_with_path_before_content_id_requires_opt_in(separator_hex):
+    cid, name, path = "part@fixture.test", "fixture.png", "~/Files/S0/2/Attachments/0/fixture.png"
+    prefix = (name + "\0" + path).encode("utf-16-le")
+    separator = bytes.fromhex(separator_hex)
+    suffix = (cid + ".png").encode("utf-16-le")
+    references = attachment.iter_inline_attachment_references
+    assert list(references(prefix + separator + suffix, {cid})) == []
+    assert list(references(prefix + separator + suffix, {cid}, variable_only=True)) == [(cid, name, path)]
+    assert list(references(prefix + separator + suffix, {"other@fixture.test"}, variable_only=True)) == []
+    assert list(references(prefix + separator + suffix + b"z\x00", {cid}, variable_only=True)) == []
+    assert list(references(prefix + separator[:-1] + b"\x01" + suffix, {cid}, variable_only=True)) == []
