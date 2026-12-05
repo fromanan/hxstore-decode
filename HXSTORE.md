@@ -3428,3 +3428,11 @@ occurrences. All 142 were represented in the calendar category-link
 inventory. Two UpdateEvent requests each carried one redacted
 category member, and both were represented in the update-link view.
 No category leaf was found in a mail item response or request.
+
+The refreshed cache resolves all 131 distinct `0x2a9` records through
+the `0x2a8 → 0x2a5 → 0x2a4` type sequence using agreeing offset-48
+references across physical copies. DataGrip can query the chain and
+physical copy counts in `hxstore_mixed_id_reference_chains`. Object
+semantics, ownership direction, and current-record selection remain
+unverified. The 469 top-level `0x00c9` sources all carried the same
+verified section type and a typed folder reference.
