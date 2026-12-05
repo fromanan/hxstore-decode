@@ -90,6 +90,23 @@ def decode_00aa_folder_reference(record_id: int, data: bytes, *, source_kind: st
     return header.account_root_id, folder
 
 
+def decode_0219_address(record_id: int, data: bytes, *, source_kind: str) -> str | None:
+    """Read the bounded address field without interpreting its recipient role."""
+    header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
+    if source_kind != "blob" or header is None or header.object_type != 0x0219 or header.declared_size != 778:
+        return None
+    # The fixed field starts at 380 and terminates before the next text field.
+    for end in range(382, 425, 2):
+        if data[end:end + 2] != bytes(2):
+            continue
+        try:
+            address = data[380:end].decode("utf-16-le")
+        except UnicodeDecodeError:
+            return None
+        return address if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", address) else None
+    return None
+
+
 def decode_mixed_chain_repeated_id(record_id: int, data: bytes, *, source_kind: str) -> int | None:
     """Return the repeated ID in the observed 0x02A8 envelope."""
     header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)

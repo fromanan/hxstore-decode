@@ -3815,3 +3815,11 @@ relative offsets 0, 20, 120 and 148. The blob has one entry and
 It does not expose a decoded HTML body or local attachment path.
 The reciprocal link establishes an association with the mail
 slot, while the blob's role in that message remains unverified.
+
+The linked `0x0219` blob has a null-terminated UTF-16LE address
+at byte 380. The same address occurs in its parent slot in ASCII
+and UTF-16LE. The independent exact-token recipient recovery
+assigns that address to the message's To list. The adjacent text
+also occurs in the parent but cannot be verified as the
+recipient's display name. The blob field alone does not encode
+a verified recipient role.

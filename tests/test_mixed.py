@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_0049_alternate_reference, decode_00aa_folder_reference, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
+    decode_0049_alternate_reference, decode_00aa_folder_reference, decode_0219_address, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
     iter_mixed_chain_repeated_ids, iter_mixed_root_members,
 )
 
@@ -343,3 +343,16 @@ def test_0219_member_requires_four_references_in_mail_slot_layout():
     assert list(iter_mixed_root_members(0x06B0, mail, {57}, object_type=0x0219)) == []
     struct.pack_into("<I", mail, 276, 58)
     assert list(iter_mixed_root_members(0x02B0, mail, {57}, object_type=0x0219)) == []
+
+
+def test_0219_address_checks_typed_blob_and_termination():
+    blob = header(0x219)
+    blob.extend(bytes(794 - len(blob)))
+    struct.pack_into("<II", blob, 8, 1, 778)
+    address = "user@example.test"
+    token = address.encode("utf-16-le")
+    blob[380:380 + len(token)] = token
+    assert decode_0219_address(17, blob, source_kind="blob") == address
+    assert decode_0219_address(17, blob, source_kind="record_slot") is None
+    blob[380:426] = b"a\0" * 23
+    assert decode_0219_address(17, blob, source_kind="blob") is None
