@@ -1488,3 +1488,21 @@ The underlying slot remains available in the cache for analysis.
 The six rows in the latest sync category list shared one account and
 one nonempty `Tag` value. The category tag cannot distinguish the six
 catalog entries in this profile and supplies no email assignment.
+
+### Whole-profile sync category audit
+
+A read-only pass parsed all 16,360 local compressed XML sync
+documents without a parse failure. Category-named fields occurred
+in appointment and calendar responses, category catalog responses,
+event updates, and initialization responses. The five initialization
+responses exposed only the `SupportsCategories` capability.
+No document contained both a category-named field (or `Keywords`)
+and a `MessageHeader`, `MessageData`, or `FlattenedMessage` element.
+
+A case-insensitive scan for all 19 known textual catalog IDs found
+apparent matches in seven GetMessage, two GetMessageHeaderById,
+and seven GetNotification documents. Every such match was a
+substring of a `CalendarItemReferenceId` value. None was a full
+field value or attribute. These checks rule out those apparent
+text matches as email category evidence in this snapshot. Encoded
+membership and other binary representations remain open.
