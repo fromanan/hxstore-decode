@@ -2147,3 +2147,11 @@ belonged to a different sync item. All matched the existing owner's
 account, but only two also matched both its confirmed Internet
 Message-ID and full-body hash. The cache kept all 14 competing
 observations out of the verified attachment links.
+
+Some descriptors have a variable third-copy offset. The first two
+72-byte IDs each follow four zero bytes, with the IDs 112 or 114
+bytes apart. The first starts 320 to 500 bytes before the path.
+A third identical ID after the path carries an explicit little-endian
+72-byte length immediately before it. The parser bounds this search
+to the local descriptor and requires all three copies. Verified
+message ownership and competing-path checks still apply in the cache.

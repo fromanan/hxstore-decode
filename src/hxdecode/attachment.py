@@ -341,7 +341,24 @@ def corroborate_rich_body_attachment_id(payload: bytes, relative_path: str, iden
                     and payload.startswith(identifier, start - 353)
                     and payload.startswith(identifier, start + following)):
                 return "compact_descriptor"
+        if _matches_length_prefixed_attachment_id(payload, start, end, tail, identifier):
+            return "length_prefixed_descriptor"
     return None
+
+
+def _matches_length_prefixed_attachment_id(payload, start, end, tail, identifier):
+    if len(tail) != 4 or tail[:2] != bytes(2) or tail[2] not in b"ACKMNOSW" or tail[3]:
+        return False
+    repeated = bytes(4) + identifier
+    length_prefixed = struct.pack("<I", len(identifier)) + identifier
+    if payload.find(length_prefixed, max(end + 4, start + 276), start + 926) < 0:
+        return False
+    pattern = re.compile(re.escape(repeated))
+    return any(
+        payload.startswith(repeated, first.start() + gap)
+        for first in pattern.finditer(payload, max(0, start - 504), start - 248)
+        for gap in (112, 114)
+    )
 
 
 def corroborate_short_attachment_id(payload: bytes, relative_path: str, identifier: bytes) -> bool:

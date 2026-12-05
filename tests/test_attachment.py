@@ -308,3 +308,18 @@ def test_corroborate_short_attachment_id(lead, second, marker):
     assert attachment.corroborate_short_attachment_id(payload, path, identifier)
     payload[start - second] ^= 1
     assert not attachment.corroborate_short_attachment_id(payload, path, identifier)
+
+
+def test_length_prefixed_attachment_requires_length_and_three_copies():
+    identifier = bytes(range(1, 73))
+    path = "Files/S0/7/Attachments/0/fixture.png"
+    start = 800
+    encoded = ("~/" + path).encode("utf-16-le") + b"\0\0S\0"
+    payload = bytearray(1600)
+    payload[start:start + len(encoded)] = encoded
+    for position in (start - 449, start - 337, start + 662):
+        payload[position:position + 72] = identifier
+    payload[start + 658] = 72
+    assert attachment.corroborate_rich_body_attachment_id(payload, path, identifier) == "length_prefixed_descriptor"
+    payload[start + 658] = 71
+    assert attachment.corroborate_rich_body_attachment_id(payload, path, identifier) is None
