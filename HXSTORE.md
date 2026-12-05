@@ -2267,3 +2267,12 @@ other category pairs were in payloads without that verified folder
 listing layout. No category pair shared the physical source of a verified
 mail body. These observations identify another repeated folder listing
 layout and leave the interpretation of the categories in its gaps open.
+
+
+A follow-up scan of six other HFL attachment-ID layouts checked
+the complete bounded inner record around each exact ID. None
+contained a 32-bit little- or big-endian copy of the observed sync
+descriptor size or full-download size outside the identifier. The
+most frequent layout places the 72-byte ID at the end of a
+104-byte inner body. An ID match supports attachment identity while
+the size field remains unverified for these layouts.
