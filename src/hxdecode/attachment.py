@@ -308,3 +308,30 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
                 yield content_id, filename, path
         elif _matches_inline_attachment_sequence(payload, start, end):
             yield content_id, filename, path
+
+
+def corroborate_rich_body_attachment_id(payload: bytes, relative_path: str, identifier: bytes) -> str | None:
+    """Recognize repeated attachment IDs surrounding a rich-body path."""
+    if len(identifier) != 72 or not any(identifier):
+        return None
+    path = ("~/" + relative_path).encode("utf-16-le")
+    for match in re.finditer(re.escape(path), payload):
+        start, end = match.span()
+        tail = payload[end:end + 4]
+        if tail == b"\x00\x00R\x00":
+            for first in re.compile(re.escape(bytes(4) + identifier)).finditer(
+                payload, max(0, start - 769), start - 565,
+            ):
+                lead = start - first.start() - 4
+                if not 637 <= lead <= 765 or (lead + 147) % 2:
+                    continue
+                if (payload.startswith(identifier, start - lead + 224)
+                        and payload.startswith(identifier, start + (lead + 147) // 2)):
+                    return "repeated_descriptor"
+        if tail in (b"\x00\x00K\x00", b"\x00\x00C\x00") and start >= 471:
+            following = 390 if tail[2] == ord("K") else 738
+            if (payload.startswith(bytes(4) + identifier, start - 471)
+                    and payload.startswith(identifier, start - 353)
+                    and payload.startswith(identifier, start + following)):
+                return "compact_descriptor"
+    return None

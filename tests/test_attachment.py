@@ -270,3 +270,22 @@ def test_attachment_section_id_requires_both_exact_72_byte_fields():
     section[1010] ^= 1
     assert attachment.decode_attachment_section_id(section) is None
     assert attachment.decode_attachment_section_id(bytes(1082)) is None
+
+
+@pytest.mark.parametrize("lead,repeat,following,tail,layout", [
+    (637, 224, 392, b"\0\0R\0", "repeated_descriptor"),
+    (467, 114, 390, b"\0\0K\0", "compact_descriptor"),
+    (467, 114, 738, b"\0\0C\0", "compact_descriptor"),
+])
+def test_rich_body_attachment_requires_three_exact_id_copies(lead, repeat, following, tail, layout):
+    identifier = bytes(range(1, 73))
+    path = "Files/S0/7/Attachments/0/fixture.png"
+    encoded_path = ("~/" + path).encode("utf-16-le") + tail
+    start = 800
+    buffer = bytearray(start + following + 72)
+    buffer[start:start + len(encoded_path)] = encoded_path
+    for offset in (start - lead, start - lead + repeat, start + following):
+        buffer[offset:offset + 72] = identifier
+    assert attachment.corroborate_rich_body_attachment_id(buffer, path, identifier) == layout
+    buffer[start + following] ^= 1
+    assert attachment.corroborate_rich_body_attachment_id(buffer, path, identifier) is None
