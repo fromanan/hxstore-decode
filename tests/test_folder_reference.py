@@ -2,7 +2,7 @@ import struct
 
 from hxdecode.folder import (
     decode_folder_record_id_field, decode_message_folder_reference, iter_811f3_folder_identities, iter_folder_root_member_ids,
-    iter_prefix_one_folder_identities,
+    iter_01ae_folder_references, iter_prefix_one_folder_identities,
 )
 
 
@@ -85,3 +85,19 @@ def test_prefix_one_folder_identity_requires_repeated_root_and_length_marker():
         data[offset + 12:offset + 101] = identity
     assert list(iter_prefix_one_folder_identities(42, data, {identity})) == [(57, identity, 100)]
     assert list(iter_prefix_one_folder_identities(43, data, {identity})) == []
+
+
+def test_01ae_folder_references_require_typed_envelope_and_length_field():
+    data = header()
+    data = data[:650]
+    struct.pack_into("<II", data, 8, 1, 642)
+    struct.pack_into("<H", data, 44, 0x01AE)
+    identity = b"a" * 89
+    data[200:289] = identity
+    data[350:439] = identity
+    struct.pack_into("<I", data, 196, 89)
+    struct.pack_into("<I", data, 346, 88)
+    assert list(iter_01ae_folder_references(17, data, {identity}, source_kind="record_slot")) == [
+        (identity, 200),
+    ]
+    assert list(iter_01ae_folder_references(17, data, {identity}, source_kind="blob")) == []

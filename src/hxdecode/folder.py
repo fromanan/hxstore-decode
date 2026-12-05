@@ -27,7 +27,7 @@ from hxdecode.blob import decode_prefix_one_record_id
 from hxdecode.decompress import decode_store_record
 from hxdecode.extract import find_rich_time_block
 from hxdecode.parser import HxStoreFile
-from hxdecode.mixed import decode_mixed_header
+from hxdecode.mixed import decode_mixed_chain_header, decode_mixed_header
 
 # Format type for account container records (hold folder definitions)
 _FORMAT_CONTAINER = 0x0190
@@ -119,6 +119,20 @@ def iter_listed_folder_identities(record_id, data, remote_ids):
             identity = bytes(data[pointer + delta:pointer + delta + 89])
             if len(identity) == 89 and identity in remote_ids:
                 yield header.account_root_id, local_id, identity, pointer, pointer + delta
+
+
+def iter_01ae_folder_references(record_id: int, data: bytes, remote_ids, *, source_kind: str):
+    """Read length-framed immutable folder IDs from validated 0x01ae records."""
+    header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
+    if header is None or header.object_type != 0x01AE:
+        return
+    for identity in remote_ids:
+        if len(identity) != 89:
+            continue
+        for match in re.finditer(re.escape(identity), data):
+            offset = match.start()
+            if offset >= 68 and data[offset - 4:offset] == b"Y\0\0\0":
+                yield identity, offset
 
 
 def iter_prefix_one_folder_identities(root_id: int, data: bytes, remote_ids):

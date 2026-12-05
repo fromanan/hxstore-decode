@@ -3842,3 +3842,12 @@ for each member. All 36 physical witnesses repeat their member ID
 at a distance of 28 bytes. Each target's own ID is independently
 verified by the prefix-one header. These links establish physical
 relationships without an assigned mailbox role.
+
+Two `0x01ae` records carry 15 length-framed immutable folder
+ID occurrences. Each 89-byte value has a four-byte little-endian
+length immediately before it and includes a known mailbox GUID
+at relative byte four. Every occurrence agrees with the account
+of its matching sync catalog ID. These records repeat already
+known folders without a verified local folder pointer or decoded
+display-name field. The third sampled `0x01ae` object has no
+matching immutable folder ID.
