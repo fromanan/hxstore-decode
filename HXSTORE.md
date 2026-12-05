@@ -4396,3 +4396,12 @@ The observed 3,084 external references across 438 bodies include
 17 in the message reported by the user. This audit did not fetch
 external images. An unsupported embedded image retains an HTML
 placeholder with safe layout attributes and no original payload.
+
+Six previously unresolved Content-IDs have an explicit path
+candidate and a typed attachment path in their owning body blob.
+For each ID, exactly one candidate matched all independently
+linked files of the same Content-ID byte-for-byte across at
+least two other messages and two distinct file paths. The
+importer records the verified ownership and byte digest.
+All six image routes returned HTTP 200 after the cache refresh,
+leaving 116 locally available and 32 unresolved Content-IDs.
