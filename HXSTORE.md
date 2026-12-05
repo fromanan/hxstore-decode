@@ -1906,6 +1906,13 @@ each value. A local fixture accepted 90 previously unlinked complete
 messages with unique primary IDs and verified folders. None had an
 identical rendered body in the existing cache.
 
+A later check recovered 33 more blobs whose primary ID appeared
+among candidate strings in other cached mail. Every competing
+record had an independently confirmed different ID and a different
+subject and all three envelope timestamps. None of the 33 shared
+rendered HTML with an existing record, and each primary ID had
+one anchored occurrence across the decoded prefix-three blobs.
+
 Eight further prefix-three messages passed the same envelope, folder,
 and body checks but contained 11 inline content IDs without verified
 local image paths. The importer preserves the complete HTML and
