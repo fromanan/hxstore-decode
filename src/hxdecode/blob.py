@@ -252,6 +252,19 @@ def iter_prefix_one_member_pairs(payload: bytes, root_id: int, candidate_ids):
             start = offset + 1
 
 
+def iter_prefix_one_016a_references(payload: bytes, root_id: int, candidate_ids):
+    """Find framed IDs corroborated by complete top-level 0x016a headers."""
+    candidates = set(candidate_ids) - {0, root_id}
+    if (not candidates or not root_id or decode_prefix_one_record_id(payload) is None
+            or payload[37:43] != struct.pack("<HI", 0x0167, root_id)):
+        return
+    for candidate in sorted(candidates):
+        field = struct.pack("<HII", 0x02F8, candidate, 0)
+        offset = payload.find(field, 71)
+        if offset >= 71 and payload.find(field, offset + 1) == -1:
+            yield candidate, offset + 2
+
+
 def decode_prefix_one_metadata_ids(payload: bytes) -> tuple[int, int] | None:
     """Return the independently repeated self ID and reference in prefix-one metadata."""
     record_id = decode_prefix_one_record_id(payload)

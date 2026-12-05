@@ -264,3 +264,18 @@ def test_prefix_one_index_entries_require_repeated_ids_and_stride():
     assert [(entry.offset, entry.repeated_record_id) for entry in entries] == [(4, 21), (197, 22)]
     struct.pack_into("<I", payload, 197 + 108, 0)
     assert not list(iter_prefix_one_index_entries(bytes(payload), record_id))
+
+
+def test_prefix_one_016a_references_require_root_and_unique_framed_members():
+    from hxdecode.blob import iter_prefix_one_016a_references
+
+    root, member, unrelated = 101, 201, 301
+    payload = bytearray(100)
+    payload[:16] = bytes.fromhex("01000000f00105000000000000003700")
+    struct.pack_into("<HI", payload, 37, 0x0167, root)
+    struct.pack_into("<HII", payload, 71, 0x02F8, member, 0)
+    struct.pack_into("<HII", payload, 83, 0x02F8, unrelated, 1)
+    assert list(iter_prefix_one_016a_references(payload, root, [member, unrelated])) == [(member, 73)]
+    assert list(iter_prefix_one_016a_references(payload, root + 1, [member])) == []
+    payload.extend(payload[71:81])
+    assert list(iter_prefix_one_016a_references(payload, root, [member])) == []

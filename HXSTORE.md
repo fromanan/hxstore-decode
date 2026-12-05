@@ -4026,3 +4026,19 @@ none of the 32 typed quoted-header rows matched either pair's
 decoded subjects, and neither disputed address appeared in either
 pair's local recipient candidates. The importer keeps these
 pairs separate pending an independently verified sender role.
+
+### Framed references to top-level 0x016a records
+
+Eight headers across three local IDs have the same byte-48 root
+field. Four completely decoded 0x811f3 slots carry that root ID.
+None contains any of the three member IDs in either byte order.
+
+Four completely decoded prefix-one blobs across two payload lengths
+independently carry the root ID in a field tagged 0x0167 at byte 37.
+Each contains all three local IDs once in fields prefixed by 0x02f8
+and followed by a zero word, for 12 physical links. The exact offsets
+agree across both copies of each length and differ between lengths.
+The importer exposes the corroborated references in
+`hxstore_prefix_one_016a_references`. The references do not establish
+that the blobs are copies of the slots or that the members represent
+attachments, recipients, or categories.
