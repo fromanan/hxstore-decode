@@ -230,6 +230,14 @@ _VARIABLE_INLINE_SEPARATORS = (
     rb"\x00\x00\x0e\x32\x0e\x51\x0e.\x0e.\x0e...(?:\x0d.){3}\x0d...\x0d...\x0e..."
     rb"\x0d\x20..\x0d\x20..\x0d...\x0d...\x0d\x26\x0d\x1c.."
     rb"\x0d...\x0d...\x0d...\x0e...\x0e.{9}(?:\xff.\x82\x12){4}\x00",
+    re.escape(bytes.fromhex(
+        "00000e320e510e020e250e210d030d030d1e07330e350e7e0e250101010100"
+    )),
+    re.escape(bytes.fromhex(
+        "00000e320e510e020e250e210e090d2a0d030d240d1c0e0a0d240e020e1a0d260d200e230d20"
+        "0d220d260d1e0d280d200d260d1c0e020d2a0d200d200d2a0e090e0a0d280e230e0a0d240e09"
+        "01010101fff28212ffee8212ffea8212ffe6821200"
+    )),
 )
 
 

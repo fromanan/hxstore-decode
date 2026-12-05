@@ -1916,3 +1916,10 @@ separated by a null character. Three samples matched attachments
 independently assigned to the same messages. The decoder checks
 the exact distances and recurring header and descriptor signatures.
 The cache applies the ownership checks used for variable layouts.
+
+Two additional sequences matched independently owned attachment
+paths. One uses a 31-byte separator with an alternate suffix.
+The other uses a 97-byte separator with a different internal
+sequence and four terminal descriptor fields. Both require exact
+separator bytes and the same ownership corroboration as the
+variable layouts.
