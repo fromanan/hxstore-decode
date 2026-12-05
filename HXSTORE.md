@@ -3553,3 +3553,11 @@ in at least one copy, and none was reciprocal. Offset 36 repeated
 the owning record's ID in all 70 catalog-linked control copies.
 The discrepant offset-36 IDs are evidence of a separate relationship
 or copy layout. The observed field cannot establish parentage.
+
+Across 224 validated typed folder copies, the decoder's byte-36 field
+repeated the owning record ID in 120 copies. All 104 remaining copies
+pointed to another typed folder under the same root, yielding 90
+distinct directed pairs. No source had conflicting values across
+copies, and no pair pointed back. The field is recoverable as a local
+folder-record relationship. Its role in mailbox identity and folder
+hierarchy remains unverified.

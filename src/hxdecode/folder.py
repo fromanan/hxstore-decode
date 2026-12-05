@@ -92,6 +92,15 @@ def decode_message_folder_reference(record_id, data):
     return header.account_root_id, ref, offset
 
 
+def decode_folder_record_id_field(record_id, data):
+    """Return the root and byte-36 ID of a typed folder without assigning semantics."""
+    header = decode_mixed_header(record_id, data)
+    if header is None or header.object_name != "folder" or not header.account_root_id:
+        return None
+    field, = struct.unpack_from("<I", data, 36)
+    return (header.account_root_id, field) if field else None
+
+
 def iter_listed_folder_identities(record_id, data, remote_ids):
     """Yield typed local pointers paired with exact immutable IDs in folder listings."""
     header = decode_mixed_header(record_id, data)

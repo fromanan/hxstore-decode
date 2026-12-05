@@ -1,6 +1,8 @@
 import struct
 
-from hxdecode.folder import decode_message_folder_reference, iter_folder_root_member_ids
+from hxdecode.folder import (
+    decode_folder_record_id_field, decode_message_folder_reference, iter_folder_root_member_ids,
+)
 
 
 def test_folder_root_member_requires_the_complete_repeated_group():
@@ -43,3 +45,17 @@ def test_rejects_wrong_account_wrong_type_and_conflicting_layouts():
     assert decode_message_folder_reference(17, data) == (42, 91, 1182)
     struct.pack_into("<H", data, 44, 0x4D)
     assert decode_message_folder_reference(17, data) is None
+
+
+def test_folder_record_id_field_requires_typed_header_and_nonzero_id():
+    data = header()
+    struct.pack_into("<I", data, 36, 91)
+    assert decode_folder_record_id_field(17, data) is None
+    struct.pack_into("<H", data, 44, 0x4D)
+    assert decode_folder_record_id_field(17, data) == (42, 91)
+    assert decode_folder_record_id_field(18, data) is None
+    assert decode_folder_record_id_field(17, data[:63]) is None
+    struct.pack_into("<I", data, 36, 17)
+    assert decode_folder_record_id_field(17, data) == (42, 17)
+    struct.pack_into("<I", data, 36, 0)
+    assert decode_folder_record_id_field(17, data) is None
