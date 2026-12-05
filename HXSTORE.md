@@ -1530,3 +1530,20 @@ matched either file timestamp within 60 seconds. Size alone does not
 identify those files. For decoded paths already assigned to a message,
 the timestamp check can distinguish same-message attachment descriptors
 when size agrees and both candidate directions are unique.
+
+### Category evidence in companion files
+
+Neither HFL companion contained any of the six confirmed OMC
+catalog ID pairs in the same opposite-endian layout and 44-byte
+spacing seen in the decoded HxStore catalog. Neither contained
+the HxStore file magic or the known .NET timestamp sentinel.
+An identity control sampled 24 independently linked messages.
+Across the two files, none of the 72 immutable-ID representations,
+96 network-ID representations, or 48 Internet Message-ID
+representations matched. The controls used literal text and, where
+applicable, full decoded binary identifiers. These checks cover
+uncompressed occurrences only. HFL framing remains unverified.
+
+All eight legacy SQLite category definitions had an empty Exchange
+GUID field. That field supplies no category key to bridge from
+the legacy catalog to New Outlook messages.
