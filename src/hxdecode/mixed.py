@@ -186,17 +186,7 @@ def iter_811f3_container_members(record_format: int, data: bytes, candidate_ids,
     if record_format != 0x811F3 or len(data) != 224_142:
         return
     if object_type == 0x0120:
-        positions = {}
-        for candidate in set(candidate_ids) - {0}:
-            marker = struct.pack("<II", candidate, 0)
-            for match in re.finditer(re.escape(marker), data):
-                if 64 <= match.start() <= len(data) - 18:
-                    positions[match.start()] = candidate
-        seen = set()
-        for offset, candidate in sorted(positions.items()):
-            if candidate not in seen and (offset - 18 in positions or offset + 18 in positions):
-                seen.add(candidate)
-                yield candidate, offset
+        yield from iter_search_session_rows(data, candidate_ids)
         return
 
     distances = {
@@ -230,6 +220,21 @@ def _iter_container_id_groups(data, candidate_ids, distances):
                 yield candidate, offset
                 break
             start = offset + 1
+
+
+def iter_search_session_rows(data: bytes, candidate_ids):
+    """Read known session IDs in adjacent 18-byte rows of a verified root."""
+    positions = {}
+    for candidate in set(candidate_ids) - {0}:
+        marker = struct.pack("<II", candidate, 0)
+        for match in re.finditer(re.escape(marker), data):
+            if 64 <= match.start() <= len(data) - 18:
+                positions[match.start()] = candidate
+    seen = set()
+    for offset, candidate in sorted(positions.items()):
+        if candidate not in seen and (offset - 18 in positions or offset + 18 in positions):
+            seen.add(candidate)
+            yield candidate, offset
 
 
 def iter_033c_container_members(record_format: int, data: bytes, candidate_ids):

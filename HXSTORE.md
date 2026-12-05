@@ -3946,3 +3946,12 @@ contain 6, 9, and 5 refining-query objects, respectively. The
 objects describe result facets. No category refiner or evidence
 of an applied category filter was found. The fourth linked root,
 an `0x08b0` slot, contains no such document.
+
+The three short prefix-eight blobs also carry adjacent 18-byte
+search-session rows with an ID and a zero word. Using the
+independently validated `0x811f3` session list as the candidate set,
+the short blobs have adjacent groups of four, 18, and two IDs.
+The refiner JSON starts 3,079 to 7,810 bytes from the nearest
+validated row. Neither that distance nor the session IDs establish
+which search produced the facet document. No explicit query-text
+or category fields were decoded from the eight prefix-eight blobs.

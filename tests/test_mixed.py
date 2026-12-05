@@ -2,7 +2,7 @@ import struct
 
 from hxdecode.mixed import (
     decode_01ad_prefix_eight_reference, decode_calendar_0172_reference, decode_prefix_one_member_reference, decode_0049_alternate_reference, decode_00aa_folder_reference, decode_0219_address, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
-    iter_mixed_chain_repeated_ids, iter_mixed_root_members,
+    iter_mixed_chain_repeated_ids, iter_mixed_root_members, iter_search_session_rows,
 )
 
 
@@ -505,3 +505,11 @@ def test_prefix_eight_refiner_documents_require_typed_shape_and_termination():
     assert [offset for offset, _ in iter_prefix_eight_refiner_documents(blob, 42)] == [200]
     assert list(iter_prefix_eight_refiner_documents(blob[:-2], 42)) == []
     assert list(iter_prefix_eight_refiner_documents(blob, 43)) == []
+
+
+def test_search_session_rows_work_for_short_prefix_eight_copies():
+    data = bytearray(1000)
+    for offset, identifier in ((100, 57), (118, 58), (136, 59), (800, 60)):
+        struct.pack_into("<II", data, offset, identifier, 0)
+    assert list(iter_search_session_rows(data, {57, 58, 60})) == [(57, 100), (58, 118)]
+    assert list(iter_search_session_rows(data, {57, 60})) == []
