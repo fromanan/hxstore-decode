@@ -1357,3 +1357,12 @@ matched a unique length-valid `0x02B0` slot with that ID. Of those
 92 targets, 22 were also corroborated by the Cola index. The
 reference establishes a candidate relationship to a rich slot.
 The purpose of the referencing metadata remains unverified.
+
+A field audit found two payload size groups among 333 small metadata
+slots. The 133 slots with 280-byte payloads all contained the same
+single extracted UTF-16LE string. The other 200 had more variable
+text. The scan found no URL, email address, ISO date, or attachment
+path at the start of an extracted string. None of the 92 linked
+slots contained its target's exact send, receive, or available
+display timestamp as a little-endian .NET tick value. The repeated
+identifier remains the evidence for the candidate relationship.
