@@ -92,6 +92,25 @@ def decode_message_folder_reference(record_id, data):
     return header.account_root_id, ref, offset
 
 
+def iter_listed_folder_identities(record_id, data, remote_ids):
+    """Yield typed local pointers paired with exact immutable IDs in folder listings."""
+    header = decode_mixed_header(record_id, data)
+    if not header or header.object_name != "folder" or not header.account_root_id:
+        return
+    marker = struct.pack("<III", 0, 2, header.account_root_id)
+    for match in re.finditer(re.escape(marker), data):
+        pointer = match.start() - 4
+        if pointer < 64:
+            continue
+        local_id, = struct.unpack_from("<I", data, pointer)
+        if not local_id or local_id == record_id:
+            continue
+        for delta in (1220, 1221):
+            identity = bytes(data[pointer + delta:pointer + delta + 89])
+            if len(identity) == 89 and identity in remote_ids:
+                yield header.account_root_id, local_id, identity, pointer, pointer + delta
+
+
 def decode_rich_message_folder_reference(
     data: bytes, record_format: int | None = None,
 ) -> tuple[int, int, int] | None:

@@ -159,3 +159,18 @@ def test_folder_guid_tail_checks_all_three_end_relative_fields():
         payload[start:start + 72] = guid.encode("utf-16-le")
     assert decode_folder_guid_tail(payload) == guids
     assert decode_folder_guid_tail(payload[:-1]) == ()
+
+
+def test_folder_listing_pairs_pointer_with_exact_known_remote_id():
+    from hxdecode.folder import iter_listed_folder_identities
+
+    data = bytearray(1500)
+    struct.pack_into("<IIHHI", data, 8, 1, len(data), 6, 0x0570, 21)
+    struct.pack_into("<H", data, 44, 0x004D)
+    struct.pack_into("<I", data, 48, 22)
+    struct.pack_into("<IIII", data, 80, 23, 0, 2, 22)
+    identity = bytes(range(1, 90))
+    data[1300:1389] = identity
+    assert list(iter_listed_folder_identities(21, data, {identity})) == [(22, 23, identity, 80, 1300)]
+    assert not list(iter_listed_folder_identities(20, data, {identity}))
+    assert not list(iter_listed_folder_identities(21, data[:1388], {identity}))
