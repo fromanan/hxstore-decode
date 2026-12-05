@@ -739,3 +739,19 @@ def test_recipient_history_counts_distinct_lists_without_exporting_values(tmp_pa
     assert (coverage.observations, coverage.omitted_observations) == (4, 1)
     assert (coverage.visible_observations, coverage.redacted_observations) == (2, 2)
     assert (coverage.distinct_explicit_lists, coverage.conflicting_timestamps) == (3, 1)
+
+
+def test_folder_order_provenance_distinguishes_responses_with_the_same_time(tmp_path):
+    first = "<View><ImmId>first</ImmId><DisplayName>First</DisplayName></View>"
+    second = "<View><ImmId>second</ImmId><DisplayName>Second</DisplayName></View>"
+    third = "<View><ImmId>third</ImmId><DisplayName>Third</DisplayName></View>"
+    write_log(tmp_path, "GetFolder", 1, first + second)
+    write_log(tmp_path, "GetFolder", 2, first + second)
+    write_log(tmp_path, "GetFolder", 3, third)
+    entries = {entry.folder_id: entry for entry in SyncFolderIndex(tmp_path).folder_catalog()}
+    assert entries["first"].response_order_key == entries["second"].response_order_key
+    assert entries["first"].response_order_key != entries["third"].response_order_key
+    assert entries["first"].response_position == entries["third"].response_position == 0
+    write_log(tmp_path, "GetFolder", 4, first + third)
+    entries = {entry.folder_id: entry for entry in SyncFolderIndex(tmp_path).folder_catalog()}
+    assert entries["first"].response_order_key is None

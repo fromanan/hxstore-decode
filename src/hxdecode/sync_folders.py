@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import gzip
+import hashlib
 from pathlib import Path
 import re
 from uuid import UUID
@@ -273,6 +274,7 @@ class FolderCatalogEntry:
     sort_position: str | None = None
     response_position: int | None = None
     unread_count: int | None = None
+    response_order_key: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -323,8 +325,9 @@ class SyncFolderIndex:
         account, stamp = context.get("AccountId"), context.get("LogTime")
         if not account or not stamp:
             return
-        for position, view in enumerate(node for node in root.iter() if tag(node) == "View"):
-            info = fields(view)
+        views = [fields(node) for node in root.iter() if tag(node) == "View"]
+        order_key = hashlib.sha256("\0".join(view.get("ImmId", "") for view in views).encode()).hexdigest()
+        for position, info in enumerate(views):
             key = (account, info.get("ImmId"))
             label = info.get("DisplayName", "")
             if not label or is_diagnostic_token(label):
@@ -341,6 +344,7 @@ class SyncFolderIndex:
                     visible_value(info.get("SortPosition_Substrate")),
                     position,
                     int(raw_unread) if raw_unread.isascii() and raw_unread.isdecimal() and len(raw_unread) <= 10 else None,
+                    order_key,
                 )
                 previous = self._folders.get(key)
                 if previous is None or stamp > previous.observed_at:
@@ -357,6 +361,7 @@ class SyncFolderIndex:
                         entry.sort_position if entry.sort_position == previous.sort_position else None,
                         entry.response_position if entry.response_position == previous.response_position else None,
                         entry.unread_count if entry.unread_count == previous.unread_count else None,
+                        entry.response_order_key if entry.response_order_key == previous.response_order_key else None,
                     )
 
     def folder_catalog(self):
