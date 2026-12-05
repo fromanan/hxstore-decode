@@ -2411,3 +2411,11 @@ compressed size, and record ID. It retains the same class, unique
 candidate Message-ID, local timestamps, physical folder reference,
 and complete HTML required for local meeting recovery. Its identity
 comes from the index and local record, with the sync item ID unset.
+
+Three complete `0x10013` meeting header slots point to separately
+cached meeting body slots. Their header pointers name unique slot IDs,
+and their Internet Message-ID candidates, meeting classes, local folder
+references, and display, sent, and received timestamps agree with the
+cached bodies. The cache retains these physical header relationships
+without creating duplicate mailbox rows. Other meeting slots sharing
+a Message-ID candidate still require these independent checks.
