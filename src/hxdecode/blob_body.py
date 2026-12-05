@@ -9,7 +9,8 @@ import struct
 
 from hxdecode.blob import BlobDecode
 from hxdecode.body import (
-    extract_html_body, has_closed_html, html_to_text, iter_repeated_body_hash_fields, message_id_candidates, read_efm_body,
+    SECONDARY_BODY_HASH_OFFSETS, extract_html_body, has_closed_html, html_to_text, iter_repeated_body_hash_fields,
+    message_id_candidates, read_efm_body,
 )
 from hxdecode.files import resolve_profile_file
 from hxdecode.mixed import decode_mixed_header
@@ -51,6 +52,7 @@ class BlobBodyIndex:
 
         self._offsets_by_times: dict[tuple[str, datetime, datetime], set[int]] = {}
         self._offsets_by_identity: dict[tuple[str, datetime], set[int]] = {}
+        self._secondary_hashes_by_offset: dict[int, frozenset[int]] = {}
         self._network_ids_by_offset: dict[int, frozenset[str]] = {}
         self._offsets_by_hash: dict[tuple[str, int], set[int]] = {}
         self._by_offset: dict[int, tuple[BlobBody, frozenset[str], datetime | None]] = {}
@@ -87,6 +89,11 @@ class BlobBodyIndex:
             self._network_ids_by_offset[blob.offset] = frozenset(
                 value.lower() for value in strings
                 if re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value)
+            )
+            secondary = [struct.unpack_from("<i", payload, offset)[0]
+                         for offset in SECONDARY_BODY_HASH_OFFSETS if offset + 4 <= len(payload)]
+            self._secondary_hashes_by_offset[blob.offset] = frozenset(
+                key for key in secondary if key and key not in keys and secondary.count(key) == 1
             )
         if when is None:
             return
@@ -156,22 +163,31 @@ class BlobBodyIndex:
         offsets = self._offsets_by_hash.get((message_id, int(observed_key)), ())
         return self._match_preview(offsets, frozenset({message_id}), preview, message_id)
 
-    def resolve_indexed_network_body(
-        self, offsets: set[int], message_id: str, network_id: str, observed_key: str,
+    def resolve_network_body(
+        self, message_id: str, network_id: str, observed_key: str,
         display_at: datetime, sent_at: datetime, received_at: datetime,
+        *, indexed_offsets: set[int] | None = None,
     ) -> BlobBody | None:
-        """Confirm an indexed body with the exact IDs, timestamps, and paired hash."""
-        if len(offsets) != 1 or not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
+        """Require exact IDs, timestamps, and a hash for one complete body."""
+        if not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
             return None
-        offset = next(iter(offsets))
-        if (
-            offset not in self._offsets_by_hash.get((message_id, int(observed_key)), ())
-            or offset not in self._offsets_by_times.get((message_id, sent_at, received_at), ())
-            or network_id not in self._network_ids_by_offset.get(offset, ())
-        ):
-            return None
-        body, _, when = self._by_offset[offset]
-        return body if when == display_at else None
+        key = int(observed_key)
+        offsets = self._offsets_by_times.get((message_id, sent_at, received_at), set())
+        if indexed_offsets is not None:
+            if len(indexed_offsets) != 1:
+                return None
+            offsets = offsets & indexed_offsets
+        paired = self._offsets_by_hash.get((message_id, key), ())
+        candidates = {}
+        for offset in sorted(offsets):
+            if network_id not in self._network_ids_by_offset.get(offset, ()):
+                continue
+            if offset not in paired and (indexed_offsets is not None or key not in self._secondary_hashes_by_offset.get(offset, ())):
+                continue
+            body, _, when = self._by_offset[offset]
+            if when == display_at:
+                candidates.setdefault(body.html, body)
+        return next(iter(candidates.values())) if len(candidates) == 1 else None
 
     def resolve_indexed(
         self, offsets: set[int], display_time: datetime | None, confirmed_message_id: str | None,

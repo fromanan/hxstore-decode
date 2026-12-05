@@ -51,6 +51,9 @@ def message_id_candidate(strings: list[str]) -> str | None:
     return next(iter(candidates)) if len(candidates) == 1 else None
 
 
+SECONDARY_BODY_HASH_OFFSETS = (1675, 2445)
+
+
 def iter_repeated_body_hash_fields(payload: bytes):
     """Yield offsets and signed keys from duplicated hash fields in rich layouts."""
     for offset in (1671, 2441, 2449, 2457):
@@ -72,7 +75,7 @@ def corroborate_body_hash_offset(
     offsets = [offset for offset, key in iter_repeated_body_hash_fields(payload) if key == value]
     if not offsets and network_id_matches and value:
         expected = struct.pack("<i", value)
-        offsets = [offset for offset in (1675, 2445) if payload[offset:offset + 4] == expected]
+        offsets = [offset for offset in SECONDARY_BODY_HASH_OFFSETS if payload[offset:offset + 4] == expected]
     return offsets[0] if len(offsets) == 1 else None
 
 
