@@ -1649,3 +1649,10 @@ category hits were embedded in longer alphanumeric tokens.
 No record contained both markers, and none of the tested
 category-specific field names occurred in these hits. These
 records provide no verified per-message category assignment.
+
+Three additional sync-only bodies shared the same repeated record ID
+at offsets 39, 59, 67, 87, and 107. One used prefix 4 with the meeting
+request class. The other two used prefix 2 with the out-of-office
+template class as the first extracted string. Both out-of-office
+record IDs agreed with their Cola entries. The decoder recognizes
+these layouts without treating other note subtypes as ordinary mail.
