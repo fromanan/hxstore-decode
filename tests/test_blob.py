@@ -1,10 +1,12 @@
 import random
 import struct
 
+from click.testing import CliRunner
 import pytest
 from lz4.block import compress
 
 from hxdecode.blob import iter_blob_decodes
+from hxdecode.cli import cli
 from hxdecode.constants import HXSTORE_MAGIC, PAGE_SIZE, SLOT_SIZE
 from hxdecode.parser import HxStoreFile
 
@@ -66,6 +68,20 @@ def test_invalid_blob_exports_prefix_diagnostics_without_payload(tmp_path):
     assert (result.decoded_prefix_bytes, result.failure_reason, result.prefix_record_id) == (71, "zero_offset", 123)
     assert result.decoded_prefix == bytes(prefix)
     assert result.compressed_bytes_remaining == len(b"trailer")
+
+
+@pytest.mark.parametrize("closing_tag", [b"</html>", b""])
+def test_object_audit_reports_failed_blob_evidence_without_content(tmp_path, closing_tag):
+    prefix = "IPM.Note\0".encode("utf-16-le") + b"<html>Private fixture body" + closing_tag
+    compressed = b"\xf0" + bytes([len(prefix) - 15]) + prefix + b"\0\0"
+    with store_with(tmp_path, header(len(compressed), 200) + compressed) as store:
+        result = CliRunner().invoke(cli, ["audit", "--objects", "--path", str(store.path)])
+
+    assert result.exit_code == 0, result.output
+    assert "blob_status_invalid_lz4: 1" in result.output
+    assert "blob_failure_with_mail_class: 1" in result.output
+    assert ("blob_failure_with_closed_html: 1" in result.output) == bool(closing_tag)
+    assert "Private fixture body" not in result.output
 
 
 def test_rejects_short_output_and_bounded_sizes(tmp_path):
