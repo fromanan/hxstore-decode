@@ -3600,3 +3600,16 @@ local file and 340 had one without a cached message link. None matched
 both size and filename. These comparisons include only exact lengths
 and available decoded filename evidence. Neither branch supplied an
 additional ownership-verified attachment link.
+
+The attachment-retention audit found 1,719 exact-ID archived records
+and eight path-keyed local archives. None matched an unavailable
+descriptor by account and attachment ID, or by the exact known path
+and expected size for the path-keyed archive. Two equivalent-byte
+attachments were already served successfully from retention.
+
+There were also 80 live, linked descriptors without an archived
+record. All 80 used the non-exact file-identity path and agreed with
+the acknowledged download length. None agreed with the descriptor
+length or had corroborating typed section or HFL attachment ID
+evidence. This accounts for the live-versus-archive coverage gap
+without treating those paths as exact-ID archival candidates.
