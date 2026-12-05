@@ -1632,3 +1632,20 @@ value recurred within its companion. No value matched either byte
 order of any of 4,054 independently observed network message
 UUIDs. The evidence supports a repeated record identifier field,
 but supplies no message ownership or category relationship.
+
+The validated inner record API exposes the raw identifier, the
+little-endian 64-bit word at offset 16, the three unclassified
+32-bit header words, and the bounded body. The greatest observed
+offset-16 values, interpreted as nanoseconds since the current
+Mac boot, came within approximately 60 seconds and 4 milliseconds
+of the two companions' modification times. This supports a
+boot-relative clock interpretation on this host. The API leaves
+the value raw because files from earlier boots need separate
+epoch evidence.
+
+A record-level scan found 466 records containing `IPM.Note`
+and 177 containing the ASCII substring `Category`. All 177
+category hits were embedded in longer alphanumeric tokens.
+No record contained both markers, and none of the tested
+category-specific field names occurred in these hits. These
+records provide no verified per-message category assignment.

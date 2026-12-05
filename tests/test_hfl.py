@@ -64,3 +64,14 @@ def test_hfl_record_lengths_must_consume_the_entire_payload():
     ]
     assert list(iter_hfl_records(first + second[:-1])) == []
     assert list(iter_hfl_records(first + second + b"x")) == []
+
+
+def test_hfl_record_exposes_raw_header_and_bounded_body():
+    from hxdecode.hfl import HflRecordHeader, iter_hfl_records
+
+    identifier = bytes(range(16))
+    payload = struct.pack("<16sQIIHHI", identifier, 12000, 7, 11, 48, 40, 13) + b"12345678"
+    record, = iter_hfl_records(payload)
+    assert record.header(payload) == HflRecordHeader(identifier, 12000, 7, 11, 13)
+    assert record.body(payload) == b"12345678"
+    assert repr(identifier) not in repr(record.header(payload))

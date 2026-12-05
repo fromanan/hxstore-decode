@@ -1,6 +1,6 @@
 """Read structural frame boundaries in Outlook HFL companions."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import struct
 from collections.abc import Iterator
 
@@ -89,6 +89,24 @@ def _decode_hfl_frame_at(data: bytes, start: int, limit: int) -> Iterator[tuple[
 class HflRecord:
     offset: int
     size: int
+
+    def body(self, payload: bytes) -> bytes:
+        """Return the data after the validated inner header."""
+        return payload[self.offset + 40:self.offset + self.size]
+
+    def header(self, payload: bytes) -> "HflRecordHeader":
+        """Read the inner identifier, clock, and unclassified header words."""
+        return HflRecordHeader(*struct.unpack_from("<16sQII", payload, self.offset),
+                               struct.unpack_from("<I", payload, self.offset + 36)[0])
+
+
+@dataclass(frozen=True, slots=True)
+class HflRecordHeader:
+    identifier: bytes = field(repr=False)
+    clock_value: int
+    word_24: int
+    word_28: int
+    word_36: int
 
 
 def iter_hfl_records(payload: bytes) -> Iterator[HflRecord]:
