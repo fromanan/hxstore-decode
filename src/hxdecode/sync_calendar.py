@@ -92,6 +92,23 @@ def _appointment_participants(node):
     return tuple(participants)
 
 
+def _exceptional_properties(node):
+    properties = {}
+    for child in node:
+        if tag(child) != "ExceptionalProperty" or len(child):
+            continue
+        value = (child.text or "").strip()
+        match = re.fullmatch(r"([A-Za-z][A-Za-z0-9_]{0,63}) \(([0-9]{1,6})\)", value)
+        if match is None:
+            continue
+        name, number = match.groups()
+        code = int(number)
+        if code in properties and properties[code] != name:
+            return ()
+        properties[code] = name
+    return tuple(sorted(properties.items()))
+
+
 @dataclass(frozen=True, slots=True)
 class AppointmentObservation:
     """A historical server observation, independent of HxStore record identity."""
@@ -131,6 +148,7 @@ class AppointmentObservation:
     reminder_is_set: bool | None = None
     created_at: datetime | None = None
     last_modified_at: datetime | None = None
+    exceptional_properties: tuple[tuple[int, str], ...] = ()
 
 
 def iter_appointment_observations(
@@ -220,6 +238,8 @@ def iter_appointment_observations(
                 reminder_is_set=boolean(entry.get("IsReminderSet")),
                 created_at=sync_timestamp(entry.get("CreatedTime", "")),
                 last_modified_at=sync_timestamp(entry.get("LastModifiedTime", "")),
+                exceptional_properties=_exceptional_properties(node)
+                if entry.get("CalendarItemType") == "Exception (2)" else (),
             )
 
 

@@ -170,3 +170,19 @@ def test_global_object_id_validation_and_exception_date():
     assert decode_global_object_id(prefix + "07ea0c05" + remainder) == (clean, date(2026, 12, 5))
     assert decode_global_object_id(prefix + "07ea0200" + remainder) is None
     assert decode_global_object_id(clean[:-2]) is None
+
+
+def test_typed_exception_properties_preserve_repeated_fields(tmp_path):
+    fields = event_fields() + "<CalendarItemType>Exception (2)</CalendarItemType>"
+    flags = (
+        "<ExceptionalProperty>ResponseTime (16)</ExceptionalProperty>"
+        "<ExceptionalProperty>Title (1)</ExceptionalProperty>"
+        "<ExceptionalProperty>Title (1)</ExceptionalProperty>"
+        "<ExceptionalProperty>malformed</ExceptionalProperty>"
+    )
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{fields}{flags}</Item>")
+    conflict = "<ExceptionalProperty>Body (1)</ExceptionalProperty>"
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{fields}{flags}{conflict}</Item>", index=2)
+    first, second = iter_appointment_observations(tmp_path)
+    assert first.exceptional_properties == ((1, "Title"), (16, "ResponseTime"))
+    assert second.exceptional_properties == ()
