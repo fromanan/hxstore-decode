@@ -1974,3 +1974,12 @@ Thread-Topic, or Message-ID headers in 2,584 decoded mail
 slots and 4,672 decoded mail blobs. A quoted header can survive
 when the corresponding original message is absent from the
 profile cache.
+
+### External body file coverage
+
+The EFMData reference iterator preserves explicit contained paths
+in decoded payloads, including references to files missing locally.
+A scan found 16 local files with complete HTML and multiple cases
+where the same path occurred in many physical payloads. Only
+independently corroborated body provenance identifies the owning
+message.

@@ -196,3 +196,11 @@ def test_extracts_complete_quoted_headers_without_inferring_a_timestamp():
         body.QuotedMessageHeader("Sender <sender@example.test>", "Tuesday, May 5, 2026 2:04 PM",
                                  "Recipient", "Fixture subject", cc="Copy")
     ]
+
+
+def test_efm_body_references_inventory_keeps_missing_contained_paths(tmp_path):
+    candidate = "~/Files/S0/23/EFMData/fixture.dat"
+    wrong_section = "~/Files/S0/23/Attachments/fixture.dat"
+    traversal = "~/Files/S0/23/EFMData/../../other.dat"
+    payload = utf16_strings(candidate, candidate, wrong_section, traversal)
+    assert list(body.iter_efm_body_references(tmp_path, payload)) == [tmp_path / candidate[2:]]

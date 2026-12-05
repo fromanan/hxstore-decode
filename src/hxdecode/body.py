@@ -411,3 +411,16 @@ def iter_quoted_message_headers(text: str) -> Iterator[QuotedMessageHeader]:
         values = {name: value.strip() or None if value else None for name, value in match.groupdict().items()}
         if all(values[name] for name in ("sender", "sent", "to", "subject")):
             yield QuotedMessageHeader(**values)
+
+
+def iter_efm_body_references(profile: Path, payload: bytes) -> Iterator[Path]:
+    """Yield contained EFMData paths without assigning them to mail records."""
+    if b"E\0F\0M\0D\0a\0t\0a\0" not in payload:
+        return
+    references = set()
+    for value in extract_utf16le_strings(payload):
+        if value.endswith(".dat"):
+            path = resolve_profile_file(profile, value, "EFMData")
+            if path is not None and path not in references:
+                references.add(path)
+                yield path
