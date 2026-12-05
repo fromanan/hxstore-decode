@@ -2614,6 +2614,12 @@ on its confirmed Internet Message-ID, independently decoded blob ID,
 local folder, and sent, received, and display timestamps. The cache
 now records that second physical source without adding a mail row.
 
+One index-addressed `0x02B0` slot stopped 68 bytes short but
+contained the exact closed HTML of an already verified indexed
+body. Its Internet Message-ID, record ID, folder, and three
+timestamps also agreed. The cache links the second body copy
+while preserving its length-mismatch status.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,
