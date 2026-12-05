@@ -3966,3 +3966,16 @@ typed search results. The facet bucket documents and their nearby
 session rows remain independently recoverable, but these exact
 checks do not associate them with a particular sync request,
 message, or search result set.
+
+A refreshed identity audit covered all 469 top-level `0x00c9`
+records, representing 363 local IDs and 405 distinct payloads.
+Ninety-eight physical copies were index-backed. None contained
+an exact immutable mail ID from the canonical or search-only
+inventory, an Internet Message-ID, a mail class marker, HTML,
+or a known immutable folder ID. Their common header root is
+present in the mailbox bridge. All six typed folder targets
+of their 490 section references instead belong to one other
+root without a verified sync bridge. None of their section GUIDs
+matches a known mailbox GUID. The verified section references
+are cross-root associations without corroborated message identity
+or mailbox folder ownership.
