@@ -2945,3 +2945,10 @@ dates fell within the pattern range, matched the weekday mask, and
 fell on an eligible week when anchored to the specified first day.
 This corroborates their recurrence dates. The check does not
 establish their event times, individual sync identities, or statuses.
+
+Thirteen recovered exception IDs exactly matched observed calendar
+occurrences, their clean master IDs, and their original start dates.
+All 13 have at least one category observed on the exact occurrence
+and interval. None of those 13 IDs was found in the physical sources
+of a cached mail record, so this evidence belongs to calendar
+occurrences. It does not establish any mail category assignment.
