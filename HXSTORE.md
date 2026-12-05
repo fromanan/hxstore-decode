@@ -3543,3 +3543,13 @@ own identity. The production listing decoder already retains 234
 entry observations covering all 37 pairs. This supports reading
 relationships from the parent's listing and leaves uncataloged
 folders without independently verified parents.
+
+A follow-up checked 224 typed folder copies for the verified
+child-list pointer marker. None pointed to any of the 35 uncataloged
+members of the five reconstructed roots. In the 76 copies under
+those same roots, raw four-byte comparisons nevertheless found 35
+distinct cross-record ID pairs. Every pair appeared at offset 36
+in at least one copy, and none was reciprocal. Offset 36 repeated
+the owning record's ID in all 70 catalog-linked control copies.
+The discrepant offset-36 IDs are evidence of a separate relationship
+or copy layout. The observed field cannot establish parentage.
