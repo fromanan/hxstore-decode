@@ -1700,3 +1700,16 @@ produced no corresponding pair hits. The prefix-6 catalog
 blob had seven pairs, six with corroborated labels. The
 repetition supports a shared binary structure, but supplies
 no email category assignment.
+
+All 50 prefix-1 pair occurrences encode the same catalog ID.
+Four of the 28 prefix-1 blobs also contain the three verified
+folder GUIDs, with six possible folder record targets between
+them. Each of the four has exactly one category-pattern pair
+before the first folder GUID.
+
+All 25 blobs containing those three UTF-16LE folder GUIDs share
+the same byte-for-byte 18,811-byte tail starting at the first
+GUID. The four pair occurrences sit outside that repeated
+tail. The pair and the folder GUID fields therefore occupy
+separate portions of those blobs. Their co-occurrence supplies
+no verified folder or message category assignment.
