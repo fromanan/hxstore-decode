@@ -1312,3 +1312,16 @@ the blob itself. The verified catalog had seven such pairs and six
 corroborated labels, so a bare ID pair can occur outside the decoded
 label layout even within the catalog. No message assignments were
 inferred from these pairs.
+
+### Reaction activity identity
+
+Successful activity-feed responses preserve the last reaction time and
+reactor count, while actor, subject, preview, and reaction type may be
+redacted. Eight observations in one profile referred to one activity
+message identifier. It did not match the item's immutable ID, Internet
+Message-ID, network ID, conversation ID, or thread ID in the cache.
+
+The activity ID and 5,604 independently observed sync header IDs all
+decoded to 76 bytes. One header identifier differed by one byte. Its
+exact diagnostic subject token also differed, so the near match was
+insufficient to join the activity to that header.
