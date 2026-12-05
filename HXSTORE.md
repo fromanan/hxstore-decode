@@ -1866,3 +1866,11 @@ matched to a local attachment through a validated path or
 an explicit Content-ID in a bounded attachment section.
 The decoder preserves explicit CID image sources for future
 corroboration, without dereferencing remote URLs.
+
+A recurring inline attachment sequence has an explicit Content-ID,
+a fixed 25-byte binary separator, and a UTF-16LE filename and
+profile-relative attachment path separated by a null character.
+The Content-ID must also occur in the same complete HTML body.
+The cache corroborates the filename and path against the same
+logical message's independently decoded attachment references.
+Other observed separator layouts remain unverified.

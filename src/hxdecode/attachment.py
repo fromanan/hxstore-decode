@@ -177,3 +177,22 @@ def iter_attachment_message_links(
         matches = messages.get(source.cache_reference)
         if matches is not None and len(matches) == 1:
             yield AttachmentMessageLink(source, next(iter(matches.values())))
+
+
+_INLINE_ATTACHMENT_SEPARATOR = bytes.fromhex("00000e320e510e020e250e2107330e7e0e700e250101010100")
+
+
+def iter_inline_attachment_references(payload: bytes, content_ids):
+    """Yield CID, filename and path triples from the verified binary sequence."""
+    if not content_ids or _INLINE_ATTACHMENT_SEPARATOR not in payload:
+        return
+    strings = extract_utf16le_strings(payload)
+    for token, filename, path in zip(strings, strings[1:], strings[2:]):
+        content_id = token.removeprefix("<").removesuffix(">")
+        if content_id not in content_ids or not path.startswith("~/Files/") or "/Attachments/" not in path:
+            continue
+        signature = token.encode("utf-16-le") + _INLINE_ATTACHMENT_SEPARATOR + (
+            filename + "\0" + path
+        ).encode("utf-16-le")
+        if signature in payload:
+            yield content_id, filename, path

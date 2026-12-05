@@ -153,3 +153,18 @@ def test_blob_attachment_reference_keeps_validated_section_offset(tmp_path):
     assert reference.section_filename == "fixture.xlsx"
     assert reference.section_size == 12345
     assert reference.section_media_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def test_inline_attachment_sequence_requires_explicit_cid_and_binary_separator():
+    from hxdecode.attachment import iter_inline_attachment_references
+
+    cid = "inline@fixture.test"
+    filename = "fixture.png"
+    path = "~/Files/S0/1/Attachments/0/fixture.png"
+    separator = bytes.fromhex("00000e320e510e020e250e2107330e7e0e700e250101010100")
+    material = cid.encode("utf-16-le") + separator + (filename + "\0" + path).encode("utf-16-le")
+    assert list(iter_inline_attachment_references(material, {cid})) == [(cid, filename, path)]
+    assert list(iter_inline_attachment_references(material, {"class@fixture.test"})) == []
+    assert list(iter_inline_attachment_references(
+        material.replace(separator, bytes(len(separator))), {cid},
+    )) == []
