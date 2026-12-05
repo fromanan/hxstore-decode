@@ -3823,3 +3823,13 @@ assigns that address to the message's To list. The adjacent text
 also occurs in the parent but cannot be verified as the
 recipient's display name. The blob field alone does not encode
 a verified recipient role.
+
+The latest recipient coverage contains 4,011 complete lists, two
+messages missing one To address each, and 550 messages without
+recipient metadata. The two unresolved tokens matched five typed
+SyncRecipients observations. Each observation included a person,
+reference, or MRI field, but every available identifier was
+diagnostic-redacted. No same-account observation joined those exact
+identity fields to a visible address. An exact UTF-8 and UTF-16LE
+token scan of 5,937 decoded frames across two HFL companions found
+zero matches. The two missing To addresses remain unresolved.
