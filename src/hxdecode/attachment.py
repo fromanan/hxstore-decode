@@ -233,7 +233,22 @@ def _matches_inline_attachment_sequence(payload, start, end):
 
 # These layouts vary across messages. Use them only when the cache already
 # knows the attachment belongs to the message independently of this sequence.
-_VARIABLE_INLINE_SEPARATORS = (
+_EXACT_VARIABLE_INLINE_SEPARATORS = (
+    bytes.fromhex(
+        "00000e020e990e990e020e0a0e2c0e210e1a0e320e510e020e250e210101010100"
+    ),
+    bytes.fromhex(
+        "00000e7c0e9f0e990e480e7c0e7c0e360d1a0e480e480d1c0ea20e700e020e1a07330e7e0e700e"
+        "2501010101fff8821200"
+    ),
+    bytes.fromhex(
+        "00000e320e510e250e090e020d240d280d1a0d220d280d260d260d1e0e090e210d200d240d200e"
+        "0a0d2a0e1a0d200e1a0d260d1c0d030d030e090e0a0d1a0d1a0e230e090e210d1c01010101fffc"
+        "8212fff48212fff08212ffec8212ffe8821200"
+    ),
+)
+_VARIABLE_INLINE_PREFIXES = tuple(separator[:8] for separator in _EXACT_VARIABLE_INLINE_SEPARATORS)
+_VARIABLE_INLINE_SEPARATORS = tuple(map(re.escape, _EXACT_VARIABLE_INLINE_SEPARATORS)) + (
     re.escape(bytes.fromhex(
         "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e0a0e2c0e21"
         "0e0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200"
@@ -295,7 +310,9 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
         _INLINE_ATTACHMENT_PREFIX not in payload
         and _INLINE_ATTACHMENT_LONG_SUFFIX not in payload
         and (b"\x82\x12\x00" if variable_only else b"\xff\xf8\x82\x12\x00") not in payload
-        and not (variable_only and _INLINE_MEDIA_DESCRIPTOR in payload)
+        and not (variable_only and (
+            _INLINE_MEDIA_DESCRIPTOR in payload or any(prefix in payload for prefix in _VARIABLE_INLINE_PREFIXES)
+        ))
     ):
         return
     strings = extract_utf16le_strings(payload)

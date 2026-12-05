@@ -237,7 +237,16 @@ def test_inline_attachment_accepts_alternate_fixed_layouts(separator_hex):
     "0e0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200",
     "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e9f0e700e0a"
     "0e2c0e210e0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200",
-], ids=["41-byte", "49-byte", "97-byte", "31-byte-alternate", "97-byte-alternate", "95-byte-variable", "67-byte", "71-byte"])
+    "00000e020e990e990e020e0a0e2c0e210e1a0e320e510e020e250e210101010100",
+    "00000e7c0e9f0e990e480e7c0e7c0e360d1a0e480e480d1c0ea20e700e020e1a07330e7e0e700e"
+    "2501010101fff8821200",
+    "00000e320e510e250e090e020d240d280d1a0d220d280d260d260d1e0e090e210d200d240d200e"
+    "0a0d2a0e1a0d200e1a0d260d1c0d030d030e090e0a0d1a0d1a0e230e090e210d1c01010101fffc"
+    "8212fff48212fff08212ffec8212ffe8821200",
+], ids=[
+    "41-byte", "49-byte", "97-byte", "31-byte-alternate", "97-byte-alternate", "95-byte-variable",
+    "67-byte", "71-byte", "33-byte", "49-byte-alternate", "97-byte-five-markers",
+])
 def test_variable_inline_layout_requires_opt_in(separator_hex):
     cid, name, path = "part@fixture.test", "fixture.png", "~/Files/S0/2/Attachments/0/fixture.png"
     prefix = cid.encode("utf-16-le")
