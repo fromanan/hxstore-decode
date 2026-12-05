@@ -2620,6 +2620,12 @@ body. Its Internet Message-ID, record ID, folder, and three
 timestamps also agreed. The cache links the second body copy
 while preserving its length-mismatch status.
 
+An index-addressed `0x0190` slot exhausted its input four bytes
+short of the declared length. Its repeated metadata reference
+matched a unique index-corroborated blob that already supplied
+one cached body. The cache retains the metadata-to-body link
+and the original decode failure.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,

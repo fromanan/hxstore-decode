@@ -7,7 +7,7 @@ from typing import Iterable, Iterator
 
 from hxdecode.cola_index import IndexNode
 from hxdecode.constants import PAGE_SIZE, SLOT_HEADER_SIZE, SLOT_SIZE
-from hxdecode.decompress import decode_store_record
+from hxdecode.decompress import decode_store_record, slot_decode_failure
 from hxdecode.parser import HxStoreFile
 
 
@@ -24,6 +24,9 @@ class IndexedSlotEvidence:
     record_id: int
     record_format: int
     decode_status: str
+    declared_payload_bytes: int
+    failure_reason: str | None
+    compressed_bytes_remaining: int | None
     payload: bytes = field(repr=False)
 
 
@@ -49,7 +52,11 @@ def read_indexed_slot_evidence(
     if decoded_id != record_id or not payload:
         return None
     record_format = struct.unpack_from("<I", record.raw_data, 8)[0]
-    return IndexedSlotEvidence(offset, indexed_size, record_id, record_format, status, payload)
+    failure, remaining = slot_decode_failure(record) if status == "length_mismatch" else (None, None)
+    return IndexedSlotEvidence(
+        offset, indexed_size, record_id, record_format, status, max(0, header.size_b - 8),
+        failure, remaining, payload,
+    )
 
 
 @dataclass(frozen=True, slots=True)
