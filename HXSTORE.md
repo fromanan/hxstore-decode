@@ -1366,3 +1366,13 @@ path at the start of an extracted string. None of the 92 linked
 slots contained its target's exact send, receive, or available
 display timestamp as a little-endian .NET tick value. The repeated
 identifier remains the evidence for the candidate relationship.
+
+The variable-length subtype has text associated with the referenced
+body. Among 56 linked records in this subtype, 53 had at least one
+normalized, word-bounded text match in the linked body and 50 had at
+least two. A rotated pairing of the same records and bodies produced
+19 and 9 matches at those respective thresholds. No target subjects
+matched. None of the 36 linked fixed-length records had such a body
+match. These checks support a body-text relationship for the
+variable-length subtype. They do not establish the semantic type of
+each string or show category membership.
