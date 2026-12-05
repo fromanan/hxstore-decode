@@ -365,6 +365,24 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
             yield content_id, filename, path
 
 
+def corroborate_016a_attachment_path(payload: bytes, relative_path: str, root_id: int, member_id: int):
+    """Require two matching attachment path groups with repeated root and member IDs."""
+    if not payload.startswith(b"\x02\0\0\0") or not root_id or member_id in (0, root_id):
+        return ()
+    path = ("~/" + relative_path + "\0").encode("utf-16-le")
+    root, member = struct.pack("<I", root_id), struct.pack("<I", member_id)
+    groups = []
+    for match in re.finditer(re.escape(path), payload):
+        for distance in (1111, 1113):
+            at = match.start() - distance
+            if (at >= 0 and all(payload.startswith(member, at + d) for d in (0, 20, 160, 188))
+                    and all(payload.startswith(root, at + d) for d in (12, 28, 48, 76, 112, 132))):
+                groups.append((at, match.start(), distance))
+    if len(groups) == 2 and groups[0][2] == groups[1][2]:
+        return tuple((at, path_at) for at, path_at, _ in groups)
+    return ()
+
+
 def corroborate_rich_body_attachment_id(payload: bytes, relative_path: str, identifier: bytes) -> str | None:
     """Recognize repeated attachment IDs surrounding a rich-body path."""
     if len(identifier) != 72 or not any(identifier):

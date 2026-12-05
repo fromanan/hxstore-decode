@@ -4059,3 +4059,16 @@ smaller copies differ by one byte at offset 6 in the prefix-one
 self-ID field. The four prefix-one blobs contained no exact
 observed mailbox GUID, immutable folder or item ID, confirmed
 Internet Message-ID, or known category pair.
+
+The same prefix-two body supplies a direct attachment association.
+Each of the three known members occurs in two groups with member
+repetitions at offsets 0, 20, 160 and 188 and root repetitions at
+12, 28, 48, 76, 112 and 132. Both copies for a given member contain
+the same terminated UTF-16LE attachment path at offset 1,111 or
+1,113 from the group start. Each path independently resolves to
+a distinct sync attachment ID through the existing rich-body
+descriptor matcher. This links all three members to attachments
+on one cached mail item, including the member outside the adjacent
+pair. The cache exposes both group offsets and the corroborating
+attachment ID in `explorer_016a_attachment_links`. The field
+semantics inside the standalone top-level records remain open.

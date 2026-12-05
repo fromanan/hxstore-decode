@@ -364,3 +364,25 @@ def test_inline_layout_with_path_before_content_id_requires_opt_in(separator_hex
     assert list(references(prefix + separator + suffix, {"other@fixture.test"}, variable_only=True)) == []
     assert list(references(prefix + separator + suffix + b"z\x00", {cid}, variable_only=True)) == []
     assert list(references(prefix + separator[:-1] + b"\x01" + suffix, {cid}, variable_only=True)) == []
+
+
+def test_016a_attachment_path_requires_two_complete_matching_groups():
+    import struct
+
+    from hxdecode.attachment import corroborate_016a_attachment_path
+
+    payload = bytearray(2800)
+    payload[0] = 2
+    root, member = 101, 201
+    path = "Files/Attachments/test.txt"
+    encoded = ("~/" + path + "\0").encode("utf-16-le")
+    for at in (100, 1350):
+        for d in (0, 20, 160, 188):
+            struct.pack_into("<I", payload, at + d, member)
+        for d in (12, 28, 48, 76, 112, 132):
+            struct.pack_into("<I", payload, at + d, root)
+        payload[at + 1111:at + 1111 + len(encoded)] = encoded
+    assert corroborate_016a_attachment_path(payload, path, root, member) == ((100, 1211), (1350, 2461))
+    assert not corroborate_016a_attachment_path(payload, path, root, member + 1)
+    payload[1350 + 132] = 0
+    assert not corroborate_016a_attachment_path(payload, path, root, member)
