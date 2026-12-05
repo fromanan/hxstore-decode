@@ -2288,3 +2288,12 @@ Two boundaries failed that check when treated as Unicode character
 offsets. The finite ranges did not overlap. The decoder can resolve
 these ranges against matching original HTML. The offsets do not supply
 the fragment text when the local body is missing.
+
+A subsequent recipient audit separated the six unresolved address
+occurrences into four distinct account-scoped tokens. Two tokens each had
+one complete list that narrowed them to a single address. One appeared
+in a single 54-address witness set, and one had no complete address
+witness. The sync logs also reused one unresolved token in a search
+suggestion's modification metadata. All of its occurrences there
+remained redacted. A single witness or another redacted occurrence
+does not independently identify the address.
