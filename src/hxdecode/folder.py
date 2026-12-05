@@ -120,6 +120,23 @@ def iter_listed_folder_identities(record_id, data, remote_ids):
                 yield header.account_root_id, local_id, identity, pointer, pointer + delta
 
 
+def iter_811f3_folder_identities(record_format: int, data: bytes, remote_ids):
+    """Find exact known immutable folder IDs with the container's local pointer."""
+    if record_format != 0x811F3 or len(data) != 224_142:
+        return
+    for identity in remote_ids:
+        if len(identity) != 89:
+            continue
+        for match in re.finditer(re.escape(identity), data):
+            offset = match.start()
+            if offset < 102:
+                continue
+            pointer = offset - 102
+            local_id, zero, marker, root = struct.unpack_from("<IIII", data, pointer)
+            if local_id and root and local_id != root and zero == 0 and marker == 2:
+                yield root, local_id, identity, pointer, offset
+
+
 def iter_folder_root_member_ids(record_format: int | None, payload: bytes, candidate_ids, *, source_kind="record_slot"):
     """Find complete repeated local folder IDs in the observed root-record layouts."""
     distances = (20, 256, 284, 312, 340, 696, 724, 744, 772)

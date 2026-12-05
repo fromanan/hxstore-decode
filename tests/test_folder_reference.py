@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.folder import (
-    decode_folder_record_id_field, decode_message_folder_reference, iter_folder_root_member_ids,
+    decode_folder_record_id_field, decode_message_folder_reference, iter_811f3_folder_identities, iter_folder_root_member_ids,
 )
 
 
@@ -59,3 +59,15 @@ def test_folder_record_id_field_requires_typed_header_and_nonzero_id():
     assert decode_folder_record_id_field(17, data) == (42, 17)
     struct.pack_into("<I", data, 36, 0)
     assert decode_folder_record_id_field(17, data) is None
+
+
+def test_811f3_folder_identity_requires_exact_id_and_pointer():
+    data = bytearray(224_142)
+    token = b"a" * 89
+    data[300:389] = token
+    data[750:839] = token
+    struct.pack_into("<IIII", data, 198, 91, 0, 2, 42)
+    struct.pack_into("<IIII", data, 648, 91, 0, 1, 42)
+    assert list(iter_811f3_folder_identities(0x811F3, data, {token})) == [(42, 91, token, 198, 300)]
+    assert list(iter_811f3_folder_identities(0x811F4, data, {token})) == []
+    assert list(iter_811f3_folder_identities(0x811F3, data[:-1], {token})) == []

@@ -3685,3 +3685,12 @@ checks on the container found the mailbox and immutable IDs above,
 but no Internet Message-ID, item class marker, HTML body, or category
 pair. The store can corroborate the container's mailbox and a
 repeated item list while leaving the member semantics unresolved.
+
+At three of the six exact immutable folder ID occurrences in each
+`0x811f3` copy, a typed local pointer starts 102 bytes before the
+immutable ID. All three pointers resolve to folder objects under an
+account root independently bridged to the container's mailbox.
+Two pairs agree with existing sync folder bridges. The third is
+consistent across four copies, has no competing local or remote
+bridge, and corresponds to eight synced messages in the current
+cache. No catalog parent ID appears in this container.
