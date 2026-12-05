@@ -1845,3 +1845,14 @@ occurred as a contiguous phrase after the introductory body
 content. This path requires those checks and a unique explicit
 body reference. It supplies no fallback for an unreferenced
 body or a partial phrase.
+
+A later audit found 82 attachment descriptors on 49 logical
+messages with no decoded attachment path. All 82 had a local
+full-download acknowledgment. Exact byte size and one-second
+agreement with both file timestamps yielded 73 possible pairs
+across 15 messages and 61 distinct files. Every file was already
+linked to a cached message, and none shared a corroborated
+account-scoped attachment ID with the unresolved descriptors.
+Timestamp and size agreement alone is insufficient for these
+pairs. The cache exposes the successful download count separately
+from local path and verified attachment identity coverage.
