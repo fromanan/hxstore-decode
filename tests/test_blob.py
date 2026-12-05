@@ -232,3 +232,19 @@ def test_shared_slot_header_requires_matching_store_and_both_lengths():
     assert not shares_slot_header(store, 4096, 100, 200)
     header.store_id = b"another"
     assert not shares_slot_header(store, 512, 100, 200)
+
+
+def test_prefix_one_index_entries_require_repeated_ids_and_stride():
+    from hxdecode.blob import iter_prefix_one_index_entries
+
+    record_id = 0x12345678
+    payload = bytearray(b"\x01\0\0\0" + bytes(193 * 4))
+    for start, candidate in ((4, 21), (197, 22), (583, 24)):
+        for part in (0, 16, 36, 64):
+            struct.pack_into("<I", payload, start + part, record_id)
+        for part in (88, 108, 128):
+            struct.pack_into("<I", payload, start + part, candidate)
+    entries = list(iter_prefix_one_index_entries(bytes(payload), record_id))
+    assert [(entry.offset, entry.repeated_record_id) for entry in entries] == [(4, 21), (197, 22)]
+    struct.pack_into("<I", payload, 197 + 108, 0)
+    assert not list(iter_prefix_one_index_entries(bytes(payload), record_id))

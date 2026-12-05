@@ -202,3 +202,33 @@ def read_indexed_blob_payload(store: HxStoreFile, offset: int, indexed_size: int
     except LZ4BlockError:
         return None
     return payload if len(payload) == declared_size else None
+
+
+@dataclass(frozen=True, slots=True)
+class PrefixOneIndexEntry:
+    offset: int
+    repeated_record_id: int
+    record_id_at_128: int
+    value_at_120: int
+    value_at_136: int
+
+
+def iter_prefix_one_index_entries(payload: bytes, index_record_id: int) -> Iterator[PrefixOneIndexEntry]:
+    """Read a corroborated fixed-stride region without assigning entry roles."""
+    if not payload.startswith(b"\x01\0\0\0") or not 0 < index_record_id <= 0xffffffff:
+        return
+    needle = struct.pack("<I", index_record_id)
+    entries = {}
+    offset = payload.find(needle)
+    while 0 <= offset <= len(payload) - 193:
+        if all(payload[offset + part:offset + part + 4] == needle for part in (16, 36, 64)):
+            candidate = struct.unpack_from("<I", payload, offset + 88)[0]
+            if candidate and candidate == struct.unpack_from("<I", payload, offset + 108)[0]:
+                entries[offset] = PrefixOneIndexEntry(
+                    offset, candidate, *(struct.unpack_from("<I", payload, offset + part)[0]
+                                         for part in (128, 120, 136)),
+                )
+        offset = payload.find(needle, offset + 1)
+    for offset, entry in entries.items():
+        if offset - 193 in entries or offset + 193 in entries:
+            yield entry
