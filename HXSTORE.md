@@ -3988,3 +3988,29 @@ UTF-16LE comparison found no exact legacy or modern catalog label
 in the six typed folder payloads or the 96 nearby root spans.
 The legacy catalog supplies no independent name or identity
 witness for these folders.
+
+### Current coverage and open checks
+
+Counts below come from the refreshed local profile on December 5,
+2026. They describe this profile and decoder build.
+
+| Area | Verified in the cache | Open coverage |
+| --- | --- | --- |
+| Physical records | 5,674 inventoried slots across 35 formats. 5,831 mixed headers across 22 object types. All 1,186 unclassified headers across 18 types have validated envelopes. | Six unresolved slots and six unresolved blobs. The 18 unclassified types still require mailbox semantics. |
+| Mail identity and folders | 4,563 canonical messages with distinct cache keys and resolved mailbox folders. | Uncataloged local folders still lack verified names or parent IDs. Cache key uniqueness alone cannot prove that every source duplicate was merged. |
+| Bodies | 4,433 canonical rows have complete HTML. | 129 canonical previews, one absent external body file, 142 search-only headers, and 1,523 sync-only headers lack complete bodies in the current cache. |
+| Recipients | 4,011 canonical messages have recovered recipient lists. | Two messages each lack one To address. Another 550 have no verified recipient metadata. |
+| Attachments | 1,797 imported-message descriptors resolve to local files. Two have retained equivalent bytes. | 48 imported-message descriptors and 1,134 header-only descriptors remain unavailable. |
+| Mail categories | 56 physical candidate pairs are inventoried. None is linked to a canonical mail source. | Message-level category assignments remain unverified. |
+| Calendar and contacts | Four category observations link to cached calendar items. Typed local calendar references and their root agreements are queryable. | Individual event identity is incomplete. No typed contact object was observed in this profile. |
+
+The corresponding live checks use `hxstore_mixed_object_coverage`,
+`hxstore_decode_gap_coverage`, `explorer_messages`,
+`explorer_body_coverage`, `explorer_recipient_metadata_coverage`,
+`explorer_attachment_download_coverage`,
+`explorer_header_only_attachment_download_coverage`,
+`hxstore_category_candidate_coverage`, and
+`explorer_linked_calendar_categories`. The decoder suite passed
+351 tests, and the viewer on port 8766 returned HTTP 200 for a
+canonical message. The response was checked without reporting
+message contents.
