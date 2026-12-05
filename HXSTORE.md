@@ -3906,3 +3906,14 @@ slots and 329 blobs agree with the eight- and 16-byte envelope
 adjustments, respectively. This validates their physical envelope
 and does not assign an object role beyond the previously verified
 folder-reference section.
+
+All 63 search-session payloads declare 134 bytes and have no
+decoded UTF-16LE strings. The complete 63-row list from the
+`0x811f3` slots also occurs byte-for-byte in five decoded
+prefix-eight blobs. Those 224,150-byte blobs are eight bytes
+longer than the verified slots. Each agrees with a slot on the
+root ID at bytes 39, 59 and 67 and differs in only 8–78 bytes
+over the shorter payload when compared to its closest slot copy.
+Other prefix-eight blobs contain subsets of session IDs without
+the exact complete list. No verified query or category field
+was established by this comparison.

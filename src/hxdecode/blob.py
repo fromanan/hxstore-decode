@@ -151,6 +151,22 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
     return None
 
 
+def corroborate_811f3_root_blob(slot: bytes, blob: bytes, root_id: int, search_offset: int) -> int | None:
+    """Compare prefix-eight physical copies against a verified 0x811f3 slot."""
+    if len(slot) != 224_142 or len(blob) != 224_150 or not root_id:
+        return None
+    if not slot.startswith(b"\x08\0\0\0") or blob[:4] != slot[:4]:
+        return None
+    root = struct.pack("<I", root_id)
+    if any(slot[p:p + 4] != root or blob[p:p + 4] != root for p in (39, 59, 67)):
+        return None
+    end = search_offset + 63 * 18
+    if not 71 <= search_offset < end <= len(slot) or slot[search_offset:end] != blob[search_offset:end]:
+        return None
+    differences = sum(a != b for a, b in zip(slot, blob))
+    return differences if differences <= 128 else None
+
+
 def corroborate_8008_extended_root(slot: bytes, blob: bytes, root_id: int, member_id: int) -> int | None:
     """Identify the observed extended blob using a full, independently identified slot."""
     if len(slot) != 25_670 or len(blob) != 25_952 or not root_id or member_id in (0, root_id):

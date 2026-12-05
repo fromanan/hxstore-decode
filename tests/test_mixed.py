@@ -432,3 +432,20 @@ def test_top_level_00c9_requires_one_entry_and_matching_envelope_length():
     assert decode_mixed_chain_header(17, slot, source_kind="blob") is None
     struct.pack_into("<I", slot, 8, 2)
     assert decode_mixed_chain_header(17, slot, source_kind="record_slot") is None
+
+
+def test_811f3_root_blob_requires_search_span_and_close_full_copy():
+    from hxdecode.blob import corroborate_811f3_root_blob
+
+    slot = bytearray(224_142)
+    slot[0] = 8
+    for offset in (39, 59, 67):
+        struct.pack_into("<I", slot, offset, 42)
+    blob = slot + bytes(8)
+    blob[5000] = 1
+    assert corroborate_811f3_root_blob(slot, blob, 42, 200) == 1
+    blob[201] = 1
+    assert corroborate_811f3_root_blob(slot, blob, 42, 200) is None
+    blob[201] = 0
+    blob[6000:6200] = b"x" * 200
+    assert corroborate_811f3_root_blob(slot, blob, 42, 200) is None
