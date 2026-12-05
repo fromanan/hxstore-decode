@@ -29,6 +29,8 @@ class MixedHeader:
 
     @property
     def object_name(self):
+        if self.object_type == 0x016A and self.entry_count == 1 and self.declared_size == 134:
+            return "attachment_reference"
         return OBJECT_NAMES.get(self.object_type)
 
 
@@ -60,9 +62,14 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     }
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
         return None
-    observed_size = {0x01AD: 148, 0x0288: 134, 0x8008: 340}.get(header.object_type)
+    observed_size = {0x016A: 134, 0x01AD: 148, 0x0288: 134, 0x8008: 340}.get(header.object_type)
     if observed_size is not None and header.declared_size != observed_size:
         return None
+    if header.object_type == 0x016A:
+        member = struct.pack("<I", record_id)
+        if (not header.account_root_id or record_id in (0, header.account_root_id)
+                or any(data[offset:offset + 4] != member for offset in (36, 87))):
+            return None
     return header
 
 

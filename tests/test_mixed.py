@@ -513,3 +513,21 @@ def test_search_session_rows_work_for_short_prefix_eight_copies():
         struct.pack_into("<II", data, offset, identifier, 0)
     assert list(iter_search_session_rows(data, {57, 58, 60})) == [(57, 100), (58, 118)]
     assert list(iter_search_session_rows(data, {57, 60})) == []
+
+
+def test_mixed_016a_attachment_reference_requires_repeated_self_id():
+    from hxdecode.mixed import decode_mixed_chain_header
+
+    member, root = 101, 201
+    payload = bytearray(142)
+    struct.pack_into("<IIHHI", payload, 8, 1, 134, 6, 0x0570, member)
+    struct.pack_into("<H", payload, 44, 0x016A)
+    struct.pack_into("<I", payload, 48, root)
+    for offset in (36, 87):
+        struct.pack_into("<I", payload, offset, member)
+    for source_kind, data in (("record_slot", payload), ("blob", payload + bytes(8))):
+        header = decode_mixed_chain_header(member, data, source_kind=source_kind)
+        assert header is not None and header.object_name == "attachment_reference"
+        assert header.account_root_id == root
+    payload[87] = 0
+    assert decode_mixed_chain_header(member, payload, source_kind="record_slot") is None

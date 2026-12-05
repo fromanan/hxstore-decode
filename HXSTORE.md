@@ -4072,3 +4072,17 @@ on one cached mail item, including the member outside the adjacent
 pair. The cache exposes both group offsets and the corroborating
 attachment ID in `explorer_016a_attachment_links`. The field
 semantics inside the standalone top-level records remain open.
+
+The eight standalone attachment-reference copies have one 134-byte
+declared entry and the expected mixed envelope. All repeat the
+local ID at offsets 20, 36, and 87, where byte 87 is unaligned.
+The first 142 bytes agree exactly among copies of each ID. Comparing
+the three IDs, only bytes 20, 36, 87, and 132 vary in that common
+span. The word starting at 132 was absent from the linked body and
+from cached slot and blob identity fields. Each word appeared only
+at byte 132 of the two decoded blob copies for its own member
+across the decoded blob inventory. Its semantics remain unknown.
+The standalone records did not contain the verified attachment
+descriptor ID or file-size fields. The decoder identifies the
+standalone type as an attachment reference, and the cache requires
+the repeated-ID envelope before accepting links from this layout.
