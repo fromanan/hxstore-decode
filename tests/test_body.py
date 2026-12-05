@@ -21,6 +21,17 @@ def utf16_strings(*values):
     return b"\0\0".join(value.encode("utf-16le") for value in values) + b"\0\0"
 
 
+def test_unique_closed_html_requires_agreement_between_blocks():
+    html = b'<HTML lang="en"><body>fixture</body></HTML>'
+    different = b"<html><body>other</body></html>"
+    assert body.extract_unique_closed_html(b"prefix" + html) == html.decode()
+    assert body.extract_unique_closed_html(html + b"\0metadata" + html) == html.decode()
+    assert body.extract_unique_closed_html(html + different) is None
+    assert body.extract_unique_closed_html(html + b"<html>partial") is None
+    assert body.extract_unique_closed_html(b"<html>" + html) is None
+    assert body.extract_unique_closed_html(b"plain text") is None
+
+
 def test_recovers_inline_html_in_mail_header_records(tmp_path, monkeypatch):
     data = utf16_strings("IPM.Note") + b"<HtMl><p>Fixture</p></hTmL>binary trailer"
     store = fake_store(monkeypatch, tmp_path, [(0x10013, 22, data)])

@@ -144,6 +144,24 @@ def extract_html_body(decompressed: bytes) -> str | None:
     return decompressed[start.start():].split(b"\0", 1)[0].decode("utf-8", errors="replace")
 
 
+def extract_unique_closed_html(decompressed: bytes) -> str | None:
+    """Return a closed document if every HTML block is byte-identical."""
+    first = None
+    previous_end = 0
+    for start in _HTML_START.finditer(decompressed):
+        if start.start() < previous_end:
+            return None
+        end = _HTML_END.search(decompressed, start.end())
+        if end is None:
+            return None
+        previous_end = end.end()
+        block = decompressed[start.start():previous_end]
+        if first is not None and block != first:
+            return None
+        first = block
+    return first.decode("utf-8", errors="replace") if first is not None else None
+
+
 def has_closed_html(html: str) -> bool:
     """Report whether the recovered HTML has an outer closing tag."""
     return re.search(r"</html\s*>\s*$", html, re.IGNORECASE) is not None
