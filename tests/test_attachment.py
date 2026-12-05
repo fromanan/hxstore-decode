@@ -114,8 +114,12 @@ def test_local_attachment_inventory_excludes_symlinks_and_other_file_kinds(tmp_p
     (directory / "external").symlink_to(outside, target_is_directory=True)
     (directory / "linked.txt").symlink_to(outside / "external.txt")
     (directory.parent / "other.txt").touch()
+    info = (directory / "0/fixture.txt").stat()
     assert list(attachment.iter_local_attachment_files(tmp_path)) == [
-        attachment.LocalAttachmentFile("Files/S0/7/Attachments/0/fixture.txt", 7)
+        attachment.LocalAttachmentFile(
+            "Files/S0/7/Attachments/0/fixture.txt", 7,
+            info.st_mtime, getattr(info, "st_birthtime", None),
+        )
     ]
 
 

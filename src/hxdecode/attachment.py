@@ -48,6 +48,8 @@ class AttachmentMessageLink:
 class LocalAttachmentFile:
     relative_path: str
     size: int
+    modified_at: float | None = None
+    created_at: float | None = None
 
 
 def iter_local_attachment_files(profile: Path) -> Iterator[LocalAttachmentFile]:
@@ -69,7 +71,10 @@ def iter_local_attachment_files(profile: Path) -> Iterator[LocalAttachmentFile]:
             except OSError:
                 continue
             if S_ISREG(info.st_mode):
-                yield LocalAttachmentFile(str(file.relative_to(files.parent)), info.st_size)
+                yield LocalAttachmentFile(
+                    str(file.relative_to(files.parent)), info.st_size,
+                    info.st_mtime, getattr(info, "st_birthtime", None),
+                )
 
 
 def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReference]:
