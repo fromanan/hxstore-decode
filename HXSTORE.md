@@ -1506,6 +1506,13 @@ links apply to calendar items. Verified email category
 assignments, remaining format semantics, and full local message
 and attachment coverage remain open.
 
+A later preview-body audit found 130 preview-only messages. Of these,
+48 had a confirmed non-truncated sync body hash and redacted sync body
+values. None had a complete same-account body with the same hash in
+the live cache or retained archive. The other 82 had no confirmed sync
+body hash. None of the 130 had a verified slot or blob body pointer or
+a locally available external file with complete HTML in that snapshot.
+
 A subsequent cache refresh retained one `zero_offset` fragment in
 `hxstore_unidentified_mail_fragments`. The fragment had less than
 half its declared decoded length, empty formatted HTML, and no
