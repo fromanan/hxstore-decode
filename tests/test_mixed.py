@@ -1,6 +1,6 @@
 import struct
 
-from hxdecode.mixed import decode_mixed_chain_header, decode_mixed_header
+from hxdecode.mixed import decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header
 
 
 def header(object_type=0x4D):
@@ -36,6 +36,16 @@ def test_mixed_chain_header_requires_matching_entry_count_and_envelope_size():
     struct.pack_into("<I", slot, 8, 3)
     assert decode_mixed_header(17, slot)
     assert decode_mixed_chain_header(17, slot, source_kind="record_slot") is None
+
+
+def test_mixed_chain_repeated_id_requires_four_agreeing_fields():
+    slot = header(0x02A8) + bytes(224)
+    struct.pack_into("<I", slot, 12, len(slot) - 8)
+    for offset in (144, 164, 256, 284):
+        struct.pack_into("<I", slot, offset, 57)
+    assert decode_mixed_chain_repeated_id(17, slot, source_kind="record_slot") == 57
+    struct.pack_into("<I", slot, 284, 58)
+    assert decode_mixed_chain_repeated_id(17, slot, source_kind="record_slot") is None
 
 
 def test_section_headers_require_validated_envelope_and_bounded_matching_lengths():

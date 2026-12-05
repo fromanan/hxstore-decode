@@ -59,6 +59,17 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     return header
 
 
+def decode_mixed_chain_repeated_id(record_id: int, data: bytes, *, source_kind: str) -> int | None:
+    """Return the repeated ID in the observed 0x02A8 envelope."""
+    header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
+    if header is None or header.object_type != 0x02A8 or len(data) < 288:
+        return None
+    identifiers = {struct.unpack_from("<I", data, offset)[0] for offset in (144, 164, 256, 284)}
+    if len(identifiers) != 1 or identifiers.intersection({0, record_id, header.account_root_id}):
+        return None
+    return identifiers.pop()
+
+
 _SECTION_MARKER = bytes.fromhex("00010000000001")
 _SECTION_HEADER = struct.Struct("<IHHIHH")
 
