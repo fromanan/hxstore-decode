@@ -30,6 +30,14 @@ class IndexLink:
     verification: str
 
 
+@dataclass(frozen=True, slots=True)
+class IndexRejection:
+    node_offset: int
+    entry_number: int
+    reason: str
+    target: IndexTarget | None
+
+
 def iter_verified_index_links(
     nodes: Iterable[IndexNode], targets: Iterable[IndexTarget]
 ) -> Iterator[IndexLink]:
@@ -38,6 +46,15 @@ def iter_verified_index_links(
     A match does not identify a live node, establish index-root traversal,
     or assign a target to a different object.
     """
+    for check in iter_index_entry_checks(nodes, targets):
+        if isinstance(check, IndexLink):
+            yield check
+
+
+def iter_index_entry_checks(
+    nodes: Iterable[IndexNode], targets: Iterable[IndexTarget]
+) -> Iterator[IndexLink | IndexRejection]:
+    """Report one direct link or the first failed criterion per physical index entry."""
     addresses: dict[int, IndexTarget | None] = {}
     for target in targets:
         offset = target.file_offset
@@ -50,16 +67,23 @@ def iter_verified_index_links(
 
     for node in nodes:
         for entry_number, entry in enumerate(node.entries):
-            target = addresses.get(entry.key * SLOT_SIZE)
-            if (
-                target is None
-                or entry.size_word_a != target.compressed_bytes + INDEX_LENGTH_ADJUSTMENT
-                or not entry.size_word_b
-                or (target.record_id is not None and target.record_id != entry.size_word_b)
-            ):
+            offset = entry.key * SLOT_SIZE
+            target = addresses.get(offset)
+            if offset not in addresses:
+                reason = "address_not_decoded"
+            elif target is None:
+                reason = "conflicting_targets"
+            elif entry.size_word_a != target.compressed_bytes + INDEX_LENGTH_ADJUSTMENT:
+                reason = "compressed_size_mismatch"
+            elif not entry.size_word_b:
+                reason = "missing_index_record_id"
+            elif target.record_id is not None and target.record_id != entry.size_word_b:
+                reason = "record_id_mismatch"
+            else:
+                basis = "address_size_and_record_id" if target.record_id is not None else "address_and_size"
+                yield IndexLink(node.file_offset, entry_number, target, entry.size_word_b, basis)
                 continue
-            basis = "address_size_and_record_id" if target.record_id is not None else "address_and_size"
-            yield IndexLink(node.file_offset, entry_number, target, entry.size_word_b, basis)
+            yield IndexRejection(node.file_offset, entry_number, reason, target)
 
 
 @dataclass(frozen=True, slots=True)

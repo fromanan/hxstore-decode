@@ -1766,3 +1766,17 @@ A read-only control found 2,033 matching outer slot IDs and
 with no conflicting witnesses. The four remaining index
 candidates with prefix `01000000660b` contain the index ID only
 once, at offset 67, and have no corroborating slot.
+
+The four remaining address-and-size-only blob entries share
+one index ID and a 173-byte common header across their five
+observed payload variants. No independently decoded slot or
+fully verified blob entry corroborates that ID. The payloads
+contain no recognized mail body or explicit external body
+path, and the parser leaves their embedded identity unverified.
+
+`iter_index_entry_checks` reports either a verified direct
+link or the first failed check for each physical Cola entry.
+The failure distinguishes absent and conflicting targets,
+compressed-length disagreement, and missing or conflicting
+record IDs. It does not decide whether an unmatched entry is
+live or stale.

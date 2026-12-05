@@ -49,3 +49,20 @@ def test_alternate_requires_exact_size_and_a_unique_embedded_record_id():
     assert not list(iter_index_alternate_targets(
         [source], iter_verified_index_links([source], [target, conflicting])
     ))
+
+
+def test_index_check_distinguishes_failed_corroboration_criteria():
+    from hxdecode.index_links import IndexRejection, iter_index_entry_checks
+
+    target = IndexTarget(10 * 512, "blob", 100, 17)
+    conflicting = IndexTarget(10 * 512, "record_slot", 100, 17)
+    for entry, targets, reason in (
+        (node(11, 140, 17), [target], "address_not_decoded"),
+        (node(10, 140, 17), [target, conflicting], "conflicting_targets"),
+        (node(10, 139, 17), [target], "compressed_size_mismatch"),
+        (node(10, 140, 0), [target], "missing_index_record_id"),
+        (node(10, 140, 22), [target], "record_id_mismatch"),
+    ):
+        rejected, = iter_index_entry_checks([entry], targets)
+        assert isinstance(rejected, IndexRejection)
+        assert rejected.reason == reason
