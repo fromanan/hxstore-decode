@@ -1836,3 +1836,12 @@ now accepts an absent display timestamp for an ordinary mail
 blob only with this unique indexed target and the existing
 identity and hash checks. A conflicting display timestamp
 still prevents recovery.
+
+One preview-only meeting request referenced a unique complete
+blob by its repeated local record ID. The blob carried the same
+meeting class, a single matching Internet Message-ID, and exact
+display, send, and receive times. The full normalized preview
+occurred as a contiguous phrase after the introductory body
+content. This path requires those checks and a unique explicit
+body reference. It supplies no fallback for an unreferenced
+body or a partial phrase.

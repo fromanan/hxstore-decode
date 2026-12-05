@@ -225,6 +225,24 @@ class BlobBodyIndex:
                 candidates.setdefault(body.html, body)
         return next(iter(candidates.values())) if len(candidates) == 1 else None
 
+    def resolve_referenced_meeting_body(
+        self, offset: int, message_class: str, message_id: str,
+        display_at: datetime, sent_at: datetime, received_at: datetime, preview: str,
+    ) -> BlobBody | None:
+        """Verify a uniquely referenced meeting body against its header and preview."""
+        if not message_class.startswith("IPM.Schedule.") or self._network_only_offsets.get(offset) != message_class:
+            return None
+        if offset not in self._network_offsets_by_times.get((message_id, sent_at, received_at), ()):
+            return None
+        body, message_ids, when = self._by_offset[offset]
+        if when != display_at or message_ids != {message_id} or not has_closed_html(body.html):
+            return None
+        phrase = " ".join(unescape(preview).casefold().split())
+        if len(phrase) < 80:
+            return None
+        full = " ".join(unescape(html_to_text(body.html)).casefold().split())
+        return body if f" {phrase} " in f" {full} " else None
+
     def resolve_indexed(
         self, offsets: set[int], display_time: datetime | None, confirmed_message_id: str | None,
         header_message_ids: frozenset[str] = frozenset(), preview: str = "",

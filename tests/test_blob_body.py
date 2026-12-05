@@ -253,3 +253,23 @@ def test_network_body_without_display_time_requires_unique_index_target(monkeypa
     assert index.resolve_network_body(MSG_ID, network, "42", None, sent, received, indexed_offsets={512}).offset == 512
     assert index.resolve_network_body(MSG_ID, network, "42", None, sent, received) is None
     assert index.resolve_network_body(MSG_ID, network, "43", WHEN, sent, received, indexed_offsets={512}) is None
+
+
+def test_referenced_meeting_requires_class_times_and_full_preview_phrase(monkeypatch):
+    from dataclasses import replace
+    from datetime import timedelta
+    from hxdecode.extract import MessageTimes
+
+    sent = WHEN - timedelta(seconds=1)
+    monkeypatch.setattr("hxdecode.blob_body.decode_rich_message_times", lambda *_: MessageTimes(sent, WHEN))
+    marker = "IPM.Schedule.Meeting.Request"
+    phrase = "This entire meeting preview must occur as a single contiguous phrase in the complete fixture."
+    candidate = blob(text=f"Header information. {phrase} Footer information.", marker=marker)
+    item = replace(candidate, payload=b"\x04\0\0\0" + candidate.payload[4:])
+    index = BlobBodyIndex()
+    index.add(item)
+    lookup = index.resolve_referenced_meeting_body
+    assert lookup(item.offset, marker, MSG_ID, WHEN, sent, WHEN, phrase) is not None
+    assert lookup(item.offset, "IPM.Note", MSG_ID, WHEN, sent, WHEN, phrase) is None
+    assert lookup(item.offset, marker, MSG_ID, WHEN + timedelta(seconds=1), sent, WHEN, phrase) is None
+    assert lookup(item.offset, marker, MSG_ID, WHEN, sent, WHEN, phrase + " Changed.") is None
