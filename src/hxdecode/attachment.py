@@ -335,3 +335,23 @@ def corroborate_rich_body_attachment_id(payload: bytes, relative_path: str, iden
                     and payload.startswith(identifier, start + following)):
                 return "compact_descriptor"
     return None
+
+
+def corroborate_short_attachment_id(payload: bytes, relative_path: str, identifier: bytes) -> bool:
+    """Check the two descriptor copies beside an independently owned path."""
+    if len(identifier) != 72 or not any(identifier):
+        return False
+    path = ("~/" + relative_path).encode("utf-16-le")
+    for match in re.finditer(re.escape(path), payload):
+        start, end = match.span()
+        marker = payload[end:end + 4]
+        for lead, second, markers in (
+            (333, 221, (b"\0\0R\0", b"\0\0T\0", b"\0\0K\0")),
+            (335, 221, (b"\0\0R\0", b"\0\0T\0", b"\0\0K\0")),
+            (449, 337, (b"\0\0C\0",)),
+        ):
+            if (start >= lead + 4 and marker in markers
+                    and payload.startswith(bytes(4) + identifier, start - lead - 4)
+                    and payload.startswith(identifier, start - second)):
+                return True
+    return False

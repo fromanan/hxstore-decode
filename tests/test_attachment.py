@@ -289,3 +289,18 @@ def test_rich_body_attachment_requires_three_exact_id_copies(lead, repeat, follo
     assert attachment.corroborate_rich_body_attachment_id(buffer, path, identifier) == layout
     buffer[start + following] ^= 1
     assert attachment.corroborate_rich_body_attachment_id(buffer, path, identifier) is None
+
+
+@pytest.mark.parametrize("lead,second,marker", [(333, 221, b"R"), (335, 221, b"K"), (449, 337, b"C")])
+def test_corroborate_short_attachment_id(lead, second, marker):
+    path = "Files/test.dat"
+    identifier = bytes(range(1, 73))
+    start = 500
+    payload = bytearray(1000)
+    encoded = ("~/" + path).encode("utf-16-le")
+    payload[start:start + len(encoded) + 4] = encoded + b"\0\0" + marker + b"\0"
+    payload[start - lead:start - lead + len(identifier)] = identifier
+    payload[start - second:start - second + len(identifier)] = identifier
+    assert attachment.corroborate_short_attachment_id(payload, path, identifier)
+    payload[start - second] ^= 1
+    assert not attachment.corroborate_short_attachment_id(payload, path, identifier)
