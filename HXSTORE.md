@@ -3436,3 +3436,9 @@ physical copy counts in `hxstore_mixed_id_reference_chains`. Object
 semantics, ownership direction, and current-record selection remain
 unverified. The 469 top-level `0x00c9` sources all carried the same
 verified section type and a typed folder reference.
+
+Of 77 mixed object IDs with multiple decoded payloads, both bitmap bit
+orders agreed on one fully marked payload for 12 IDs. A verified index
+also pointed to that same payload in three cases, but pointed to other
+distinct payloads for each of those IDs. No ID had a single variant
+independently selected by both bitmap orders and the index.
