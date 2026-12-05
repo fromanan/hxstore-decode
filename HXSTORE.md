@@ -2975,3 +2975,16 @@ In the remaining payload, the extra UTF-16LE substring was also part of
 a longer hexadecimal sequence. Unbounded string searches can therefore
 produce apparent category matches on calendar records with no
 independent category field.
+
+The 62 category-pair observations occupied 30 physical sources.
+Twenty-nine sources had a decoded local record ID, and one had an
+independently index-verified address, length, and record ID. No
+candidate record ID matched a cached message's local or body ID.
+None was an identified source or target in the decoded metadata
+reference graph. All 30 payloads lacked a mail class marker, an
+Internet Message-ID candidate, and closed HTML.
+
+The index-verified source was a 31,910-byte prefix-one blob. Its
+self ID agreed with the index, but it lacked the repeated reference
+fields of the recognized prefix-one metadata layouts. Index identity
+for this blob does not supply an item-level category relationship.
