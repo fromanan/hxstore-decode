@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_0049_alternate_reference, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
+    decode_0049_alternate_reference, decode_00aa_folder_reference, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
     iter_mixed_chain_repeated_ids, iter_mixed_root_members,
 )
 
@@ -311,3 +311,16 @@ def test_0049_alternate_reference_checks_envelope_and_rejects_self():
     assert decode_0049_alternate_reference(17, slot, source_kind="blob") is None
     struct.pack_into("<I", slot, 36, 17)
     assert decode_0049_alternate_reference(17, slot, source_kind="record_slot") is None
+
+
+def test_00aa_folder_reference_requires_long_blob_and_both_id_copies():
+    blob = header(0xAA)
+    blob.extend(bytes(1224 - len(blob)))
+    struct.pack_into("<II", blob, 8, 1, 1208)
+    struct.pack_into("<I", blob, 378, 57)
+    struct.pack_into("<I", blob, 398, 57)
+    assert decode_00aa_folder_reference(17, blob, source_kind="blob") == (42, 57)
+    assert decode_00aa_folder_reference(17, blob, source_kind="record_slot") is None
+    assert decode_00aa_folder_reference(17, blob[:-1], source_kind="blob") is None
+    struct.pack_into("<I", blob, 398, 58)
+    assert decode_00aa_folder_reference(17, blob, source_kind="blob") is None

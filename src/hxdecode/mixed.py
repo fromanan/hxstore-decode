@@ -75,6 +75,20 @@ def decode_0049_alternate_reference(record_id: int, data: bytes, *, source_kind:
     return header.account_root_id, alternate
 
 
+def decode_00aa_folder_reference(record_id: int, data: bytes, *, source_kind: str):
+    """Read the repeated local folder ID in the long 0x00aa blob layout."""
+    if source_kind != "blob":
+        return None
+    header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
+    if (header is None or header.object_type != 0x00AA or header.declared_size != 1208
+            or not header.account_root_id):
+        return None
+    folder, = struct.unpack_from("<I", data, 378)
+    if folder in (0, record_id, header.account_root_id) or data[378:382] != data[398:402]:
+        return None
+    return header.account_root_id, folder
+
+
 def decode_mixed_chain_repeated_id(record_id: int, data: bytes, *, source_kind: str) -> int | None:
     """Return the repeated ID in the observed 0x02A8 envelope."""
     header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
