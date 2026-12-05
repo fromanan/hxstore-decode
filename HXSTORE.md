@@ -3627,3 +3627,14 @@ with a corroborated account and seven from the category catalog.
 None was on a physical source linked to a canonical mail item or
 calendar event. The root-slot observations supply no assignment
 to an individual folder or message.
+
+Revalidating the four category occurrences against the decoded root
+slot found one identical 1,439-byte span around all four. Each span
+contained the root ID and both ends of one verified alternate
+folder-record link. The target appeared at all ten positions of
+the known repeated folder membership layout. The source ID appeared
+four times elsewhere in the span. No decoded local mail record ID
+matched a four-byte window in the repeated span, and the root had
+no sync-folder bridge. These are four copies of the same folder
+context. The category field within it remains unverified as an
+assignment.
