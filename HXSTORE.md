@@ -4146,3 +4146,17 @@ Those sources provide request context without an explicit
 category field for the item. `hfl_category_request_context`
 reports distinct item and operation counts so a repeated item or
 request and response do not inflate those counts.
+
+The layout controls distinguish the bounded HFL hits from an
+assignment field. All 45,490 records of the two observed header
+tuples had a 56-byte body and the little-endian value 8 at
+body offset 3. The big-endian word at body offset 47 varied
+across 10,012 distinct values and equaled 8 only 73 times.
+Thus the catalog ID match comes from an invariant word followed
+by an independently varying word in this record layout.
+All 73 bodies lacked the known exact immutable item, network
+message, Internet Message-ID, conversation, and folder identifiers.
+The cache marks these hits as fixed-field collisions and marks the
+four boundary-crossing hits separately in
+`hfl_category_request_context.pair_evidence`. Other bounded
+layouts remain unclassified.
