@@ -1891,6 +1891,12 @@ local folder IDs, anchored message IDs, and closed HTML. One different
 meeting blob shared HTML with an existing message but had a different
 Internet Message-ID. It did not qualify for the prefix-three rule.
 
+The same checks accepted 46 additional prefix-three records whose
+unique references came from fully decoded metadata blobs. Their
+Internet Message-IDs each occurred once across decoded prefix-two
+and prefix-three blobs, and none appeared in a typed search result
+in that snapshot.
+
 A preview-only meeting request had a complete prefix-4 blob
 with matching Internet and network message IDs, all three
 times, and the recovered preview. The signed body hash repeated
