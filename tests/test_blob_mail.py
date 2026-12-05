@@ -142,3 +142,21 @@ def test_rich_meeting_slot_requires_a_supported_format_and_complete_body():
     assert not is_rich_meeting_slot(0x04B0, body[:-7], strings)
     assert not is_rich_meeting_slot(0x02B0, body, strings)
     assert not is_rich_meeting_slot(0x04B0, body, strings + ["IPM.Note"])
+
+
+def test_mixed_meeting_preview_requires_the_sender_and_message_id_at_observed_positions(monkeypatch):
+    from types import SimpleNamespace
+    from hxdecode import blob_mail
+
+    marker = "IPM.Schedule.Meeting.Request"
+    preview = "Fixture preview long enough to represent the locally stored meeting excerpt."
+    strings = ["fixture@example.test", "Name", "Unverified label", marker, preview, "<msg@example.test>"]
+    monkeypatch.setattr(blob_mail, "decode_mixed_header", lambda *_: SimpleNamespace(object_name="message_header"))
+    monkeypatch.setattr(blob_mail, "extract_utf16le_strings", lambda _: strings)
+    evidence = blob_mail.decode_local_mixed_meeting_preview(123, b"fixture")
+    assert evidence == blob_mail.LocalMeetingPreview("<msg@example.test>", "fixture@example.test", preview)
+    strings.append("ambiguous@example.test")
+    assert blob_mail.decode_local_mixed_meeting_preview(123, b"fixture") is None
+    strings.pop()
+    strings[4], strings[5] = strings[5], strings[4]
+    assert blob_mail.decode_local_mixed_meeting_preview(123, b"fixture") is None

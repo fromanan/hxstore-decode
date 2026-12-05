@@ -41,6 +41,33 @@ def meeting_message_class(strings) -> str | None:
     return next(iter(classes)) if len(classes) == 1 and "IPM.Note" not in strings else None
 
 
+@dataclass(frozen=True, slots=True)
+class LocalMeetingPreview:
+    message_id: str
+    sender_address: str
+    preview: str
+
+
+def decode_local_mixed_meeting_preview(record_id, payload):
+    """Read the anchored sender and preview of the observed mixed meeting header."""
+    header = decode_mixed_header(record_id, payload)
+    if header is None or header.object_name != "message_header":
+        return None
+    strings = extract_utf16le_strings(payload)
+    message_class = meeting_message_class(strings)
+    ids = message_id_candidates(strings)
+    if message_class is None or strings.count(message_class) != 1 or len(ids) != 1:
+        return None
+    position = strings.index(message_class)
+    if position < 3 or position + 2 >= len(strings):
+        return None
+    sender, preview, message_id = strings[position - 3], strings[position + 1], strings[position + 2]
+    addresses = {value for value in strings if re.fullmatch(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+", value)}
+    if message_id not in ids or addresses != {sender} or len(preview.strip()) < 40:
+        return None
+    return LocalMeetingPreview(message_id, sender, preview)
+
+
 def is_rich_meeting_slot(record_format, payload, strings):
     """Recognize the observed rich meeting layouts with a complete HTML body."""
     if record_format not in (0x04B0, 0x05B0, 0x507F1, 0x50FF1, 0x510F4) or meeting_message_class(strings) is None:

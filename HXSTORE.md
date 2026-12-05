@@ -2419,3 +2419,11 @@ references, and display, sent, and received timestamps agree with the
 cached bodies. The cache retains these physical header relationships
 without creating duplicate mailbox rows. Other meeting slots sharing
 a Message-ID candidate still require these independent checks.
+
+One other decoded `0x10013` meeting header has a local sender address
+three fields before its meeting class, followed by a preview and its
+only Internet Message-ID candidate after the class. Its timestamps and
+typed folder reference validate, but its body pointer has no recognized
+target. The cache preserves the sender address and preview. The generic
+string layout would return the candidate Message-ID as the subject, so
+the subject stays unset until a typed field corroborates it.
