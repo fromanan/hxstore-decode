@@ -91,3 +91,20 @@ def corroborate_hxstore_category_label(payload: bytes, category: OmcCategory) ->
                 return None
         start = payload.find(label, start + 1)
     return matches[0] if matches else None
+
+
+def iter_omc_category_id_pairs(payload: bytes, categories):
+    """Yield candidate offsets containing both catalog ID words 44 bytes apart."""
+    for ident in sorted({category.category_id for category in categories}):
+        if len(ident) != 16 or not ident.isascii() or not ident.isdecimal():
+            continue
+        value = int(ident, 16)
+        if not value:
+            continue
+        first = value.to_bytes(8, "little")
+        second = value.to_bytes(8, "big")
+        cursor = 0
+        while (offset := payload.find(first, cursor)) >= 0:
+            if payload[offset + 44:offset + 52] == second:
+                yield ident, offset
+            cursor = offset + 1

@@ -52,3 +52,16 @@ def test_hxstore_label_requires_both_id_witnesses_and_unique_match():
     record[second:second + 8] = (0x27).to_bytes(8, "big")
     assert corroborate_hxstore_category_label(record, category) == start
     assert corroborate_hxstore_category_label(record + record, category) is None
+
+
+def test_id_pair_locator_requires_both_words_and_exact_spacing():
+    from hxdecode.omc_categories import OmcCategory, iter_omc_category_id_pairs
+
+    category = OmcCategory("0000000000000012", "Fixture", 0)
+    left = (0x12).to_bytes(8, "little")
+    right = (0x12).to_bytes(8, "big")
+    paired = left + b"x" * 36 + right
+    malformed = left + b"x" * 37 + right
+    assert list(iter_omc_category_id_pairs(b"x" + paired + malformed, [category])) == [
+        (category.category_id, 1),
+    ]

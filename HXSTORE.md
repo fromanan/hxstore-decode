@@ -1690,3 +1690,13 @@ files held lock and settings tables. An additional literal scan of
 the profile's legacy records, root logs, telemetry and configuration
 companions produced no New Outlook master catalog IDs and found
 local category names only in the known OMC category catalog.
+
+The latest category pair audit found 28 untyped, prefix-1 blobs
+with 50 pair occurrences. Of those, 49 shared the same exact
+52-byte window. One blob had a Cola index link. None had a
+verified metadata reference, mixed object header, Internet
+Message-ID, or mail body link. Nearby unused numeric IDs
+produced no corresponding pair hits. The prefix-6 catalog
+blob had seven pairs, six with corroborated labels. The
+repetition supports a shared binary structure, but supplies
+no email category assignment.
