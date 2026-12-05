@@ -349,6 +349,8 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
     ):
         return
     strings = extract_utf16le_strings(payload)
+    matched = set()
+    fallback = []
     if variable_only:
         for filename, path, image_name in zip(strings, strings[1:], strings[2:]):
             content_id, _, extension = image_name.rpartition(".")
@@ -357,15 +359,18 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
                 continue
             start = (filename + "\0" + path).encode("utf-16-le")
             end = image_name.encode("utf-16-le")
-            if (any(start + separator + end in payload for separator in _REVERSED_INLINE_SEPARATORS)
-                    or _matches_repeated_inline_content_id(payload, filename, path, image_name, content_id)):
+            if any(start + separator + end in payload for separator in _REVERSED_INLINE_SEPARATORS):
+                matched.add(content_id)
                 yield content_id, filename, path
+            elif _matches_repeated_inline_content_id(payload, filename, path, image_name, content_id):
+                fallback.append((content_id, filename, path))
 
         for token, media_type, filename, path in zip(strings, strings[1:], strings[2:], strings[3:]):
             content_id = token.removeprefix("<").removesuffix(">")
             if (content_id in content_ids and media_type in _INLINE_MEDIA_TYPES
                     and path.startswith("~/Files/") and "/Attachments/" in path
                     and _matches_inline_media_sequence(payload, token, media_type, filename, path)):
+                matched.add(content_id)
                 yield content_id, filename, path
 
     for token, filename, path in zip(strings, strings[1:], strings[2:]):
@@ -377,9 +382,13 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
         if variable_only:
             if any(re.search(re.escape(start) + gap + re.escape(end), payload, re.DOTALL)
                    for gap in _VARIABLE_INLINE_SEPARATORS):
+                matched.add(content_id)
                 yield content_id, filename, path
+            elif _matches_inline_attachment_sequence(payload, start, end):
+                matched.add(content_id)
         elif _matches_inline_attachment_sequence(payload, start, end):
             yield content_id, filename, path
+    yield from (entry for entry in fallback if entry[0] not in matched)
 
 
 def corroborate_016a_attachment_path(payload: bytes, relative_path: str, root_id: int, member_id: int):
