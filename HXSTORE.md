@@ -3779,3 +3779,13 @@ catalog or verified root membership inventory and contained neither
 referring ID. The
 cross-root references remain evidence without a verified folder
 assignment.
+
+The shared `0x00aa` folder target has three typed copies and one
+prefix-one folder index entry. In nine complete copies of its root,
+the target appears 12 bytes before an exact immutable folder ID
+already bridged to a different local folder ID in that root. The
+same 12-byte geometry (local ID, zero word, length 89) was present
+in all 414 control observations for 46 verified bridges. The root
+contains separate occurrences of the same immutable ID for the
+established and alternate local IDs. This corroborates a local
+alias and leaves canonical selection with the established bridge.

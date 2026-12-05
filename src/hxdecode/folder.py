@@ -23,6 +23,7 @@ import re
 import struct
 from typing import Iterator
 
+from hxdecode.blob import decode_prefix_one_record_id
 from hxdecode.decompress import decode_store_record
 from hxdecode.extract import find_rich_time_block
 from hxdecode.parser import HxStoreFile
@@ -118,6 +119,23 @@ def iter_listed_folder_identities(record_id, data, remote_ids):
             identity = bytes(data[pointer + delta:pointer + delta + 89])
             if len(identity) == 89 and identity in remote_ids:
                 yield header.account_root_id, local_id, identity, pointer, pointer + delta
+
+
+def iter_prefix_one_folder_identities(root_id: int, data: bytes, remote_ids):
+    """Match exact immutable folder IDs in the prefix-one rooted listing."""
+    if not root_id or decode_prefix_one_record_id(data) != root_id:
+        return
+    for identity in remote_ids:
+        if len(identity) != 89:
+            continue
+        for match in re.finditer(re.escape(identity), data):
+            offset = match.start()
+            pointer = offset - 12
+            if pointer < 71 or data[offset - 8:offset] != b"\0\0\0\0Y\0\0\0":
+                continue
+            local_id, = struct.unpack_from("<I", data, pointer)
+            if local_id not in (0, root_id):
+                yield local_id, identity, pointer
 
 
 def iter_811f3_folder_identities(record_format: int, data: bytes, remote_ids):
