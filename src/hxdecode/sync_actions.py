@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from uuid import UUID
 
-from hxdecode.sync_folders import boolean, fields, read_response, sync_timestamp, tag, utc_time, visible_value
+from hxdecode.sync_folders import boolean, fields, is_diagnostic_token, read_response, sync_timestamp, tag, utc_time, visible_value
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,27 +229,63 @@ class AttachmentDownloadObservation:
     requested_at: str | None = None
 
 
-def iter_attachment_download_observations(profile: Path):
-    """Yield full-range attachment responses for IDs present in the paired request."""
+@dataclass(frozen=True, slots=True)
+class AttachmentRangeObservation:
+    account_id: str
+    attachment_id: str
+    observed_at: str
+    total_bytes: int
+    start_byte: int
+    length_bytes: int
+    payload_state: str
+    request_guid: str | None
+    requested_at: str | None
+
+    @property
+    def is_full(self):
+        return self.start_byte == 0 and self.length_bytes == self.total_bytes
+
+
+def iter_attachment_range_observations(profile: Path):
+    """Yield bounded byte ranges for exact attachment IDs in paired sync logs."""
     for account, guid, stamp, request, response, requested_at in _iter_acknowledged_requests(
         profile / "Osa", "GetAttachment", "GetAttachment",
     ):
         requested = {visible_value((node.text or "").strip()) for node in request if tag(node) == "ImmId"}
+        completed_at = utc_time(stamp)
+        try:
+            request_guid = str(UUID(guid))
+        except ValueError:
+            request_guid = None
+        started = requested_at.isoformat() if requested_at and completed_at and requested_at <= completed_at else None
         for node in response:
             if tag(node) != "Attachment":
                 continue
             info = fields(node)
             ident = visible_value(info.get("ImmId"))
-            size = info.get("Size", "")
-            if (ident and ident in requested and info.get("Start") == "0" and info.get("Length") == size
-                    and size.isascii() and size.isdecimal() and len(size) <= 18):
-                completed_at = utc_time(stamp)
-                try:
-                    request_guid = str(UUID(guid))
-                except ValueError:
-                    request_guid = None
-                started = requested_at.isoformat() if requested_at and completed_at and requested_at <= completed_at else None
-                yield AttachmentDownloadObservation(account, ident, stamp, int(size), request_guid, started)
+            values = [info.get(name, "") for name in ("Start", "Length", "Size")]
+            if not ident or ident not in requested or not all(re.fullmatch(r"[0-9]{1,18}", value) for value in values):
+                continue
+            start, length, total = map(int, values)
+            if start + length > total:
+                continue
+            bodies = [(child.text or "").strip() for child in node if tag(child) == "Body"]
+            if len(bodies) > 1:
+                state = "ambiguous"
+            elif bodies and bodies[0]:
+                state = "redacted" if is_diagnostic_token(bodies[0]) else "visible"
+            else:
+                state = "absent"
+            yield AttachmentRangeObservation(account, ident, stamp, total, start, length, state, request_guid, started)
+
+
+def iter_attachment_download_observations(profile: Path):
+    """Yield only full-file attachment responses from paired sync logs."""
+    for row in iter_attachment_range_observations(profile):
+        if row.is_full:
+            yield AttachmentDownloadObservation(
+                row.account_id, row.attachment_id, row.observed_at, row.total_bytes, row.request_guid, row.requested_at,
+            )
 
 
 @dataclass(frozen=True, slots=True)

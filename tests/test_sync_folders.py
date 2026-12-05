@@ -700,3 +700,24 @@ def test_attachment_download_retains_paired_request_time(tmp_path):
     first, second = sorted(iter_attachment_download_observations(tmp_path), key=lambda row: row.request_guid)
     assert first.requested_at == "2026-10-02T03:04:04+00:00" and first.bytes_reported == 12
     assert second.requested_at is None and second.bytes_reported == 12
+
+
+def test_attachment_ranges_exclude_overruns_and_keep_redaction_state(tmp_path):
+    from hxdecode.sync_actions import iter_attachment_download_observations, iter_attachment_range_observations
+
+    guid = "01234567-89ab-cdef-0123-456789abcdef"
+    write_log(tmp_path, "GetAttachment", 1,
+              f"<RequestGuid>{guid}</RequestGuid><StatusCode>Success</StatusCode><GetAttachment>"
+              "<Attachment><ImmId>fixture</ImmId><Start>4</Start><Length>6</Length><Size>12</Size>"
+              "<Body>PII:fixture-range</Body></Attachment>"
+              "<Attachment><ImmId>fixture</ImmId><Start>10</Start><Length>4</Length><Size>12</Size></Attachment>"
+              "</GetAttachment>")
+    path = tmp_path / "Osa" / "sync.GetAttachment.1.req.xmlgz"
+    with gzip.open(path, "wt") as out:
+        out.write(f"<request><AccountId>account</AccountId><RequestGuid>{guid}</RequestGuid>"
+                  "<GetAttachment><ImmId>fixture</ImmId></GetAttachment></request>")
+    row, = iter_attachment_range_observations(tmp_path)
+    assert (row.start_byte, row.length_bytes, row.total_bytes) == (4, 6, 12)
+    assert row.payload_state == "redacted" and not row.is_full
+    assert "PII:" not in repr(row)
+    assert list(iter_attachment_download_observations(tmp_path)) == []
