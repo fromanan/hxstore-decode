@@ -108,7 +108,14 @@ def iter_blob_decodes(
 
 
 def decode_prefix_one_record_id(payload: bytes) -> int | None:
-    """Read the embedded ID in the observed prefix-one metadata layout."""
-    if not payload.startswith(bytes.fromhex("01000000f001")) or payload[10:16] != bytes.fromhex("000000003700"):
-        return None
-    return struct.unpack_from("<I", payload, 6)[0] or None
+    """Read the embedded ID in either corroborated prefix-one metadata layout."""
+    if payload.startswith(bytes.fromhex("01000000f001")) and payload[10:16] == bytes.fromhex("000000003700"):
+        return struct.unpack_from("<I", payload, 6)[0] or None
+    if (
+        len(payload) >= 71 and payload.startswith(bytes.fromhex("010000003609"))
+        and payload[10:16] == bytes.fromhex("000000000127")
+    ):
+        record_id = struct.unpack_from("<I", payload, 39)[0]
+        if record_id and all(struct.unpack_from("<I", payload, offset)[0] == record_id for offset in (59, 67)):
+            return record_id
+    return None

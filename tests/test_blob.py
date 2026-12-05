@@ -122,3 +122,18 @@ def test_prefix_one_id_requires_both_header_signatures():
     assert decode_prefix_one_record_id(payload) == 0x12345678
     assert decode_prefix_one_record_id(payload[:-1]) is None
     assert decode_prefix_one_record_id(payload[:4] + b"\x36\x09" + payload[6:]) is None
+
+
+def test_alternate_prefix_one_id_requires_three_matching_fields():
+    import struct
+
+    from hxdecode.blob import decode_prefix_one_record_id
+
+    payload = bytearray(71)
+    payload[:16] = bytes.fromhex("01000000360978563412000000000127")
+    for offset in (39, 59, 67):
+        struct.pack_into("<I", payload, offset, 42)
+    assert decode_prefix_one_record_id(payload) == 42
+    assert decode_prefix_one_record_id(payload[:-1]) is None
+    struct.pack_into("<I", payload, 59, 43)
+    assert decode_prefix_one_record_id(payload) is None

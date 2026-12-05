@@ -1723,3 +1723,16 @@ length-valid samples across formats `0x102F0`, `0x103F0`,
 including one category-pattern blob. The four category-pattern
 blobs with a folder GUID tail use a different prefix-one layout.
 The verified index identity does not establish category membership.
+
+The alternate prefix-one layout starts with `010000003609` and
+has `000000000127` at offset 10. Its record ID is repeated at
+offsets 39, 59, and 67. The field at offset 6 disagreed with
+all four outer slot IDs and all six independently matched Cola
+entries. The repeated fields agreed with all ten witnesses.
+
+All 25 decoded blobs of this layout shared one embedded record
+ID. Four contained the category ID pattern. None was byte-for-byte
+identical to any of the four decoded slots with the same ID.
+This layout provides a per-entry index identity check, while
+shared IDs alone do not identify a unique physical object or
+establish category membership.
