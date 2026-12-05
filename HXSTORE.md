@@ -1791,3 +1791,11 @@ Internet and network message IDs, all three timestamps, and
 repeated body hash. This data is used only in the targeted
 index recovery path. Sequential blob scanning still reports
 the overlapping candidates separately.
+
+The indexed mixed message header recovered on a data page
+contains two bounded sections, `0x060F/0x00C9` and
+`0x031E/0x016A`. The latter carries an attachment path that
+already belongs to the matched message. The header's explicit
+body reference agrees with the imported body's record ID.
+Neither section produced a verified local category label,
+exact catalog ID, or a corroborated category ID pair.
