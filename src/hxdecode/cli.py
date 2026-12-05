@@ -43,7 +43,9 @@ from hxdecode.formatters import (
     format_record_detail,
     format_table,
 )
-from hxdecode.mixed import MIXED_FORMAT, decode_mixed_header, iter_mixed_section_headers
+from hxdecode.mixed import (
+    MIXED_FORMAT, decode_mixed_header, has_small_metadata_slot_identity, iter_mixed_section_headers,
+)
 from hxdecode.parser import HxStoreFile, PageType, RawRecord
 from hxdecode.profile import find_hxstore
 
@@ -370,6 +372,9 @@ def audit(path: str | None, objects: bool) -> None:
                 else:
                     record_format = struct.unpack_from("<I", record.raw_data, 8)[0]
                     object_counts[f"slot_format_0x{record_format:08x}_{status}"] += 1
+                    if record_format == 0x0150:
+                        identity = has_small_metadata_slot_identity(record_id, decoded)
+                        object_counts[f"slot_0x0150_self_id_{'verified' if identity else 'unverified'}"] += 1
                     if record_format == MIXED_FORMAT:
                         header = decode_mixed_header(record_id, decoded)
                         if header is None:

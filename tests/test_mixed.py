@@ -115,3 +115,17 @@ def test_unclassified_folder_witness_requires_exact_repeated_ids():
     data[-len(payload):] = payload
     [ref] = iter_unclassified_folder_references(17, bytes(data))
     assert (ref.section_guid, ref.section_guid_payload_offset) == (guid, 512)
+
+
+def test_small_metadata_slot_requires_three_self_id_witnesses():
+    from hxdecode.mixed import has_small_metadata_slot_identity
+
+    record_id = 123456
+    payload = bytearray(71)
+    payload[:4] = b"\x01\0\0\0"
+    for offset in (39, 59, 67):
+        payload[offset:offset + 4] = record_id.to_bytes(4, "little")
+    assert has_small_metadata_slot_identity(record_id, payload)
+    assert not has_small_metadata_slot_identity(record_id, payload[:-1])
+    payload[59] ^= 1
+    assert not has_small_metadata_slot_identity(record_id, payload)

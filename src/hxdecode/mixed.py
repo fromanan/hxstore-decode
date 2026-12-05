@@ -131,3 +131,10 @@ def iter_unclassified_folder_references(record_id, data):
             repeated = struct.unpack_from("<I", payload, repeat)[0]
             if folder_id and folder_id == repeated and folder_id != record_id:
                 yield MixedFolderReference(section.offset, folder_id, first, repeat, guid, guid_offset)
+
+
+def has_small_metadata_slot_identity(record_id: int, payload: bytes) -> bool:
+    """Recognize repeated self-ID fields in the observed 0x0150 layout."""
+    if not 0 < record_id <= 0xffffffff or len(payload) < 71 or payload[:4] != b"\x01\0\0\0":
+        return False
+    return all(struct.unpack_from("<I", payload, offset)[0] == record_id for offset in (39, 59, 67))
