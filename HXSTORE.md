@@ -4177,3 +4177,19 @@ the HFL fixed-field collision layout, and their item ownership
 remains unverified. The cache exposes the full suffix fingerprint
 as `hxstore_category_candidate_coverage.suffix_sha256`; a missing
 fingerprint indicates fewer than 128 available bytes after the pair.
+
+The seven same-suffix observations agree on one local record ID.
+Each slot's physical ID agrees with the ID repeated at payload
+offsets 39, 59, and 67, and the candidate blob agrees at all
+three offsets. The common post-pair bytes extend for 167 bytes.
+Five other decoded blobs share the same repeated self ID but
+lack the pair at offset 1,252. Across all six blobs and six slots,
+no observed exact immutable folder or item ID was present, and
+none of the blobs contained the known mailbox GUID or the mail
+class marker. The seven candidate sources also have no verified
+folder listing, root membership, alternate folder ID, folder
+section GUID, or address-and-ID index link. The cache exposes the
+independent physical ID as
+`hxstore_category_candidate_coverage.source_record_id`. A shared
+local ID establishes which records to compare across versions.
+It supplies no item or mailbox identity.
