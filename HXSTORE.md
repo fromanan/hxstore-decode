@@ -3763,3 +3763,18 @@ the same `0x0049` root references mail items from a different
 account. The two target references therefore do not establish a
 single-owner mailbox root. They supply a catalog-level association
 without a category assignment to a message or calendar item.
+
+A content audit covered eight `0x0049` and 11 `0x00aa` copies.
+None contained an exact observed immutable mail ID, mailbox GUID,
+mail class marker, HTML body, or known catalog ID pair. Neither
+the category catalog nor the four `0x811f3` container copies
+contained any of those 13 local member IDs.
+
+The two longer `0x00aa` blobs (declared size 1,208) each repeated
+an ID at bytes 378 and 398 that resolved to a typed folder under
+a different root. These two pairs were the only body matches to
+other typed objects in the 19 audited records. Neither target
+appeared in the mailbox catalog or verified root membership
+inventory, and neither folder contained the referring ID. The
+cross-root references remain evidence without a verified folder
+assignment.
