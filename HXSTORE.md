@@ -3317,3 +3317,10 @@ had acknowledged download sizes without verified paths and two had
 verified paths with no surviving files. One unlinked descriptor had
 an HFL ID observation. None matched an exact retained item/attachment
 identity or the account and attachment ID of a verified cached file.
+
+The one unlinked header-only attachment with an HFL observation had
+matching descriptor lengths but no typed section path. Seven local
+files shared its acknowledged download length. Two also matched both
+file timestamps within one second, but both belonged to other verified
+items in the account and lacked a corroborated message-copy relationship.
+Neither file can be attributed to the header-only item.
