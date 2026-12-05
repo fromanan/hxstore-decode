@@ -3156,3 +3156,15 @@ message and candidate sender yielded 146 observations. In 67, the
 cached sender address also appeared in the recovered recipient list.
 None of the 146 had an independently observed clear sender address.
 The importer exposes this disagreement without replacing the sender.
+
+An independent pass read the physical body sources for all 146
+batch sender disagreements. Every body had the expected anchored
+primary Message-ID. The generic body address agreed with the
+cached sender in 68 cases, the batch sender in one, and neither
+in 77. In the single batch agreement, the body folder and three
+message timestamps also agreed with the cached message, and the
+batch and body address names agreed. The address also appeared
+as a recovered recipient, and the rich-slot fallback chooses its
+first address without proving sender role. The sync header recorded
+`sender_is_me` but no clear sender address. The comparison preserves
+the candidate without replacing the cached sender.
