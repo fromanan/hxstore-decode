@@ -2397,3 +2397,11 @@ recognized meeting class, local send, receive and display timestamps,
 a validated folder reference, and closed and consistent HTML. The
 cache imports the meeting with local evidence and preserves the
 length-mismatch status. It leaves the sync item ID unset.
+
+The `0x05B0`, `0x507F1`, and `0x510F4` rich meeting layouts also
+carry the repeated receive-time fields observed in `0x50FF1`. The
+decoder checks those repeated values and requires a typed meeting
+class and closed HTML before treating a slot as a rich meeting.
+A local recovery additionally requires a unique repeated metadata
+reference and a validated mailbox folder. The metadata source can
+be a fully decoded `0x0190` slot or a decoded prefix-one blob.

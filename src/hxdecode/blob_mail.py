@@ -43,7 +43,7 @@ def meeting_message_class(strings) -> str | None:
 
 def is_rich_meeting_slot(record_format, payload, strings):
     """Recognize the observed rich meeting layouts with a complete HTML body."""
-    if record_format not in (0x04B0, 0x50FF1) or meeting_message_class(strings) is None:
+    if record_format not in (0x04B0, 0x05B0, 0x507F1, 0x50FF1, 0x510F4) or meeting_message_class(strings) is None:
         return False
     html = extract_html_body(payload)
     return bool(html and has_closed_html(html))

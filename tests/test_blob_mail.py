@@ -137,7 +137,8 @@ def test_rich_meeting_slot_requires_a_supported_format_and_complete_body():
     strings = ["IPM.Schedule.Meeting.Request"]
     body = b"\x02\0\0\0<html><body>Meeting fixture</body></html>"
     assert is_rich_meeting_slot(0x04B0, body, strings)
-    assert is_rich_meeting_slot(0x50FF1, body, strings)
+    for record_format in (0x05B0, 0x507F1, 0x50FF1, 0x510F4):
+        assert is_rich_meeting_slot(record_format, body, strings)
     assert not is_rich_meeting_slot(0x04B0, body[:-7], strings)
     assert not is_rich_meeting_slot(0x02B0, body, strings)
     assert not is_rich_meeting_slot(0x04B0, body, strings + ["IPM.Note"])
