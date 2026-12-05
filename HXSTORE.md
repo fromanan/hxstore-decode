@@ -3147,3 +3147,12 @@ batch candidates, and a separate metadata record named the complete
 slot exclusively. The importer retains both physical records and
 uses the complete slot as the logical message when the evidence
 identifies a one-to-one match.
+
+A batch preview audit found 280 physical entries without an existing
+canonical preview link. Of those, 279 had a confirmed Message-ID
+already present in the cache. For 152 entries, the cached subject
+also agreed while the sender differed. Grouping those entries by
+message and candidate sender yielded 146 observations. In 67, the
+cached sender address also appeared in the recovered recipient list.
+None of the 146 had an independently observed clear sender address.
+The importer exposes this disagreement without replacing the sender.
