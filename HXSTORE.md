@@ -3361,3 +3361,9 @@ containing line-delimited Received, Message-ID, From, and Date fields
 together within 64 KiB. The canonical cache had structured Internet
 Message-IDs on 4,084 of 4,563 messages and network IDs on 4,003. The
 scan does not exclude other encodings or separated header fields.
+
+A follow-up did not require a Received line. It found no line-delimited
+Message-ID, Received, MIME-Version, Return-Path, or
+Authentication-Results marker in ASCII or UTF-16LE in the complete
+decoded slots and blobs. It also found no Message-ID/From/Date
+envelope block in those representations.
