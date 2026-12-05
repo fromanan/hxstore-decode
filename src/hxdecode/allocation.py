@@ -47,6 +47,22 @@ class AllocationAudit:
             return None
         return self._bitmap[page].bit_count()
 
+    def count_span_marks(self, offset: int, length: int) -> tuple[int, int, int] | None:
+        """Return the slot count and marked populations in both candidate bit orders."""
+        if self.population_delta or offset < 0 or offset % SLOT_SIZE or length <= 0:
+            return None
+        start = offset // SLOT_SIZE
+        end = (offset + length + SLOT_SIZE - 1) // SLOT_SIZE
+        if end > self.summary.physical_slots:
+            return None
+        lsb = msb = 0
+        for slot in range(start, end):
+            byte = self._bitmap[slot // 8]
+            shift = slot % 8
+            lsb += bool(byte & (1 << shift))
+            msb += bool(byte & (128 >> shift))
+        return end - start, lsb, msb
+
 
     def compare_spans(self, spans) -> Counter[tuple[str, bool, bool]]:
         """Count whole spans marked in both candidate bit orders."""

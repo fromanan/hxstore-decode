@@ -80,6 +80,9 @@ def test_counts_page_marks_without_selecting_a_bit_order(tmp_path):
     assert [audit.marked_slots_in_page(page) for page in range(3)] == [2, 0, 1]
     assert audit.marked_slots_in_page(-1) is None
     assert audit.marked_slots_in_page(3) is None
+    assert audit.count_span_marks(0, SLOT_SIZE * 2) == (2, 2, 0)
+    assert audit.count_span_marks(6 * SLOT_SIZE, SLOT_SIZE * 2) == (2, 0, 2)
+    assert audit.count_span_marks(23 * SLOT_SIZE, SLOT_SIZE + 1) is None
 
 
 def test_compare_checks_every_slot_in_each_bit_order(tmp_path):

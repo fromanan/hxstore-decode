@@ -2633,6 +2633,12 @@ decoded candidate for one previous alternate supported by a
 separate index entry. These candidates do not establish which
 physical address the rejected index entry intended.
 
+The allocation audit measured 53 unique alternate spans. In
+21 cases both candidate bit orders marked every slot at the
+alternate and fewer than all slots at the rejected address.
+Seven original spans were out of bounds. Allocation corroborates
+the physical footprint but does not establish the intended target.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,
