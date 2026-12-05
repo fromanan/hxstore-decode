@@ -4,6 +4,8 @@ from collections import defaultdict
 from collections.abc import Mapping, Set
 from dataclasses import dataclass
 from pathlib import Path
+import re
+from uuid import UUID
 
 from hxdecode.sync_folders import boolean, fields, read_response, sync_timestamp, tag, utc_time, visible_value
 
@@ -270,3 +272,33 @@ def iter_reaction_activity(profile: Path):
             total = info.get("TotalReactorCount_Substrate", "")
             if ident and reaction_at and total.isascii() and total.isdecimal() and len(total) <= 9:
                 yield ReactionActivity(account, ident, stamp.isoformat(), reaction_at.isoformat(), int(total))
+
+
+_SYNC_LOG_NAME = re.compile(r"\.([A-Za-z][A-Za-z0-9]*)\.\d+\.(req|res)\.xmlgz$")
+
+
+def iter_sync_request_contexts(profile: Path, request_guids):
+    """Yield envelopes for explicitly selected request GUIDs without decoding contents."""
+    if not request_guids:
+        return
+    for path in (profile / "Osa").rglob("*.xmlgz"):
+        match = _SYNC_LOG_NAME.search(path.name)
+        if not match:
+            continue
+        operation, suffix = match.groups()
+        direction = "request" if suffix == "req" else "response"
+        root = read_response(path, document_type=direction)
+        if root is None:
+            continue
+        # Read only the top-level envelope metadata.
+        context = fields(root)
+        try:
+            guid = str(UUID(context.get("RequestGuid", "")))
+        except ValueError:
+            continue
+        if guid not in request_guids:
+            continue
+        account = visible_value(context.get("AccountId"))
+        observed = utc_time(context.get("LogTime", ""))
+        if account and observed:
+            yield guid, account, operation, direction, observed.isoformat()
