@@ -1338,3 +1338,12 @@ seven other OMC configuration or text files. None contained any of
 the six catalog labels or textual IDs in UTF-8 or UTF-16LE. This
 check covered literal values only. The HFL record layout and possible
 encoded membership data remain unverified.
+
+A read-only structural pass over the two HFL companions found 3,333
+and 2,925 occurrences of the big-endian `DEADBEEF` byte sequence and
+no little-endian occurrences. None of the four-byte words within
+24 bytes of a marker equaled the distance to either adjacent
+marker. No surrounding byte position was constant across the
+markers within either file. Marker hits therefore do not establish
+record boundaries. HFL framing and field semantics remain
+unsupported.
