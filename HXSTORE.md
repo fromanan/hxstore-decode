@@ -1884,6 +1884,13 @@ index corroboration. Eight of those supplied complete HTML already
 linked to a cached message. This accounts for their reference
 relationships while preserving the original length mismatch.
 
+The Outlook importer can use that reference layout to recover complete
+prefix-three mail records without a sync counterpart. An aggregate
+fixture accepted 14 distinct records with independently corroborated
+local folder IDs, anchored message IDs, and closed HTML. One different
+meeting blob shared HTML with an existing message but had a different
+Internet Message-ID. It did not qualify for the prefix-three rule.
+
 A preview-only meeting request had a complete prefix-4 blob
 with matching Internet and network message IDs, all three
 times, and the recovered preview. The signed body hash repeated
