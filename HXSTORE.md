@@ -1959,6 +1959,13 @@ viewer still served byte-identical archived bytes when the exact
 account, item, attachment, and full-download size agreed. A
 conflicting full-download size disabled the fallback.
 
+Two Outlook attachment descriptors for one message shared an exclusive
+set of two same-size, same-time candidate files. Their SHA-256 digests
+were identical and neither file had a verified path assignment. The
+importer retains a byte-verified payload for each attachment ID without
+selecting a physical path. Overlapping but different candidate sets
+or candidates owned by another message are excluded.
+
 The Outlook cache found four messages whose calendar ID matched two
 observed intervals. Verified physical header or body references selected
 one interval for two messages. The other two remain ambiguous and their
