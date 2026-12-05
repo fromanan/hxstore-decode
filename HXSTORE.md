@@ -4129,3 +4129,20 @@ folder enumeration, attachment retrieval, sync initialization,
 and search suggestions. These matches establish request context.
 There is no explicit category field for an identified mail item
 in these matched observations.
+
+A follow-up audited all 45,490 bounded records with the two HFL
+header tuples that carry category pairs. Each record was long
+enough to compare the little-endian word at body offset 3 with
+the big-endian word at body offset 47. Exactly 73 nonzero pairs
+agreed. They all used one known category ID at the same offset,
+43 bytes after the inner-record header starts. The other four
+raw hits straddle record boundaries. Each starts at byte 53 of
+an 88-byte record, and its second word is inside the following
+record's header. Those four hits lack bounded category evidence.
+
+Joining by header GUID shows 12 pair observations with one HFL
+item ID and six with one independently logged sync item ID.
+Those sources provide request context without an explicit
+category field for the item. `hfl_category_request_context`
+reports distinct item and operation counts so a repeated item or
+request and response do not inflate those counts.
