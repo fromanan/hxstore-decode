@@ -4271,3 +4271,21 @@ physical offsets in `explorer_compact_entry_blob_copy_links`
 and combines the direct and alternate evidence in
 `explorer_compact_entry_all_message_links`. The other 17 entries
 have no observed slot or decoded blob with either local ID.
+
+All 17 unmatched entries occur in one fully reconstructed
+0x108f1 slot and each has a unique sync-header candidate in
+the bridged folder with exact display and received timestamps.
+None agrees with the sync send timestamp. The 17 sync bodies
+are redacted. The bounded entries did not contain the exact
+available immutable item ID, network ID, Internet Message-ID,
+or body hash word for those candidates. The cache reports these
+timestamp candidates in `explorer_compact_entry_sync_header_context`
+without classifying them as verified item links.
+
+Two level-zero index tail observations name one of the 17
+body references. Both advertise the same address and size,
+and the address is beyond the captured HxStore file. No other
+reference matches a verified index link, an index rejection's
+observed ID, or a partially decoded blob's recorded prefix ID.
+The cache retains the two unusable index observations in
+`hxstore_compact_entry_index_tail_evidence`.
