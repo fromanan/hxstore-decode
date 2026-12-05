@@ -3295,3 +3295,10 @@ An exact-token check found one unresolved To placeholder on each of
 the remaining two messages. Neither placeholder occurred as UTF-8 or
 UTF-16LE in its own local payload. Neither placeholder was a hex token
 that could be matched as an exact binary value.
+
+The refreshed cache retained 129 canonical preview-only messages and
+one canonical message referencing an absent EFMData file. The absent
+file had no complete cached body sharing its Internet Message-ID or
+same-account body hash. Among 1,523 sync-header-only items, 15 had
+27 same-account complete hash-copy candidates in total. One matched
+the full envelope and already had a verified cross-item body copy.
