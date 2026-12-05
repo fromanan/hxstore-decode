@@ -1564,3 +1564,19 @@ bytes respectively. None of the 17 apparent gzip signatures
 produced a complete stream in a bounded decompression check.
 The frame contents and their relation to messages or categories
 remain unresolved.
+
+### HFL payload decoding
+
+The observed frame variant has a 40-byte header followed by a raw
+LZ4 block. The little-endian words at offsets 4 and 20 agree and
+include the header in the expanded byte count. Offsets 12, 16,
+24, and 36 carry 0, 2, 2, and 40 respectively in this variant.
+The decoder checks these fields, requires the entire compressed
+block to be consumed, and verifies the exact expanded payload size.
+
+All 6,240 framed records in the two companions passed those checks.
+A counts-only scan of the expanded payloads found the literal
+`IPM.Note` in 211 frames and `MessageHeader` in 340. Neither
+`Categories`, `CategoryName`, nor `Keywords` appeared in ASCII
+or UTF-16LE. These token counts do not establish message ownership
+or rule out structurally encoded category fields.

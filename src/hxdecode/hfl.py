@@ -4,6 +4,9 @@ from dataclasses import dataclass
 import struct
 from collections.abc import Iterator
 
+from hxdecode.decompress import _lz4_block_decompress_lenient
+
+
 
 _MARKER = b"\xde\xad\xbe\xef"
 _MARKER_OFFSET = 28
@@ -32,3 +35,25 @@ def iter_hfl_frames(data: bytes) -> Iterator[HflFrame]:
             cursor = following
         else:
             cursor = marker + len(_MARKER)
+
+
+def decode_hfl_payload(data: bytes, frame: HflFrame) -> bytes | None:
+    """Decode the observed LZ4 frame variant with a verified output length."""
+    start, size = frame.offset, frame.size
+    if start < 0 or size <= 40 or start + size > len(data):
+        return None
+    header = struct.unpack_from("<7I", data, start)
+    declared, expanded, _, reserved, codec, repeated_size, repeated_codec = header
+    if (
+        declared != size or not 40 < expanded <= 65536 or expanded != repeated_size
+        or reserved != 0 or codec != 2 or repeated_codec != codec
+        or not data.startswith(_MARKER, start + _MARKER_OFFSET)
+        or struct.unpack_from("<I", data, start + 36)[0] != 40
+    ):
+        return None
+    compressed = data[start + 40:start + size]
+    expected = expanded - 40
+    decoded, consumed, error = _lz4_block_decompress_lenient(compressed, expected + 1)
+    if error is None and consumed == len(compressed) and len(decoded) == expected:
+        return decoded
+    return None
