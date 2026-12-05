@@ -3130,3 +3130,11 @@ for prefix-two bodies with an exact metadata reference and a
 corroborated folder. Sender and subject are left unassigned for
 this body layout. The remaining prefix-three blob has a competing
 preview record without an independently confirmed identity.
+
+The remaining prefix-three body's competing slot was a nine-member
+`0x106f0` batch. Its disputed ID was present as a loose string and
+absent from every decoded member. The cached preview and subject
+exactly matched one other typed member. That member's anchored
+Message-ID, subject, and sender matched a separately imported
+sync message. This provides an independent explanation for the
+competing preview and permits the complete local body to be imported.
