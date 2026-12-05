@@ -3476,3 +3476,10 @@ copies of the same ID appear at offsets 0, 20, 112, 140, 160, 188,
 payload. All 19 observed `0x02bd` IDs point back to the matching
 `0x02a5` ID at offset 48. The cache retains 113 physical observations
 of this relationship in `hxstore_mixed_chain_02bd_links`.
+
+The `0x00c9` folder-reference inventory contains 490 observations across
+469 sources and six validated local folder targets. Twenty-one sources
+reference multiple targets. Each of three observed section GUIDs is
+shared by exactly two folder record IDs. None of the six targets
+joins the sync folder bridge, mailbox folder catalog, local name
+candidates, or a canonical message folder pointer.
