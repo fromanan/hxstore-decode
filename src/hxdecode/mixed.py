@@ -114,6 +114,28 @@ def iter_033c_container_members(record_format: int, data: bytes, candidate_ids):
             start = offset + 1
 
 
+def iter_811f3_repeated_mail_items(record_format: int, data: bytes, known_item_ids):
+    """Find corroborated immutable IDs in the two aligned mail item lists."""
+    if record_format != 0x811F3 or len(data) != 224_142:
+        return
+    stride = 116
+    separation = 1206
+    size = 51
+    # Discover candidate rows by exact ID and require a neighboring pair
+    # to corroborate the layout. Unknown bytes remain uninterpreted.
+    matches = {}
+    for token in known_item_ids:
+        if len(token) != size:
+            continue
+        for occurrence in re.finditer(re.escape(token), data):
+            position = occurrence.start()
+            if data[position + separation:position + separation + size] == token:
+                matches[position] = token
+    for position, token in sorted(matches.items()):
+        if position - stride in matches or position + stride in matches:
+            yield token, position, position + separation
+
+
 _SECTION_MARKER = bytes.fromhex("00010000000001")
 _SECTION_HEADER = struct.Struct("<IHHIHH")
 

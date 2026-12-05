@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members,
+    decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_repeated_mail_items,
     iter_mixed_chain_repeated_ids,
 )
 
@@ -263,3 +263,16 @@ def test_033c_container_requires_observed_format_size_and_all_four_fields():
     assert list(iter_033c_container_members(0x811F3, slot, {57, 58})) == [(57, 128)]
     assert list(iter_033c_container_members(0x811F3, slot[:-1], {57})) == []
     assert list(iter_033c_container_members(0x811F4, slot, {57})) == []
+
+
+def test_811f3_repeated_mail_items_require_neighbor_and_second_list():
+    data = bytearray(224_142)
+    tokens = [bytes([v]) * 51 for v in range(1, 5)]
+    for token, start, repeated in zip(tokens, (100, 216, 332, 900), (True, True, False, True)):
+        data[start:start + 51] = token
+        if repeated:
+            data[start + 1206:start + 1257] = token
+    assert list(iter_811f3_repeated_mail_items(0x811F3, data, tokens)) == [
+        (tokens[0], 100, 1306), (tokens[1], 216, 1422),
+    ]
+    assert list(iter_811f3_repeated_mail_items(0x811F4, data, tokens)) == []
