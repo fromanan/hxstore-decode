@@ -3331,3 +3331,9 @@ complete decoded blob owned by exactly one canonical message. In both
 cases the folder, sent, received, and display times independently
 matched the canonical message. The integration records these links
 as partial-header evidence without claiming full physical decoding.
+
+The refreshed physical inventory identified 210 unclassified nonzero
+fallback pages, with 350 allocation marks across 48 pages. A direct
+scan of all 1,680 slot-aligned positions found five primary store-ID
+matches but no valid data slot headers. Standard slot decoding did not
+recover records from these pages.
