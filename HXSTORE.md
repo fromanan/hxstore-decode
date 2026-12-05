@@ -1913,6 +1913,13 @@ subject and all three envelope timestamps. None of the 33 shared
 rendered HTML with an existing record, and each primary ID had
 one anchored occurrence across the decoded prefix-three blobs.
 
+One previously unlinked prefix-two blob had a single anchored
+Internet Message-ID, a unique metadata reference, complete HTML,
+corroborated timestamps, and a verified local folder. The importer
+preserves this message body and leaves the sender and subject unset
+because the generic string positions disagreed with independent
+headers in the control sample.
+
 Eight further prefix-three messages passed the same envelope, folder,
 and body checks but contained 11 inline content IDs without verified
 local image paths. The importer preserves the complete HTML and
