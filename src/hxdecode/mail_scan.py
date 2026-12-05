@@ -2,8 +2,10 @@
 
 import base64
 import json
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime
 
 from hxdecode.extract import extract_utf16le_strings
 
@@ -13,6 +15,26 @@ _FIELDS = (
 )
 _PREFIX = base64.b64encode(b'{"IsUrlBeingScanned'[:18]).decode("ascii")
 _ENCODED_PREFIX = _PREFIX.encode("utf-16-le")
+
+
+_URL_WRITE_TIME = re.compile(
+    r"([0-9]{1,2})/([0-9]{1,2})/([0-9]{4}) ([0-9]{1,2}):([0-9]{2}):([0-9]{2}) (AM|PM)"
+)
+
+
+def parse_url_write_time(value: str) -> datetime | None:
+    """Read the observed clock string without inferring a timezone."""
+    match = _URL_WRITE_TIME.fullmatch(value)
+    if match is None:
+        return None
+    month, day, year, hour, minute, second = map(int, match.groups()[:6])
+    if not 1 <= hour <= 12:
+        return None
+    hour = hour % 12 + (12 if match[7] == "PM" else 0)
+    try:
+        return datetime(year, month, day, hour, minute, second)
+    except ValueError:
+        return None
 
 
 @dataclass(frozen=True, slots=True)

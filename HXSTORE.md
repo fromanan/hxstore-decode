@@ -2003,3 +2003,12 @@ timezone. The object also occurs in two EFMData-referencing
 blobs with unverified message ownership. A scan of 4,495
 Base64 JSON objects found no category, Keywords, message ID,
 conversation ID, or thread ID keys.
+
+`UrlWriteTime` follows an English month/day/year, 12-hour clock
+layout with seconds and AM or PM. It contains no timezone marker.
+When compared as UTC, 4,179 of 4,183 linked observations were
+within 60 seconds of the cached receive time. An independent
+binary send, receive, or display timestamp matched the same
+second in 1,080 physical records. The parser preserves the
+normalized clock time without attaching a timezone or treating
+it as a message timestamp.
