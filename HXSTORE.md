@@ -2174,3 +2174,9 @@ bytes in each layout. The decoder checks the record subtype, the ID
 position, the field markers and uniqueness. In a read-only audit,
 100 observations agreed with the sync descriptor size. None carried
 the separately recorded download byte count at those locations.
+
+The compact K and C layouts also have
+observed third copies at +2040 and +2576, respectively. Each extended
+copy has an explicit little-endian 72-byte length immediately before
+the ID. The importer corroborates this extension with the independently
+observed download size and both local file timestamps.

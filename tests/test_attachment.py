@@ -280,6 +280,8 @@ def test_attachment_section_id_requires_both_exact_72_byte_fields():
     (687, 224, 416, b"\0\0R\0", "repeated_descriptor"),
     (467, 114, 390, b"\0\0K\0", "compact_descriptor"),
     (467, 114, 738, b"\0\0C\0", "compact_descriptor"),
+    (467, 114, 2040, b"\0\0K\0", "extended_compact_descriptor"),
+    (467, 114, 2576, b"\0\0C\0", "extended_compact_descriptor"),
 ])
 def test_rich_body_attachment_requires_three_exact_id_copies(lead, repeat, following, tail, layout):
     identifier = bytes(range(1, 73))
@@ -290,6 +292,8 @@ def test_rich_body_attachment_requires_three_exact_id_copies(lead, repeat, follo
     buffer[start:start + len(encoded_path)] = encoded_path
     for offset in (start - lead, start - lead + repeat, start + following):
         buffer[offset:offset + 72] = identifier
+    if layout == "extended_compact_descriptor":
+        buffer[start + following - 4] = 72
     assert attachment.corroborate_rich_body_attachment_id(buffer, path, identifier) == layout
     buffer[start + following] ^= 1
     assert attachment.corroborate_rich_body_attachment_id(buffer, path, identifier) is None

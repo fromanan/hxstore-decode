@@ -338,9 +338,12 @@ def corroborate_rich_body_attachment_id(payload: bytes, relative_path: str, iden
         if tail in (b"\x00\x00K\x00", b"\x00\x00C\x00") and start >= 471:
             following = 390 if tail[2] == ord("K") else 738
             if (payload.startswith(bytes(4) + identifier, start - 471)
-                    and payload.startswith(identifier, start - 353)
-                    and payload.startswith(identifier, start + following)):
-                return "compact_descriptor"
+                    and payload.startswith(identifier, start - 353)):
+                if payload.startswith(identifier, start + following):
+                    return "compact_descriptor"
+                extended = 2040 if tail[2] == ord("K") else 2576
+                if payload.startswith(struct.pack("<I", 72) + identifier, start + extended - 4):
+                    return "extended_compact_descriptor"
         if _matches_length_prefixed_attachment_id(payload, start, end, tail, identifier):
             return "length_prefixed_descriptor"
     return None
