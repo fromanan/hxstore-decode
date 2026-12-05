@@ -63,7 +63,7 @@ class MixedSectionHeader:
         return data[start:start + self.declared_length]
 
 
-def iter_mixed_section_headers(record_id: int, data: bytes):
+def iter_mixed_section_headers(record_id: int, data: bytes, *, include_incomplete=False):
     """Yield bounded section headers with an exact marker and repeated length."""
     if decode_mixed_header(record_id, data) is None:
         return
@@ -77,20 +77,20 @@ def iter_mixed_section_headers(record_id: int, data: bytes):
         if (
             version == 5 and padding == 0 and subtype and object_type
             and length == repeated and length > 0
-            and offset + _SECTION_HEADER.size + length <= len(data)
+            and (include_incomplete or offset + _SECTION_HEADER.size + length <= len(data))
         ):
             yield MixedSectionHeader(offset, length, subtype, object_type)
 
 
-def decode_mixed_message_times(record_id: int, data: bytes) -> MixedMessageTimes | None:
+def decode_mixed_message_times(record_id: int, data: bytes, *, allow_prefix=False) -> MixedMessageTimes | None:
     """Decode sent and received timestamps for the corroborated message-header layout."""
     header = decode_mixed_header(record_id, data)
     if header is None or header.object_name != "message_header":
         return None
-    for section in iter_mixed_section_headers(record_id, data):
+    for section in iter_mixed_section_headers(record_id, data, include_incomplete=allow_prefix):
         if (section.offset, section.subtype, section.object_type) != (270, 0x060F, 0x00C9):
             continue
-        if section.offset + _SECTION_HEADER.size + section.declared_length < 1010:
+        if min(len(data), section.offset + _SECTION_HEADER.size + section.declared_length) < 1010:
             return None
         return MixedMessageTimes(decode_datetime_ticks(struct.unpack_from("<Q", data, 1002)[0]),
                                  decode_datetime_ticks(struct.unpack_from("<Q", data, 562)[0]))

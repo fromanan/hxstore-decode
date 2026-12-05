@@ -60,6 +60,9 @@ def test_message_times_require_validated_main_message_section():
         struct.pack_into("<Q", data, offset, ticks)
     assert decode_mixed_message_times(21, data) == MixedMessageTimes(sent, received)
     assert decode_mixed_message_times(22, data) is None
+    assert decode_mixed_message_times(21, data[:1010]) is None
+    assert decode_mixed_message_times(21, data[:1010], allow_prefix=True) == MixedMessageTimes(sent, received)
+    assert decode_mixed_message_times(21, data[:1009], allow_prefix=True) is None
     struct.pack_into("<Q", data, 562, (1 << 64) - 1)
     assert decode_mixed_message_times(21, data) == MixedMessageTimes(sent, None)
 
