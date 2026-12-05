@@ -282,6 +282,7 @@ def iter_calendar_catalog(profile: Path):
         stamp = sync_timestamp(context.get("LogTime", ""))
         if not account or stamp is None or context.get("StatusCode") != "Success":
             continue
+        groups = [fields(node) for node in root.iter() if tag(node) == "CalendarGroups_Substrate"]
         for node in root.iter():
             if tag(node) != "Calendars_Substrate":
                 continue
@@ -291,8 +292,15 @@ def iter_calendar_catalog(profile: Path):
                 continue
             capabilities = [fields(child) for child in node if tag(child) == "CalendarCapabilities"]
             can_manage = boolean(capabilities[0].get("CanManageCategories_Substrate")) if len(capabilities) == 1 else None
+            group_id = data.get("ParentGroupId")
+            group_item = visible_value(data.get("ParentGroupItemId_Substrate"))
+            parents = [group for group in groups if group.get("GroupId") == group_id or group.get("ImmId") == group_item]
+            verified_parent = (
+                group_item if group_id and group_item and len(parents) == 1
+                and parents[0].get("GroupId") == group_id and parents[0].get("ImmId") == group_item else None
+            )
             entry = CalendarCatalogEntry(
-                account, ident, visible_value(data.get("DisplayName")), visible_value(data.get("ParentGroupId")),
+                account, ident, visible_value(data.get("DisplayName")), verified_parent,
                 boolean(data.get("IsDefault")), boolean(data.get("IsShared")), can_manage, stamp.isoformat(),
             )
             key = account, ident
