@@ -54,7 +54,8 @@ def _iter_acknowledged_requests(root, operation, payload_tag):
         payloads = [node for node in matching_requests[0] if tag(node) == payload_tag]
         if len(payloads) != 1:
             continue
-        yield account, guid, stamp.isoformat(), payloads[0], reply_payloads[0]
+        requested = utc_time(fields(matching_requests[0]).get("LogTime", ""))
+        yield account, guid, stamp.isoformat(), payloads[0], reply_payloads[0], requested
 
 
 def iter_message_actions(profile: Path, *, sync_folders=None):
@@ -64,7 +65,7 @@ def iter_message_actions(profile: Path, *, sync_folders=None):
         ("MoveMessage", "MoveMessage"), ("UpdateReaction", "UpdateReaction_Substrate"),
         ("DeleteMessage", "DeleteMessage"),
     ):
-        for account, guid, observed_at, payload, _ in _iter_acknowledged_requests(root, operation, payload_tag):
+        for account, guid, observed_at, payload, _, _ in _iter_acknowledged_requests(root, operation, payload_tag):
             destination = None
             if operation == "MoveMessage":
                 if boolean(fields(payload).get("IsCrossMailboxMove_Substrate")) is not False:
@@ -112,7 +113,7 @@ class FolderReadAction:
 
 def iter_folder_read_actions(profile: Path):
     """Yield explicit folder-wide operations without attributing them to individual messages."""
-    for account, guid, observed_at, payload, _ in _iter_acknowledged_requests(
+    for account, guid, observed_at, payload, _, _ in _iter_acknowledged_requests(
         profile / "Osa", "MarkFolderRead", "MarkFolderRead",
     ):
         folders = [visible_value((node.text or "").strip()) for node in payload if tag(node) == "FolderId"]
@@ -135,7 +136,7 @@ class DraftSaveAction:
 
 def iter_draft_save_actions(profile: Path):
     """Yield draft identity and explicit relationships without extracting draft content."""
-    for account, guid, observed_at, request, response in _iter_acknowledged_requests(
+    for account, guid, observed_at, request, response, _ in _iter_acknowledged_requests(
         profile / "Osa", "SaveDraft", "SaveDraft",
     ):
         sent = fields(request)
@@ -167,7 +168,7 @@ def iter_calendar_category_updates(
     profile: Path, *, category_catalog: Mapping[tuple[str, str], Set[str]] | None = None,
 ):
     """Yield accepted calendar category lists with corroborated event identity."""
-    for account, guid, observed_at, request, response in _iter_acknowledged_requests(
+    for account, guid, observed_at, request, response, _ in _iter_acknowledged_requests(
         profile / "Osa", "UpdateEvent", "UpdateEvent",
     ):
         sent = fields(request)
@@ -203,7 +204,7 @@ def iter_folder_message_observations(profile: Path):
     """Yield historical item membership from acknowledged folder enumeration pages."""
     operation = "GetMessageIdInFolderV2"
     payload_tag = "GetMessageIdInFolderV2_Substrate"
-    for account, _, observed_at, request, response in _iter_acknowledged_requests(
+    for account, _, observed_at, request, response, _ in _iter_acknowledged_requests(
         profile / "Osa", operation, payload_tag,
     ):
         folders = [visible_value((node.text or "").strip())
@@ -224,11 +225,13 @@ class AttachmentDownloadObservation:
     attachment_id: str
     observed_at: str
     bytes_reported: int
+    request_guid: str | None = None
+    requested_at: str | None = None
 
 
 def iter_attachment_download_observations(profile: Path):
     """Yield full-range attachment responses for IDs present in the paired request."""
-    for account, _, stamp, request, response in _iter_acknowledged_requests(
+    for account, guid, stamp, request, response, requested_at in _iter_acknowledged_requests(
         profile / "Osa", "GetAttachment", "GetAttachment",
     ):
         requested = {visible_value((node.text or "").strip()) for node in request if tag(node) == "ImmId"}
@@ -240,7 +243,13 @@ def iter_attachment_download_observations(profile: Path):
             size = info.get("Size", "")
             if (ident and ident in requested and info.get("Start") == "0" and info.get("Length") == size
                     and size.isascii() and size.isdecimal() and len(size) <= 18):
-                yield AttachmentDownloadObservation(account, ident, stamp, int(size))
+                completed_at = utc_time(stamp)
+                try:
+                    request_guid = str(UUID(guid))
+                except ValueError:
+                    request_guid = None
+                started = requested_at.isoformat() if requested_at and completed_at and requested_at <= completed_at else None
+                yield AttachmentDownloadObservation(account, ident, stamp, int(size), request_guid, started)
 
 
 @dataclass(frozen=True, slots=True)

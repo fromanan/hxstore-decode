@@ -682,3 +682,21 @@ def test_typed_mentions_corroborate_item_and_hide_diagnostic_addresses(tmp_path)
     assert row.mention_id is None and row.creator_address is None and row.creator_address_redacted
     assert row.mentioned_address == "person@example.test" and not row.mentioned_address_redacted
     assert "PII:" not in repr(row)
+
+
+def test_attachment_download_retains_paired_request_time(tmp_path):
+    from hxdecode.sync_actions import iter_attachment_download_observations
+
+    for index, request_time in enumerate(("2026-10-02T03:04:04Z", "2026-10-02T03:04:06Z")):
+        guid = "01234567-89ab-cdef-0123-456789abcdef" if index == 0 else "11234567-89ab-cdef-0123-456789abcdef"
+        write_log(tmp_path, "GetAttachment", index,
+                  f"<RequestGuid>{guid}</RequestGuid><StatusCode>Success</StatusCode>"
+                  "<GetAttachment><Attachment><ImmId>fixture</ImmId><Start>0</Start>"
+                  "<Length>12</Length><Size>12</Size></Attachment></GetAttachment>")
+        path = tmp_path / "Osa" / f"sync.GetAttachment.{index}.req.xmlgz"
+        with gzip.open(path, "wt") as out:
+            out.write(f"<request><AccountId>account</AccountId><RequestGuid>{guid}</RequestGuid>"
+                      f"<LogTime>{request_time}</LogTime><GetAttachment><ImmId>fixture</ImmId></GetAttachment></request>")
+    first, second = sorted(iter_attachment_download_observations(tmp_path), key=lambda row: row.request_guid)
+    assert first.requested_at == "2026-10-02T03:04:04+00:00" and first.bytes_reported == 12
+    assert second.requested_at is None and second.bytes_reported == 12
