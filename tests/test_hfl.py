@@ -105,3 +105,22 @@ def test_hfl_attachment_descriptor_size_checks_layout_and_marker():
     bad = bytearray(payload)
     bad[40 + field - 1] = 0
     assert decode_hfl_attachment_descriptor_size(bad, record, 40 + identifier_position) is None
+
+
+def test_hfl_message_ids_exclude_attachment_prefixes_and_unknown_layouts():
+    from hxdecode.hfl import iter_hfl_message_id_hits, iter_hfl_records
+
+    item = bytes(range(1, 52))
+
+    def record(suffix, subtype=327947):
+        body = bytes(18) + item + suffix
+        body = body.ljust(96, b"\0")
+        return struct.pack("<16sQIIHHI", bytes(16), 0, 0, 6, 136, 40, subtype) + body
+
+    first = record(b"\0")
+    attachment = record(b"\x01\x12\x00\x10\x00" + bytes(16))
+    unknown = record(b"\0", subtype=1)
+    payload = first + attachment + unknown
+    assert list(iter_hfl_message_id_hits(payload, list(iter_hfl_records(payload)), {item}, {item[:16]})) == [
+        (0, 58, item),
+    ]

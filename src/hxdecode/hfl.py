@@ -128,11 +128,16 @@ def iter_hfl_attachment_id_hits(
     payload: bytes, records: list[HflRecord], identifiers: set[bytes], prefixes: set[bytes],
 ) -> Iterator[tuple[int, int, bytes]]:
     """Yield known 72-byte IDs wholly contained in a verified inner record."""
+    for record, offset, identifier in _iter_hfl_id_hits(payload, records, identifiers, prefixes, 72):
+        yield record.offset, offset, identifier
+
+
+def _iter_hfl_id_hits(payload, records, identifiers, prefixes, width):
     hits = set()
     for prefix in prefixes:
         cursor = 0
         while (offset := payload.find(prefix, cursor)) >= 0:
-            identifier = payload[offset:offset + 72]
+            identifier = payload[offset:offset + width]
             if identifier in identifiers:
                 hits.add((offset, identifier))
             cursor = offset + 1
@@ -143,8 +148,29 @@ def iter_hfl_attachment_id_hits(
     for offset, identifier in sorted(hits):
         while record is not None and offset >= record.offset + record.size:
             record = next(current, None)
-        if record is not None and record.offset + 40 <= offset and offset + 72 <= record.offset + record.size:
-            yield record.offset, offset, identifier
+        if record is not None and record.offset + 40 <= offset and offset + width <= record.offset + record.size:
+            yield record, offset, identifier
+
+
+_MESSAGE_ID_LAYOUTS = {
+    (6, 327947, 18), (9, 84148306, 106), (9, 84148306, 40),
+    (4, 328101, 30), (9, 84148306, 55), (12, 33882269, 46),
+}
+_ATTACHMENT_ID_SUFFIX = b"\x01\x12\x00\x10\x00"
+
+
+def iter_hfl_message_id_hits(payload, records, identifiers, prefixes):
+    """Yield exact message IDs outside attachment identifiers in known record layouts."""
+    for record, offset, identifier in _iter_hfl_id_hits(payload, records, identifiers, prefixes, 51):
+        record_offset = record.offset
+        header = record.header(payload)
+        position = offset - record_offset - 40
+        if (header.word_28, header.word_36, position) not in _MESSAGE_ID_LAYOUTS:
+            continue
+        if (offset + 72 <= record_offset + record.size
+                and payload[offset + 51:offset + 56] == _ATTACHMENT_ID_SUFFIX):
+            continue
+        yield record_offset, offset, identifier
 
 
 _ATTACHMENT_SIZE_LAYOUTS = {
