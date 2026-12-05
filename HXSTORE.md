@@ -1755,3 +1755,14 @@ offsets 10 through 14. The address-and-size matched index
 provided ten new witnesses for the first layout and seven
 for the second. Mail classification continues to require
 its own layout and message class evidence.
+
+Two additional prefix-one variants retain the same three ID
+fields at offsets 39, 59, and 67. The header's byte 14 is zero
+in one variant, and byte 15 does not follow the previously
+observed arithmetic relation in the other. The decoder now
+requires the common header and all three matching ID fields.
+A read-only control found 2,033 matching outer slot IDs and
+825 matching Cola index entries for the generalized layout,
+with no conflicting witnesses. The four remaining index
+candidates with prefix `01000000660b` contain the index ID only
+once, at offset 67, and have no corroborating slot.

@@ -113,8 +113,7 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
         return struct.unpack_from("<I", payload, 6)[0] or None
     if (
         len(payload) >= 71 and payload.startswith(b"\x01\x00\x00\x00")
-        and payload[10:15] == b"\x00\x00\x00\x00\x01"
-        and (payload[4] - 15) % 256 == payload[15]
+        and payload[10:14] == bytes(4) and payload[14] in (0, 1)
     ):
         record_id = struct.unpack_from("<I", payload, 39)[0]
         if record_id and all(struct.unpack_from("<I", payload, offset)[0] == record_id for offset in (59, 67)):

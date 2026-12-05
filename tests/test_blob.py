@@ -139,7 +139,7 @@ def test_alternate_prefix_one_id_requires_three_matching_fields():
     assert decode_prefix_one_record_id(payload) is None
 
 
-def test_prefix_one_record_id_checks_variant_byte_even_when_it_wraps():
+def test_prefix_one_record_id_validates_header_tag_and_accepts_alternate_variant_bytes():
     import struct
 
     from hxdecode.blob import decode_prefix_one_record_id
@@ -150,6 +150,9 @@ def test_prefix_one_record_id_checks_variant_byte_even_when_it_wraps():
         struct.pack_into("<I", payload, offset, 42)
     assert decode_prefix_one_record_id(payload) == 42
     payload[15] = 0xf3
+    payload[14] = 0
+    assert decode_prefix_one_record_id(payload) == 42
+    payload[14] = 2
     assert decode_prefix_one_record_id(payload) is None
 
 
