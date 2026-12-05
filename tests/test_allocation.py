@@ -71,6 +71,15 @@ def test_audit_preserves_population_mismatch_for_bounded_bitmap(tmp_path):
     assert audit.summary.allocated_slots == 3
     assert audit.header_slots == 4
     assert audit.population_delta == -1
+    assert audit.marked_slots_in_page(0) is None
+
+
+def test_counts_page_marks_without_selecting_a_bit_order(tmp_path):
+    with HxStoreFile(write_store(tmp_path)) as store:
+        audit = read_allocation_audit(store)
+    assert [audit.marked_slots_in_page(page) for page in range(3)] == [2, 0, 1]
+    assert audit.marked_slots_in_page(-1) is None
+    assert audit.marked_slots_in_page(3) is None
 
 
 def test_compare_checks_every_slot_in_each_bit_order(tmp_path):

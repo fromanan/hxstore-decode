@@ -2469,3 +2469,14 @@ attachment or body-hash evidence is unavailable. Nine additional
 files met that rule in the read-only cache audit. The 20 inline
 references whose local files were missing had no available verified
 same-CID file in the cache.
+
+### Allocation marks outside verified page spans
+
+Each complete 4 KiB page corresponds to one bitmap byte. Its population
+count is independent of bit order. The audit counts marks only when the
+overall bitmap population matches the header. In the inspected snapshot,
+358 nonzero pages with the fallback blob classification and no verified
+slot, blob, index, or bitmap span contained 1,598 marks. Another 1,094
+all-zero pages with that classification contained 40 marks. These counts
+prioritize unexplained physical pages for further analysis. The layout,
+meaning, and live-record status of their individual marks remain open.

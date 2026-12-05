@@ -3,7 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass, field
 
-from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
+from hxdecode.constants import PAGE_SIZE, SLOT_SIZE, SLOTS_PER_PAGE
 from hxdecode.parser import HxStoreFile
 
 
@@ -41,6 +41,11 @@ class AllocationAudit:
     @property
     def population_delta(self) -> int:
         return self.summary.allocated_slots - self.header_slots
+    def marked_slots_in_page(self, page: int) -> int | None:
+        """Count marks on a complete page independently of bitmap bit order."""
+        if self.population_delta or not 0 <= page < self.summary.physical_slots // SLOTS_PER_PAGE:
+            return None
+        return self._bitmap[page].bit_count()
 
 
     def compare_spans(self, spans) -> Counter[tuple[str, bool, bool]]:
