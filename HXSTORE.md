@@ -3101,3 +3101,11 @@ to a cached conversation through account and conversation evidence,
 but none appears in sync folder-page membership observations.
 The viewer exposes all three conversation links. The folder's name
 and parent remain unverified.
+
+Among 142 search-only headers, three matched an exact Message-ID
+and account on a cached message with a complete body. The
+conversation IDs also agreed. The folder, sent time, and display
+time differed in all three cases, and the search records did not
+supply comparable thread IDs. None had a verified message-copy link
+or a retained body for the exact item. They remain candidate links
+rather than recovered search-header bodies.
