@@ -3489,3 +3489,9 @@ physical copy of each local folder record. All six had the same
 declared size and root field. The root did not match a validated
 mixed object. The payloads contained neither a recognized display-name
 field nor an exact immutable ID from the observed mailbox catalog.
+
+The six local folder targets reciprocate through 16 decoded root slots
+across formats `0x06b0` and `0x607f1`. All 16 full decoded payloads
+are distinct, but the 776-byte span covering the ten repeated ID
+fields is byte-identical across both formats for each target. No
+span contained a known mailbox folder name or immutable folder ID.
