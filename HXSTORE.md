@@ -2225,3 +2225,10 @@ only file with a known category ID or a category-related keyword.
 It held six known category IDs. None of the eight files contained a
 complete binary sync message item ID from the cache. This excludes
 a direct join through those literal representations in this snapshot.
+
+A local search audit paired 20 readable SubstrateSearchQueryV2
+requests with successful responses by account and request GUID.
+All 20 queries had diagnostic-redacted query fields. No request
+exposed an explicit category filter or a literal category query
+operator. These records provide typed message results but no
+verified category-to-message assignment.
