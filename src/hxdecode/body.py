@@ -439,3 +439,37 @@ def iter_efm_body_references(profile: Path, payload: bytes) -> Iterator[Path]:
     """Yield contained EFMData paths without assigning them to mail records."""
     for path, _, _ in iter_efm_body_reference_locations(profile, payload):
         yield path
+
+
+@dataclass(frozen=True, slots=True)
+class BatchMailPreview:
+    offset: int
+    message_id: str
+    preview: str
+    subject: str
+    sender_address: str
+    sender_name: str
+
+
+_BATCH_SENDER = re.compile(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+")
+_BATCH_ENVELOPE_PADDING = 1740
+
+
+def iter_batch_mail_previews(record_format: int, payload: bytes) -> Iterator[BatchMailPreview]:
+    """Read the observed repeated preview entries in rich 0x106F0 slots."""
+    if record_format != 0x106F0:
+        return
+    strings = extract_utf16le_strings(payload)
+    for marker, mid, preview, subject, repeated, address, name in zip(
+        strings, strings[1:], strings[2:], strings[3:], strings[4:], strings[5:], strings[6:],
+    ):
+        if (
+            marker != "IPM.Note" or not _MESSAGE_ID.fullmatch(mid)
+            or not subject or subject != repeated or not _BATCH_SENDER.fullmatch(address)
+        ):
+            continue
+        envelope = "\0".join((marker, mid, preview, subject, repeated)).encode("utf-16-le")
+        sender = (address + "\0" + name + "\0").encode("utf-16-le")
+        for match in re.finditer(re.escape(envelope), payload):
+            if payload.startswith(sender, match.end() + _BATCH_ENVELOPE_PADDING):
+                yield BatchMailPreview(match.start(), mid, preview, subject, address, name)

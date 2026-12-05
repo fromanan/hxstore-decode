@@ -207,3 +207,14 @@ def test_efm_body_references_inventory_keeps_missing_contained_paths(tmp_path):
     assert list(body.iter_efm_body_reference_locations(tmp_path, payload)) == [
         (tmp_path / candidate[2:], 0, len(candidate.encode("utf-16-le")))
     ]
+
+
+def test_batch_preview_requires_repeated_subject_and_framed_sender():
+    mid = "<fixture@example.test>"
+    envelope = "\0".join(("IPM.Note", mid, "Preview text", "Subject", "Subject")).encode("utf-16-le")
+    sender = utf16_strings("sender@example.test", "Sender")
+    payload = envelope + bytes(1740) + sender
+    expected = body.BatchMailPreview(0, mid, "Preview text", "Subject", "sender@example.test", "Sender")
+    assert list(body.iter_batch_mail_previews(0x106F0, payload)) == [expected]
+    assert list(body.iter_batch_mail_previews(0x106F0, envelope + bytes(1742) + sender)) == []
+    assert list(body.iter_batch_mail_previews(0x02B0, payload)) == []

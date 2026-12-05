@@ -2030,3 +2030,14 @@ appeared in previously linked meeting records. The importer
 requires this exact reference from the sync meeting header in
 addition to the Message-ID in the meeting envelope and the
 usual three timestamp and independent scan-clock checks.
+
+### Batched preview envelopes
+
+A recurring `0x106F0` entry contains null-separated UTF-16LE
+fields for the mail class, Internet Message-ID, preview, and two
+identical copies of the subject. The sender address and name
+follow a 1,740-byte block. The decoder validates these boundaries
+and records the offset of each entry. Multiple entries can belong
+to the same physical slot. Where one matched a separate typed
+header, its preview, subject, address and name agreed exactly.
+The remaining entries do not establish complete-body provenance.
