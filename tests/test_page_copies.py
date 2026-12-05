@@ -1,5 +1,11 @@
-from hxdecode.constants import PAGE_SIZE
-from hxdecode.page_copies import SparseCellLayout, compare_sparse_cell_arrays, inspect_sparse_cells, iter_repeated_page_runs
+from struct import pack_into
+
+from hxdecode.constants import HXSTORE_MAGIC, PAGE_SIZE
+from hxdecode.page_copies import (
+    SparseCellLayout, compare_sparse_cell_arrays, header_sparse_array_pages, inspect_sparse_cells,
+    iter_repeated_page_runs,
+)
+from hxdecode.parser import HxStoreFile
 
 
 def test_groups_only_contiguous_exact_copies():
@@ -30,3 +36,21 @@ def test_compare_sparse_arrays_requires_equal_occupancy_and_trailing_bytes():
     assert compare_sparse_cell_arrays(first, second) == (SparseCellLayout(0, 32, 1), 1)
     assert compare_sparse_cell_arrays(first, second[:4] + b"\x08" + second[5:]) is None
     assert compare_sparse_cell_arrays(first, second[5:] + second[:5]) is None
+
+
+def test_bounded_header_array_pointers(tmp_path):
+    data = bytearray(161 * PAGE_SIZE)
+    data[:len(HXSTORE_MAGIC)] = HXSTORE_MAGIC
+    pack_into("<Q", data, 0x58, PAGE_SIZE)
+    pack_into("<Q", data, 0x78, 81 * PAGE_SIZE)
+    path = tmp_path / "HxStore.hxd"
+    path.write_bytes(data)
+    with HxStoreFile(path) as store:
+        assert header_sparse_array_pages(store) == (1, 81, 80)
+    path.write_bytes(data[:-1])
+    with HxStoreFile(path) as store:
+        assert header_sparse_array_pages(store) is None
+    data[0x60] = 1
+    path.write_bytes(data)
+    with HxStoreFile(path) as store:
+        assert header_sparse_array_pages(store) is None

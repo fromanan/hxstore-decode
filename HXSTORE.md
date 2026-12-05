@@ -2508,3 +2508,10 @@ in the same positions, with identical trailing bytes. Three value bytes
 differ across two cells. Direct comparison of the values with decoded slot
 numbers and index targets matched only a small fraction. Array ownership
 and the reason for the differing values remain open.
+
+Aligned little-endian 64-bit fields at header offsets `0x58` and
+`0x78` point to the two array starts. The respective next 16 bytes
+match. The reader uses these fields to locate in-bounds adjacent
+65,536-cell candidates and verifies both arrays before using the
+header evidence. The descriptor fields after each pointer still
+lack verified semantics.

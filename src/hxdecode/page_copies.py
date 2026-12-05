@@ -3,8 +3,25 @@
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from struct import unpack_from
 
 from hxdecode.constants import PAGE_SIZE
+from hxdecode.parser import HxStoreFile
+
+
+def header_sparse_array_pages(store: HxStoreFile) -> tuple[int, int, int] | None:
+    """Read candidate starts for the observed pair of 65,536-cell arrays."""
+    header = store.page_data(0)
+    if len(header) < 0x90 or header[0x60:0x70] != header[0x80:0x90]:
+        return None
+    first = unpack_from("<Q", header, 0x58)[0]
+    second = unpack_from("<Q", header, 0x78)[0]
+    size = 65536 * 5
+    if first < PAGE_SIZE or first % PAGE_SIZE or second - first != size:
+        return None
+    if second + size > store.num_pages * PAGE_SIZE:
+        return None
+    return first // PAGE_SIZE, second // PAGE_SIZE, size // PAGE_SIZE
 
 
 @dataclass(frozen=True, slots=True)
