@@ -258,3 +258,15 @@ def test_inline_image_descriptor_uses_exact_positions_and_requires_ownership():
     assert list(extract(payload, {cid})) == []
     shifted = prefix + bytes(907) + media + descriptor + end
     assert list(extract(shifted, {cid}, variable_only=True)) == []
+
+
+def test_attachment_section_id_requires_both_exact_72_byte_fields():
+    identifier = bytes(range(72))
+    section = bytearray(1082)
+    section[786:858] = identifier
+    section[1010:1082] = identifier
+    assert attachment.decode_attachment_section_id(section) == identifier.hex()
+    assert attachment.decode_attachment_section_id(section[:-1]) is None
+    section[1010] ^= 1
+    assert attachment.decode_attachment_section_id(section) is None
+    assert attachment.decode_attachment_section_id(bytes(1082)) is None

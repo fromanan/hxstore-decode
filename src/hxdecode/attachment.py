@@ -33,6 +33,7 @@ class AttachmentReference:
     section_filename: str | None = None
     section_size: int | None = None
     section_media_type: str | None = None
+    section_attachment_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +78,14 @@ def iter_local_attachment_files(profile: Path) -> Iterator[LocalAttachmentFile]:
                 )
 
 
+
+def decode_attachment_section_id(payload: bytes) -> str | None:
+    """Read the repeated 72-byte ID from a typed attachment section."""
+    identifier = payload[786:858]
+    if len(identifier) == 72 and any(identifier) and identifier == payload[1010:1082]:
+        return identifier.hex()
+    return None
+
 def iter_attachment_references(store: HxStoreFile) -> Iterator[AttachmentReference]:
     """Yield explicit file references with source-record provenance."""
     profile = store.path.parent
@@ -110,10 +119,12 @@ def _references(profile, record_id, record_offset, kind, strings, is_mail, is_me
     section_references = defaultdict(dict)
     section_sizes = {}
     section_types = {}
+    section_ids = {}
     if is_message_header and "/Attachments/".encode("utf-16-le") in data:
         for section in iter_mixed_section_headers(record_id, data):
             if (section.subtype, section.object_type) == (0x031E, 0x016A):
                 payload = section.payload(data)
+                section_ids[section.offset] = decode_attachment_section_id(payload)
                 section_strings = extract_utf16le_strings(payload)
                 if section_strings and re.fullmatch(
                     r"(?:application|audio|font|image|message|model|text|video)/[a-z0-9!#$&^_.+-]+",
@@ -154,7 +165,7 @@ def _references(profile, record_id, record_offset, kind, strings, is_mail, is_me
             record_id, record_offset,
             strings[index - 1] if index > 0 else path.name,
             path, size, sender, is_mail, value, is_message_header,
-            offset, section_name, section_sizes.get(offset), section_types.get(offset),
+            offset, section_name, section_sizes.get(offset), section_types.get(offset), section_ids.get(offset),
         )
 
 def iter_attachment_message_links(

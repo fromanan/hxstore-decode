@@ -2051,3 +2051,10 @@ one snapshot. Among the linked messages, the bracketed timestamp
 followed the cached receipt order but often differed from the
 receipt timestamp. The decoder preserves the batch fields as
 separate observations.
+
+Typed attachment sections `0x031E/0x016A` carry two identical
+72-byte attachment IDs at payload offsets 786 and 1010. Exact
+matching against hexadecimal attachment IDs in the sync descriptors
+corroborates the fields. The decoder requires both copies, and the
+cache verifies the attachment against the same account and message
+before linking it to an independently owned path.
