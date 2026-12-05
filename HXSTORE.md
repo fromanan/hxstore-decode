@@ -1477,3 +1477,14 @@ a decoded HxStore blob. The two corroborated category update
 links apply to calendar items. Verified email category
 assignments, remaining format semantics, and full local message
 and attachment coverage remain open.
+
+A subsequent cache refresh retained one `zero_offset` fragment in
+`hxstore_unidentified_mail_fragments`. The fragment had less than
+half its declared decoded length, empty formatted HTML, and no
+recoverable envelope or folder identity. The logical viewer listed
+4,352 messages with folder assignments after excluding that fragment.
+The underlying slot remains available in the cache for analysis.
+
+The six rows in the latest sync category list shared one account and
+one nonempty `Tag` value. The category tag cannot distinguish the six
+catalog entries in this profile and supplies no email assignment.
