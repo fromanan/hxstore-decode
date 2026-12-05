@@ -2511,7 +2511,15 @@ and the reason for the differing values remain open.
 
 Aligned little-endian 64-bit fields at header offsets `0x58` and
 `0x78` point to the two array starts. The respective next 16 bytes
-match. The reader uses these fields to locate in-bounds adjacent
+matched in the initial snapshot. A later snapshot matched only the
+first eight of those bytes. The reader uses these fields to locate in-bounds adjacent
 65,536-cell candidates and verifies both arrays before using the
 header evidence. The descriptor fields after each pointer still
 lack verified semantics.
+
+In the later snapshot both arrays independently conformed to the cell
+layout, with 14,471 and 14,460 populated cells. The four-byte values
+differed in 31 cells and the trailing byte differed in 17. The physical
+coverage audit recognizes all 160 header-referenced array pages, leaving
+195 other nonzero fallback pages without a verified structure in that
+snapshot.

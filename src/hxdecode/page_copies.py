@@ -12,7 +12,7 @@ from hxdecode.parser import HxStoreFile
 def header_sparse_array_pages(store: HxStoreFile) -> tuple[int, int, int] | None:
     """Read candidate starts for the observed pair of 65,536-cell arrays."""
     header = store.page_data(0)
-    if len(header) < 0x90 or header[0x60:0x70] != header[0x80:0x90]:
+    if len(header) < 0x90 or header[0x60:0x68] != header[0x80:0x88]:
         return None
     first = unpack_from("<Q", header, 0x58)[0]
     second = unpack_from("<Q", header, 0x78)[0]
