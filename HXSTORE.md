@@ -1918,6 +1918,12 @@ the address and label, while lacking the repeated display name.
 The decoder preserves its address with the display name unset. A
 label mismatch still leaves the sender unverified.
 
+Calendar reference matching also accepts the exact binary representation
+of a structurally validated GlobalObjectId. A fixture verified that
+the binary ID and both interval timestamps must agree for linking.
+A read-only scan of the current decoded slots and blobs found no
+binary matches among the 21 validated observed event intervals.
+
 A preview-only meeting request had a complete prefix-4 blob
 with matching Internet and network message IDs, all three
 times, and the recovered preview. The signed body hash repeated

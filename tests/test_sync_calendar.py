@@ -98,6 +98,16 @@ def test_binary_calendar_reference_requires_full_identifier_and_both_interval_ti
     [two_timestamps] = same_time.references(data + ticks(event.starts_at))
     assert two_timestamps.matching_interval_offsets[0][2:] == (len(data) - 8, len(data))
     assert not list(index.references(data[2:]))
+    binary = bytes.fromhex("040000008200e00074c5b7101a82e008") + bytes(20) + b"\x04\0\0\0test"
+    binary_index = CalendarReferenceIndex([replace(event, global_object_id=binary.hex())])
+    start, end = ticks(event.starts_at), ticks(event.ends_at)
+    [reference] = binary_index.references(b"prefix" + binary + start + end)
+    assert reference.binary_offset == 6 and reference.ascii_offset is None and reference.utf16_offset is None
+    assert reference.matching_intervals == ((event.starts_at.isoformat(), event.ends_at.isoformat()),)
+    assert not list(binary_index.references(binary[:-1] + start + end))
+    invalid = binary[:-8] + b"\x08\0\0\0test"
+    invalid_index = CalendarReferenceIndex([replace(event, global_object_id=invalid.hex())])
+    assert not list(invalid_index.references(invalid + start + end))
 
 
 def test_reads_category_assignments_on_typed_exceptional_occurrences(tmp_path):

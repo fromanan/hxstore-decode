@@ -250,6 +250,7 @@ class CalendarBinaryReference:
     utf16_offset: int | None
     matching_intervals: tuple[tuple[str, str], ...]
     matching_interval_offsets: tuple[tuple[str, str, int, int], ...] = ()
+    binary_offset: int | None = None
 
 
 class CalendarReferenceIndex:
@@ -273,15 +274,17 @@ class CalendarReferenceIndex:
                 start, end = observation.starts_at, observation.ends_at
                 intervals[identity].add((ticks(start), ticks(end), start.isoformat(), end.isoformat()))
         self._entries = tuple(
-            (identity, identity.encode("ascii"), identity.encode("utf-16-le"), ranges)
+            (identity, identity.encode("ascii"), identity.encode("utf-16-le"),
+             bytes.fromhex(identity) if decode_global_object_id(identity) is not None else None, ranges)
             for identity, ranges in intervals.items()
         )
 
     def references(self, payload: bytes) -> Iterator[CalendarBinaryReference]:
-        for identity, ascii_id, utf16_id, intervals in self._entries:
+        for identity, ascii_id, utf16_id, binary_id, intervals in self._entries:
             ascii_offset = payload.find(ascii_id)
             utf16_offset = payload.find(utf16_id)
-            if ascii_offset < 0 and utf16_offset < 0:
+            binary_offset = payload.find(binary_id) if binary_id is not None else -1
+            if ascii_offset < 0 and utf16_offset < 0 and binary_offset < 0:
                 continue
             matches = []
             for start_ticks, end_ticks, start, end in intervals:
@@ -299,6 +302,7 @@ class CalendarReferenceIndex:
                 utf16_offset if utf16_offset >= 0 else None,
                 tuple((start, end) for start, end, _, _ in matches),
                 tuple(matches),
+                binary_offset if binary_offset >= 0 else None,
             )
 
 
