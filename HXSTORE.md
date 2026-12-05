@@ -2248,3 +2248,22 @@ All 20 queries had diagnostic-redacted query fields. No request
 exposed an explicit category filter or a literal category query
 operator. These records provide typed message results but no
 verified category-to-message assignment.
+
+### Category pairs beside recovered folder listings
+
+After linking 45 catalog folders to local IDs, a read-only comparison
+checked the 22 mailbox-scoped category pairs in the profile. Five
+physical payloads (three blobs and two record slots) carried the same
+ordered list of seven verified folder identities. The folder fields
+were matched using both the typed local pointer and the exact immutable
+ID at the corroborated displacement. The enclosing spans had four
+distinct byte representations.
+
+Ten category pairs occurred in those five payloads, two per payload.
+Each pair was between paired folder field ranges. The two gap positions
+were stable across all five copies. None was inside a paired field range,
+from its local pointer through the end of its immutable ID. The 12
+other category pairs were in payloads without that verified folder
+listing layout. No category pair shared the physical source of a verified
+mail body. These observations identify another repeated folder listing
+layout and leave the interpretation of the categories in its gaps open.
