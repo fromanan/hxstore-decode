@@ -3882,3 +3882,13 @@ owning record from those words. The `0x8008` word at byte 48
 matches one complete `0x0150` slot, which does not contain the
 `0x8008` ID. The envelope validation leaves object semantics and
 ownership unverified.
+
+A full decoded-payload scan found one additional blob containing
+the `0x8008` ID beyond the object's own blob. The 25,952-byte
+prefix-one payload agrees byte-for-byte with the independently
+identified 25,670-byte `0x0150` slot at bytes 0–366 and
+369–25,567. The root ID agrees at bytes 39 and 67. The additional
+record begins at 25,664 and repeats the member ID at relative
+offsets 0, 20, 112, 140, 250 and 272. The slot lacks those member
+fields. The comparison establishes extended-copy membership
+while leaving the object's mailbox role unverified.

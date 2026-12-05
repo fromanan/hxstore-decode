@@ -405,3 +405,21 @@ def test_fixed_size_unclassified_mixed_envelopes():
         assert decode_mixed_chain_header(17, blob[:-8], source_kind="record_slot")
         struct.pack_into("<I", blob, 12, declared - 1)
         assert decode_mixed_chain_header(17, blob[:-1], source_kind="blob") is None
+
+
+def test_8008_extended_root_requires_independent_slot_and_repeated_member():
+    from hxdecode.blob import corroborate_8008_extended_root
+
+    slot = bytearray(25_670)
+    slot[0] = 1
+    for offset in (39, 67):
+        struct.pack_into("<I", slot, offset, 42)
+    blob = slot + bytes(282)
+    for offset in (0, 20, 112, 140, 250, 272):
+        struct.pack_into("<I", blob, 25_664 + offset, 57)
+    assert corroborate_8008_extended_root(slot, blob, 42, 57) == 25_664
+    blob[1000] = 1
+    assert corroborate_8008_extended_root(slot, blob, 42, 57) is None
+    blob[1000] = 0
+    blob[25_664 + 272] = 0
+    assert corroborate_8008_extended_root(slot, blob, 42, 57) is None

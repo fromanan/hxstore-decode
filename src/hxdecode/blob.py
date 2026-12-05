@@ -151,6 +151,27 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
     return None
 
 
+def corroborate_8008_extended_root(slot: bytes, blob: bytes, root_id: int, member_id: int) -> int | None:
+    """Identify the observed extended blob using a full, independently identified slot."""
+    if len(slot) != 25_670 or len(blob) != 25_952 or not root_id or member_id in (0, root_id):
+        return None
+    if not slot.startswith(b"\x01\0\0\0"):
+        return None
+    root = struct.pack("<I", root_id)
+    if any(slot[offset:offset + 4] != root for offset in (39, 67)):
+        return None
+    # The observed copies differ in two short regions and the appended record.
+    if slot[:367] != blob[:367] or slot[369:25_568] != blob[369:25_568]:
+        return None
+    member = struct.pack("<I", member_id)
+    if member in slot:
+        return None
+    start = 25_664
+    if all(blob[start + delta:start + delta + 4] == member for delta in (0, 20, 112, 140, 250, 272)):
+        return start
+    return None
+
+
 def iter_prefix_one_member_pairs(payload: bytes, root_id: int, candidate_ids):
     """Find agreeing member ID pairs in an independently identified root."""
     if not root_id or decode_prefix_one_record_id(payload) != root_id:
