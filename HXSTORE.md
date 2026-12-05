@@ -1521,3 +1521,12 @@ name when available and otherwise the path basename. None of the missing
 references matched a filename in the inventoried files. This comparison
 does not establish whether renamed files or other storage locations hold
 the same attachment bytes.
+
+Among 1,737 existing attachment identities, 1,710 local files had
+creation and modification times within one second of a matching
+full-download acknowledgment. Of the 153 files without decoded
+references, 135 had a size shared by an unlinked download, but none
+matched either file timestamp within 60 seconds. Size alone does not
+identify those files. For decoded paths already assigned to a message,
+the timestamp check can distinguish same-message attachment descriptors
+when size agrees and both candidate directions are unique.
