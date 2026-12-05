@@ -2211,6 +2211,16 @@ Message-IDs, but neither matched both send and receive timestamps.
 The existing records with both timestamps supplied no additional
 independently corroborated address list.
 
+A subsequent read-only check found all four unresolved tokens in typed
+calendar participant records for the same account. They occurred 216 times
+across 19 distinct calendar items. No matching item, role, and display-name
+group exposed a visible address in another observation. Four items had an
+exact calendar-object link to cached mail. On linked meeting requests with
+a known sender, these tokens occurred only as required or optional
+attendees. The organizer occurrences could therefore not be verified
+against a request sender. These observations track token reuse across mail
+and calendar while leaving the six email addresses unresolved.
+
 The hex calendar references can be validated as
 [GlobalObjectIds](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxocal/1d3aac05-a7b9-45cc-a213-47f0a0a2c5c1).
 The decoder validates the wire signature, reserved bytes, payload length,
