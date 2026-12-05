@@ -8,6 +8,7 @@ import re
 import struct
 
 from hxdecode.blob import BlobDecode
+from hxdecode.blob_mail import meeting_message_class
 from hxdecode.body import (
     SECONDARY_BODY_HASH_OFFSETS, extract_html_body, has_closed_html, html_to_text, iter_repeated_body_hash_fields,
     message_id_candidates, read_efm_body,
@@ -51,6 +52,8 @@ class BlobBodyIndex:
         self._bodies: dict[tuple[str, datetime], BlobBody | None] = {}
 
         self._offsets_by_times: dict[tuple[str, datetime, datetime], set[int]] = {}
+        self._network_offsets_by_times: dict[tuple[str, datetime, datetime], set[int]] = {}
+        self._network_only_offsets: dict[int, str | None] = {}
         self._offsets_by_identity: dict[tuple[str, datetime], set[int]] = {}
         self._secondary_hashes_by_offset: dict[int, frozenset[int]] = {}
         self._network_ids_by_offset: dict[int, frozenset[str]] = {}
@@ -62,24 +65,33 @@ class BlobBodyIndex:
         if blob.status != "decoded" or payload is None or len(payload) < 4:
             return
         # This profile's rich mail objects have these prefixes and a mail marker.
-        if struct.unpack_from("<I", payload)[0] not in (2, 3):
+        prefix = struct.unpack_from("<I", payload)[0]
+        if prefix not in (2, 3, 4):
             return
         html = extract_html_body(payload)
         if not html:
             return
         strings = extract_utf16le_strings(payload)
-        if "IPM.Note" not in strings:
+        ordinary = prefix in (2, 3) and "IPM.Note" in strings
+        meeting = meeting_message_class(strings) if prefix == 4 else None
+        note_subtype = prefix == 2 and any(re.fullmatch(r"IPM\.Note(?:\.[A-Za-z0-9_-]+)+", value) for value in strings)
+        if not ordinary and not (meeting or note_subtype):
             return
         message_ids = message_id_candidates(strings)
         when = extract_dotnet_timestamp(payload)
         if not message_ids:
             return
         candidate = BlobBody(blob.offset, html)
+        if not ordinary:
+            self._network_only_offsets[blob.offset] = meeting
         self._by_offset[blob.offset] = (candidate, message_ids, when)
         times = decode_rich_message_times(0x02B0, payload)
         if times and times.sent_at and times.received_at and times.sent_at != times.received_at:
             for message_id in message_ids:
-                self._offsets_by_times.setdefault((message_id, times.sent_at, times.received_at), set()).add(blob.offset)
+                times_key = message_id, times.sent_at, times.received_at
+                self._network_offsets_by_times.setdefault(times_key, set()).add(blob.offset)
+                if ordinary:
+                    self._offsets_by_times.setdefault(times_key, set()).add(blob.offset)
         if has_closed_html(html):
             keys = [key for _, key in iter_repeated_body_hash_fields(payload)]
             for message_id in message_ids:
@@ -95,7 +107,7 @@ class BlobBodyIndex:
             self._secondary_hashes_by_offset[blob.offset] = frozenset(
                 key for key in secondary if key and key not in keys and secondary.count(key) == 1
             )
-        if when is None:
+        if when is None or not ordinary:
             return
         for message_id in message_ids:
             self._offsets_by_identity.setdefault((message_id, when), set()).add(blob.offset)
@@ -160,19 +172,20 @@ class BlobBodyIndex:
         prefix = " ".join(unescape(preview).split()).casefold()
         if len(prefix) < 40 or not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
             return None
-        offsets = self._offsets_by_hash.get((message_id, int(observed_key)), ())
+        offsets = set(self._offsets_by_hash.get((message_id, int(observed_key)), ()))
+        offsets.difference_update(self._network_only_offsets)
         return self._match_preview(offsets, frozenset({message_id}), preview, message_id)
 
     def resolve_network_body(
         self, message_id: str, network_id: str, observed_key: str,
         display_at: datetime, sent_at: datetime, received_at: datetime,
-        *, indexed_offsets: set[int] | None = None,
+        *, indexed_offsets: set[int] | None = None, message_class: str | None = None,
     ) -> BlobBody | None:
         """Require exact IDs, timestamps, and a hash for one complete body."""
         if not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
             return None
         key = int(observed_key)
-        offsets = self._offsets_by_times.get((message_id, sent_at, received_at), set())
+        offsets = self._network_offsets_by_times.get((message_id, sent_at, received_at), set())
         if indexed_offsets is not None:
             if len(indexed_offsets) != 1:
                 return None
@@ -180,6 +193,9 @@ class BlobBodyIndex:
         paired = self._offsets_by_hash.get((message_id, key), ())
         candidates = {}
         for offset in sorted(offsets):
+            meeting = self._network_only_offsets.get(offset)
+            if meeting is not None and meeting != message_class:
+                continue
             if network_id not in self._network_ids_by_offset.get(offset, ()):
                 continue
             if offset not in paired and (indexed_offsets is not None or key not in self._secondary_hashes_by_offset.get(offset, ())):
@@ -196,8 +212,9 @@ class BlobBodyIndex:
         """Require a unique verified address with timestamp or exact identity and preview evidence."""
         if len(offsets) != 1:
             return None
-        candidate = self._by_offset.get(next(iter(offsets)))
-        if candidate is None:
+        offset = next(iter(offsets))
+        candidate = self._by_offset.get(offset)
+        if candidate is None or offset in self._network_only_offsets:
             return None
         body, message_ids, when = candidate
         if confirmed_message_id and confirmed_message_id not in message_ids:
