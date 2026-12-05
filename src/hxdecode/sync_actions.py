@@ -5,7 +5,7 @@ from collections.abc import Mapping, Set
 from dataclasses import dataclass
 from pathlib import Path
 
-from hxdecode.sync_folders import boolean, fields, read_response, tag, utc_time, visible_value
+from hxdecode.sync_folders import boolean, fields, read_response, sync_timestamp, tag, utc_time, visible_value
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,3 +233,34 @@ def iter_attachment_download_observations(profile: Path):
             if (ident and ident in requested and info.get("Start") == "0" and info.get("Length") == size
                     and size.isascii() and size.isdecimal() and len(size) <= 18):
                 yield AttachmentDownloadObservation(account, ident, stamp, int(size))
+
+
+@dataclass(frozen=True, slots=True)
+class ReactionActivity:
+    account_id: str
+    message_id: str
+    observed_at: str
+    last_reaction_at: str
+    reactor_count: int
+
+
+def iter_reaction_activity(profile: Path):
+    """Read dated reaction counts without interpreting opaque sender or reaction fields."""
+    for path in (profile / "Osa").rglob("*.GetActivityFeed.*.res.xmlgz"):
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        stamp = utc_time(context.get("LogTime", ""))
+        if not account or stamp is None or context.get("StatusCode") != "Success":
+            continue
+        for node in root.iter():
+            if tag(node) != "ReactionActivity_Substrate":
+                continue
+            info = fields(node)
+            ident = visible_value(info.get("MessageId"))
+            reaction_at = sync_timestamp(info.get("LastReactionTime_Substrate", ""))
+            total = info.get("TotalReactorCount_Substrate", "")
+            if ident and reaction_at and total.isascii() and total.isdecimal() and len(total) <= 9:
+                yield ReactionActivity(account, ident, stamp.isoformat(), reaction_at.isoformat(), int(total))
