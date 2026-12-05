@@ -2952,3 +2952,11 @@ All 13 have at least one category observed on the exact occurrence
 and interval. None of those 13 IDs was found in the physical sources
 of a cached mail record, so this evidence belongs to calendar
 occurrences. It does not establish any mail category assignment.
+
+The other 65 dated IDs span five clean IDs without an observed
+weekly recurrence pattern for those series. Four groups, containing
+22, 21, four, and four dates, respectively, had a uniform 14-day
+gap throughout the recovered sequence. The remaining 14 dates fell
+on two weekdays with mixed gaps. Only the 22-date group had a
+matching clean ID in sync. The available sync logs contained no
+non-weekly recurrence patterns that could corroborate these dates.
