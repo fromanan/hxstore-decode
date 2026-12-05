@@ -1,6 +1,6 @@
 import struct
 
-from hxdecode.mixed import decode_mixed_header
+from hxdecode.mixed import decode_mixed_chain_header, decode_mixed_header
 
 
 def header(object_type=0x4D):
@@ -23,6 +23,19 @@ def test_rejects_wrong_id_short_data_and_invalid_signature():
     data = header()
     data[18] ^= 1
     assert decode_mixed_header(17, data) is None
+
+
+def test_mixed_chain_header_requires_matching_entry_count_and_envelope_size():
+    slot = header(0x02A8)
+    struct.pack_into("<I", slot, 12, len(slot) - 8)
+    assert decode_mixed_chain_header(17, slot, source_kind="record_slot") == decode_mixed_header(17, slot)
+    assert decode_mixed_chain_header(17, slot, source_kind="blob") is None
+    assert decode_mixed_chain_header(17, slot + bytes(8), source_kind="blob")
+    assert decode_mixed_chain_header(17, slot[:-1], source_kind="record_slot") is None
+
+    struct.pack_into("<I", slot, 8, 3)
+    assert decode_mixed_header(17, slot)
+    assert decode_mixed_chain_header(17, slot, source_kind="record_slot") is None
 
 
 def test_section_headers_require_validated_envelope_and_bounded_matching_lengths():

@@ -47,6 +47,18 @@ def decode_mixed_header(record_id, data):
     )
 
 
+def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) -> MixedHeader | None:
+    """Validate the envelope size and entry count for the observed mixed ID chain."""
+    header = decode_mixed_header(record_id, data)
+    adjustment = {"record_slot": 8, "blob": 16}.get(source_kind)
+    if header is None or adjustment is None:
+        return None
+    counts = {0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1}
+    if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
+        return None
+    return header
+
+
 _SECTION_MARKER = bytes.fromhex("00010000000001")
 _SECTION_HEADER = struct.Struct("<IHHIHH")
 
