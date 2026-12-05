@@ -3483,3 +3483,9 @@ reference multiple targets. Each of three observed section GUIDs is
 shared by exactly two folder record IDs. None of the six targets
 joins the sync folder bridge, mailbox folder catalog, local name
 candidates, or a canonical message folder pointer.
+
+A direct scan of the six `0x00c9` folder targets found one validated
+physical copy of each local folder record. All six had the same
+declared size and root field. The root did not match a validated
+mixed object. The payloads contained neither a recognized display-name
+field nor an exact immutable ID from the observed mailbox catalog.
