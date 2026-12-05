@@ -3046,3 +3046,14 @@ check. The competing mention belonged to a different envelope
 whose independently recovered body had a different anchored
 primary ID and no occurrence of the disputed ID. This allowed the
 importer to distinguish those primary IDs from incidental mentions.
+
+One unassigned complete body explicitly references two existing
+attachment paths. Comparing those files with acknowledged downloads
+yielded four size matches, none of which agreed with both file
+timestamps within one second of the download. Read-only SHA-256
+comparisons found nine byte-identical peer files for one path
+and two for the other. One cached message referenced peers of both
+files. Its Message-ID, folder-independent envelope fields, and
+all three timestamps failed to corroborate the unassigned body.
+The shared files establish matching content across records and leave
+message ownership unresolved.
