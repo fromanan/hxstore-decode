@@ -1903,6 +1903,13 @@ folders, and unique local metadata targets. Two additional candidates
 shared the same rendered HTML and were withheld. A sender was preserved
 only where the known repeated sender envelope validated.
 
+An alternate request envelope repeats the first five class-adjacent
+strings, the address at offsets -1 and +13, and the display name
+and label around a third copy of that address. Requiring a unique
+matching tail resolved the sender in three of nine previously
+unresolved, locally corroborated meeting records. The label's
+meaning and the meeting subject remain unverified.
+
 A preview-only meeting request had a complete prefix-4 blob
 with matching Internet and network message IDs, all three
 times, and the recovered preview. The signed body hash repeated

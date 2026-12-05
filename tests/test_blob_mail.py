@@ -192,6 +192,21 @@ def test_prefix_five_meeting_body_requires_matching_repeated_record_id(monkeypat
     assert blob_mail.decode_prefix_five_meeting_body(payload, 123) is None
 
 
+def test_alternate_meeting_sender_requires_repeated_envelope():
+    from hxdecode import blob_mail
+
+    sender, name, label = "fixture@example.test", "Fixture Sender", "Fixture label"
+    marker = "IPM.Schedule.Meeting.Request"
+    section = [marker, "one", "two", "three", "four"]
+    strings = (["prefix", label, sender] + section * 2
+               + ["prefix", name, "padding", sender, "recipient@example.test", label, "padding", sender, name])
+    assert blob_mail._alternate_meeting_sender(strings, 3) == blob_mail.MeetingSenderWitness(sender, name, label)
+    ambiguous = strings + [label, "padding", sender, name]
+    assert blob_mail._alternate_meeting_sender(ambiguous, 3) is None
+    strings[-4] = "Conflicting label"
+    assert blob_mail._alternate_meeting_sender(strings, 3) is None
+
+
 def test_mixed_meeting_preview_keeps_a_repeated_sender_witness(monkeypatch):
     from types import SimpleNamespace
     from hxdecode import blob_mail
