@@ -184,6 +184,19 @@ _INLINE_ATTACHMENT_SUFFIX = bytes.fromhex("07330e7e0e700e250101010100")
 _INLINE_ATTACHMENT_SEPARATORS = (_INLINE_ATTACHMENT_PREFIX + _INLINE_ATTACHMENT_SUFFIX,) + tuple(
     _INLINE_ATTACHMENT_PREFIX + bytes.fromhex("0d030d030d") + bytes([code]) + _INLINE_ATTACHMENT_SUFFIX
     for code in (0x1A, 0x1C, 0x1E, 0x20, 0x2A)
+) + (
+    bytes.fromhex(
+        "00000e7c0e9f0e990e480e7c0e7c0e360e910e320e250e700e020e990e9f0e8a0e21"
+        "074407330e7e0e700e2501010101fff8821200"
+    ),
+    bytes.fromhex(
+        "00000e0a0e910e250e320e0a0e7c0e700e250e210e700e210e8a0e320e0a0e020e990e990e020e0a0e2c"
+        "0e510e210e700e9907330e7e0e700e2501010101fffc8212fff8821200"
+    ),
+    bytes.fromhex(
+        "00000e0a0e910e250e320e0a0e7c0e700e1a0e7c0e0a0e9f0e510e210e700e990e020e990e990e020e0a0e2c"
+        "0e510e210e700e9907330e7e0e700e2501010101fffc8212fff8821200"
+    ),
 )
 
 
@@ -210,7 +223,9 @@ def _matches_inline_attachment_sequence(payload, start, end):
 def iter_inline_attachment_references(payload: bytes, content_ids):
     """Yield CID, filename and path triples from verified binary sequences."""
     if not content_ids or (
-        _INLINE_ATTACHMENT_PREFIX not in payload and _INLINE_ATTACHMENT_LONG_SUFFIX not in payload
+        _INLINE_ATTACHMENT_PREFIX not in payload
+        and _INLINE_ATTACHMENT_LONG_SUFFIX not in payload
+        and b"\xff\xf8\x82\x12\x00" not in payload
     ):
         return
     strings = extract_utf16le_strings(payload)

@@ -1,6 +1,8 @@
 import struct
 from types import SimpleNamespace
 
+import pytest
+
 from hxdecode import attachment
 
 
@@ -196,3 +198,22 @@ def test_inline_attachment_long_sequence_validates_length_and_signature():
         assert list(iter_inline_attachment_references(
             before + separator + extension + suffix[:-1] + b"\x01" + after, {cid},
         )) == []
+
+
+@pytest.mark.parametrize("separator_hex", [
+    "00000e7c0e9f0e990e480e7c0e7c0e360e910e320e250e700e020e990e9f0e8a0e21"
+    "074407330e7e0e700e2501010101fff8821200",
+    "00000e0a0e910e250e320e0a0e7c0e700e250e210e700e210e8a0e320e0a0e020e990e990e020e0a0e2c"
+    "0e510e210e700e9907330e7e0e700e2501010101fffc8212fff8821200",
+    "00000e0a0e910e250e320e0a0e7c0e700e1a0e7c0e0a0e9f0e510e210e700e990e020e990e990e020e0a0e2c"
+    "0e510e210e700e9907330e7e0e700e2501010101fffc8212fff8821200",
+], ids=["53-byte", "71-byte", "73-byte"])
+def test_inline_attachment_accepts_alternate_fixed_layouts(separator_hex):
+    cid, name, path = "part@fixture.test", "fixture.png", "~/Files/S0/2/Attachments/0/fixture.png"
+    prefix = cid.encode("utf-16-le")
+    separator = bytes.fromhex(separator_hex)
+    suffix = (name + "\0" + path).encode("utf-16-le")
+    references = attachment.iter_inline_attachment_references
+    assert list(references(prefix + separator + suffix, {cid})) == [(cid, name, path)]
+    assert list(references(prefix + separator + suffix, {"other@fixture.test"})) == []
+    assert list(references(prefix + b"\x01" + separator[1:] + suffix, {cid})) == []

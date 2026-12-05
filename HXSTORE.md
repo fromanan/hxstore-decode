@@ -1889,3 +1889,10 @@ offset 66. In the audited snapshot 15 and nine additional
 same-message CID, filename, and path sequences respectively
 used these forms. The decoder again requires the exact CID in
 the HTML and corroborates the filename and path in the cache.
+
+Three further fixed separators have lengths 53, 71 and 73 and
+end in the marker `ff f8 82 12 00`. Each sequence was observed
+with independently corroborated filenames and paths on the same
+messages. The decoder matches the full separator bytes. Other
+observed layouts of lengths 41, 49 and 97 varied across samples
+and remain unsupported.
