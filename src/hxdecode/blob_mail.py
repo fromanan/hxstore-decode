@@ -116,15 +116,16 @@ def decode_prefix_five_meeting_body(payload, record_id):
         if (sender == repeated_sender == strings[position - 1] and label == repeated_label
                 and name == strings[position + 11] and name.isprintable() and name != label):
             witness = MeetingSenderWitness(sender, name, label)
-    if witness is None and message_class == "IPM.Schedule.Meeting.Request" and position >= 3:
-        witness = _alternate_meeting_sender(strings, position)
+    if witness is None and message_class == "IPM.Schedule.Meeting.Request":
+        witness = _alternate_meeting_sender(strings, position) or _meeting_sender_after_class(strings, position)
     return PrefixFiveMeetingBody(
         next(iter(ids)), message_class, times.sent_at, times.received_at, display, *folder[:2], html, witness,
     )
 
 
 def _alternate_meeting_sender(strings, position):
-    if len(strings) <= position + 16 or strings[position:position + 5] != strings[position + 5:position + 10]:
+    if (position < 3 or len(strings) <= position + 16
+            or strings[position:position + 5] != strings[position + 5:position + 10]):
         return None
     sender = strings[position - 1]
     name = strings[position + 11]
@@ -136,6 +137,24 @@ def _alternate_meeting_sender(strings, position):
     matches = sum(
         strings[index - 2] == label and strings[index:index + 2] == [sender, name]
         for index in range(position + 16, len(strings) - 1)
+    )
+    return MeetingSenderWitness(sender, name, label) if matches == 1 else None
+
+
+def _meeting_sender_after_class(strings, position):
+    if len(strings) <= position + 19 or strings[position:position + 5] != strings[position + 5:position + 10]:
+        return None
+    sender = strings[position + 12]
+    name = strings[position + 11]
+    label = strings[position + 14]
+    if (not re.fullmatch(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+", sender)
+            or strings[position + 16] != sender or strings[position + 10] != strings[position + 13]
+            or not name.isprintable() or name == label):
+        return None
+    matches = sum(
+        strings[index:index + 2] == [sender, label]
+        and name in (strings[index - 2], strings[index - 4])
+        for index in range(position + 18, len(strings) - 1)
     )
     return MeetingSenderWitness(sender, name, label) if matches == 1 else None
 

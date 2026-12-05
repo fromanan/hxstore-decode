@@ -1910,6 +1910,12 @@ matching tail resolved the sender in three of nine previously
 unresolved, locally corroborated meeting records. The label's
 meaning and the meeting subject remain unverified.
 
+Another request layout starts with the doubled meeting class section.
+It repeats the sender address at offsets +12 and +16, then repeats it
+again beside the same label and near the same display name. Four
+additional cached requests met these checks. A name or label mismatch
+leaves the sender unverified.
+
 A preview-only meeting request had a complete prefix-4 blob
 with matching Internet and network message IDs, all three
 times, and the recovered preview. The signed body hash repeated
