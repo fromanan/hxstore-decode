@@ -168,3 +168,15 @@ def test_inline_attachment_sequence_requires_explicit_cid_and_binary_separator()
     assert list(iter_inline_attachment_references(
         material.replace(separator, bytes(len(separator))), {cid},
     )) == []
+
+
+def test_inline_attachment_accepts_verified_extended_separator_only():
+    from hxdecode.attachment import iter_inline_attachment_references
+
+    cid, name, path = "part@fixture.test", "fixture.png", "~/Files/S0/2/Attachments/0/fixture.png"
+    prefix = bytes.fromhex("00000e320e510e020e250e210d030d030d")
+    suffix = bytes.fromhex("07330e7e0e700e250101010100")
+    before = cid.encode("utf-16-le") + prefix
+    after = suffix + (name + "\0" + path).encode("utf-16-le")
+    assert list(iter_inline_attachment_references(before + b"\x1a" + after, {cid})) == [(cid, name, path)]
+    assert list(iter_inline_attachment_references(before + b"\x00" + after, {cid})) == []

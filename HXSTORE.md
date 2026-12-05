@@ -1874,3 +1874,10 @@ The Content-ID must also occur in the same complete HTML body.
 The cache corroborates the filename and path against the same
 logical message's independently decoded attachment references.
 Other observed separator layouts remain unverified.
+
+The inline attachment decoder also recognizes a 31-byte separator
+with an extra six-byte field between the same fixed prefix and
+suffix. Five adjacent CID, name, and path sequences on verified
+mail sources used this form in one snapshot. The decoder accepts
+only the observed values of the extra field. The same-message
+filename and path corroboration still applies before rendering.
