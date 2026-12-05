@@ -3006,3 +3006,16 @@ their cached locations and represented eight byte-exact variants.
 The importer now retains a snapshot-time digest so subsequent
 analysis can distinguish region variants even as Outlook rewrites
 the store.
+
+The 20 hash-matched copies of the repeated mailbox region contained
+eight variants. Three variants occurred in both a sequential blob
+and a record slot. Only 41 of 1,392 byte positions differed across
+the variants. Six groups of changes started eight bytes apart,
+at offsets 924 through 964 within the region.
+
+The eight-byte word at regional offset 636 decoded as a plausible
+microsecond-aligned .NET tick value in every variant, with seven
+distinct values. None was within one second of an observed calendar
+category update, master category response, or mail display timestamp
+in the cache. The field's meaning and item ownership remain
+unverified.
