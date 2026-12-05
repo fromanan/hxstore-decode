@@ -1547,3 +1547,20 @@ uncompressed occurrences only. HFL framing remains unverified.
 All eight legacy SQLite category definitions had an empty Exchange
 GUID field. That field supplies no category key to bridge from
 the legacy catalog to New Outlook messages.
+
+### HFL frame boundaries
+
+A wider structural scan found an unsigned little-endian length
+28 bytes before the big-endian `DEADBEEF` marker. At corroborated
+boundaries, the length equals the marker-to-marker distance.
+The earlier 24-byte scan did not reach this field.
+
+`hxdecode.hfl.iter_hfl_frames` returns the header offset and declared
+size when the length reaches a second marker. It can resynchronize
+after an invalid length and leaves a trailing frame without a
+successor unverified. The two local companions yielded 3,317 and
+2,923 nonoverlapping frames, covering 52,372,322 and 52,368,907
+bytes respectively. None of the 17 apparent gzip signatures
+produced a complete stream in a bounded decompression check.
+The frame contents and their relation to messages or categories
+remain unresolved.
