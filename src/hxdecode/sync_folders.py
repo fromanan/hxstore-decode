@@ -150,6 +150,7 @@ class MessageMetadata:
     reminder_next_at: datetime | None = None
     reminder_due_at: datetime | None = None
     subject: str | None = None
+    _conversation_index_token: str | None = field(default=None, repr=False)
 
 
 def boolean(value):
@@ -421,6 +422,7 @@ class SyncFolderIndex:
                         sync_timestamp(flag.get("ReminderNextTime", "")),
                         sync_timestamp(flag.get("ReminderDueBy_Substrate", "")),
                         subject=visible_value(info.get("Subject")),
+                        _conversation_index_token=info.get("ConversationIndex_Substrate") or None,
                     ),
                 )
                 if catalog and timestamp else None
@@ -445,6 +447,17 @@ class SyncFolderIndex:
         for _, observation in latest.values():
             if observation is not None:
                 yield observation
+
+    def iter_conversation_index_groups(self):
+        """Yield account-scoped groups of item IDs without exposing opaque tokens."""
+        groups = defaultdict(set)
+        for row in self.header_observations():
+            token = row.metadata._conversation_index_token
+            if token:
+                groups[row.account_id, token].add(row.item_id)
+        for (account, _), items in groups.items():
+            if len(items) > 1:
+                yield account, tuple(sorted(items))
 
     def resolve(self, message_ids, timestamp):
         if timestamp is None or len(message_ids) != 1:
