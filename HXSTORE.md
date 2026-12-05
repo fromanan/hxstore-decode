@@ -3337,3 +3337,8 @@ fallback pages, with 350 allocation marks across 48 pages. A direct
 scan of all 1,680 slot-aligned positions found five primary store-ID
 matches but no valid data slot headers. Standard slot decoding did not
 recover records from these pages.
+
+A byte-aligned scan across the same unexplained pages looked for type-4
+blob flags, mode, and bounded positive declared and compressed lengths
+between standard slot boundaries. It found zero candidates. Moving the
+standard blob scan off slot boundaries did not recover a record.
