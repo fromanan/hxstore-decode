@@ -278,7 +278,7 @@ _SYNC_LOG_NAME = re.compile(r"\.([A-Za-z][A-Za-z0-9]*)\.\d+\.(req|res)\.xmlgz$")
 
 
 def iter_sync_request_contexts(profile: Path, request_guids):
-    """Yield envelopes for explicitly selected request GUIDs without decoding contents."""
+    """Yield selected envelopes and typed message or attachment identities."""
     if not request_guids:
         return
     for path in (profile / "Osa").rglob("*.xmlgz"):
@@ -301,4 +301,18 @@ def iter_sync_request_contexts(profile: Path, request_guids):
         account = visible_value(context.get("AccountId"))
         observed = utc_time(context.get("LogTime", ""))
         if account and observed:
-            yield guid, account, operation, direction, observed.isoformat()
+            identities = set()
+            for node in root.iter():
+                kind = tag(node)
+                if kind not in {"MessageHeader", "MessageData", "RequestedMessage", "Attachment", "GetAttachment"}:
+                    continue
+                values = [(child.text or "").strip().lower() for child in node if tag(child) == "ImmId"]
+                if len(values) != 1:
+                    continue
+                ident = values[0]
+                if kind in {"Attachment", "GetAttachment"}:
+                    if re.fullmatch(r"[0-9a-f]{102}0112001000[0-9a-f]{32}", ident):
+                        identities.add((ident[:102], kind, ident))
+                elif re.fullmatch(r"[0-9a-f]{102}", ident):
+                    identities.add((ident, kind, ""))
+            yield guid, account, operation, direction, observed.isoformat(), sorted(identities)

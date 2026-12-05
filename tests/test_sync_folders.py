@@ -583,3 +583,18 @@ def test_directory_recipients_require_success_and_direct_typed_entries(tmp_path)
     assert rows[0].recipient_type == "Mailbox (2)" and rows[0].external is False
     assert rows[1].address == "sample@example.test" and rows[1].address_token is None
     assert rows[2].address is None and rows[2].address_token is None
+
+
+def test_request_context_keeps_typed_item_ids_and_exact_attachment_suffix(tmp_path):
+    from hxdecode.sync_actions import iter_sync_request_contexts
+
+    guid = "01234567-89ab-cdef-0123-456789abcdef"
+    item = "01" * 51
+    attachment = item + "0112001000" + "02" * 16
+    write_log(tmp_path, "GetMessage", 1,
+              f"<RequestGuid>{guid}</RequestGuid>"
+              f"<MessageData><ImmId>{item}</ImmId></MessageData>"
+              f"<Attachment><ImmId>{attachment}</ImmId></Attachment>"
+              f"<Ignored><ImmId>{item}</ImmId></Ignored>")
+    context, = iter_sync_request_contexts(tmp_path, {guid})
+    assert context[-1] == [(item, "Attachment", attachment), (item, "MessageData", "")]
