@@ -4289,3 +4289,13 @@ reference matches a verified index link, an index rejection's
 observed ID, or a partially decoded blob's recorded prefix ID.
 The cache retains the two unusable index observations in
 `hxstore_compact_entry_index_tail_evidence`.
+
+The 16 alternate headers also carry the typed body pointer,
+the same repeated folder and account root as the compact entry,
+and exact send and receive timestamps corroborated by the
+canonical cached message. Their complete bodies already appear
+in the physical body source view. The importer adds the alternate
+headers to `hxstore_mixed_header_message_links` with evidence kind
+`compact_entry_and_complete_header`, so category provenance and
+other header consumers see the same set of verified sources.
+The header and body offsets carry no observed category pair.
