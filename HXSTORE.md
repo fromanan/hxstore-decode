@@ -2646,6 +2646,12 @@ fields of all entries before recording the tail. Of 171 recognized
 entries, one matched a fully decoded physical target. These are
 reported separately from the declared index.
 
+A bounded read at one of the trailing addresses decoded a complete
+`0x02B0` slot on a fallback blob page. It matched the raw closed
+HTML, confirmed Internet Message-ID, folder, and all three envelope
+timestamps of an existing cached message. The cache marks it as
+a second physical body copy linked from a level-zero tail.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,
