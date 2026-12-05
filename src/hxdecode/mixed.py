@@ -108,6 +108,15 @@ def decode_0219_address(record_id: int, data: bytes, *, source_kind: str) -> str
     return None
 
 
+def decode_01ad_prefix_eight_reference(record_id: int, data: bytes, *, source_kind: str) -> int | None:
+    """Read the unaligned root ID repeated in a complete 0x01ad header."""
+    header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
+    if header is None or header.object_type != 0x01AD or data[46:50] != data[54:58]:
+        return None
+    root, = struct.unpack_from("<I", data, 46)
+    return root if root not in (0, record_id) else None
+
+
 def decode_prefix_one_member_reference(record_id: int, data: bytes, *, source_kind: str) -> int | None:
     """Read a parent candidate from a supported typed prefix-one member layout."""
     header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)

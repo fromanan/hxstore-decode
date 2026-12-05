@@ -162,6 +162,19 @@ def decode_prefix_eight_header_id(payload: bytes) -> int | None:
     return None
 
 
+def corroborate_prefix_eight_member(payload: bytes, root_id: int, member_id: int) -> int | None:
+    """Find the observed repeated 0x01ad fields in a prefix-eight root."""
+    if not root_id or member_id in (0, root_id) or decode_prefix_eight_header_id(payload) != root_id:
+        return None
+    member = struct.pack("<I", member_id)
+    start = 71
+    while (offset := payload.find(member, start, len(payload) - 403)) >= 0:
+        if all(payload[offset + delta:offset + delta + 4] == member for delta in (263, 375, 403)):
+            return offset
+        start = offset + 1
+    return None
+
+
 def corroborate_811f3_root_blob(slot: bytes, blob: bytes, root_id: int, search_offset: int) -> int | None:
     """Compare prefix-eight physical copies against a verified 0x811f3 slot."""
     if len(slot) != 224_142 or len(blob) != 224_150 or not root_id:

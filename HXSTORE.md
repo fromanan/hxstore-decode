@@ -3926,3 +3926,14 @@ header IDs absent from the slot and blob ID inventories. They
 each contain a subset of known search-session IDs, but no exact
 known mail item ID, folder ID, or category pair. The repeated
 header IDs are retained separately from verified root ownership.
+
+The parent reference in a `0x01ad` record is unaligned: the
+same four bytes appear at offsets 46 and 54. The ordinary word
+at byte 48 overlaps that ID and is unsuitable for root resolution.
+Three of the four independently decoded objects point to the
+three previously unclassified short prefix-eight blobs. The
+fourth points to a complete 8,344-byte `0x08b0` slot with the
+same prefix-eight header. Each target repeats the referring
+object's ID at relative offsets 0, 263, 375 and 403. These
+reciprocal fields establish four links without determining
+their mailbox function.

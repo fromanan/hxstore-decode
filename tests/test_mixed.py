@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_calendar_0172_reference, decode_prefix_one_member_reference, decode_0049_alternate_reference, decode_00aa_folder_reference, decode_0219_address, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
+    decode_01ad_prefix_eight_reference, decode_calendar_0172_reference, decode_prefix_one_member_reference, decode_0049_alternate_reference, decode_00aa_folder_reference, decode_0219_address, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
     iter_mixed_chain_repeated_ids, iter_mixed_root_members,
 )
 
@@ -464,3 +464,29 @@ def test_prefix_eight_header_id_requires_padding_and_all_three_copies():
     blob[14] = 1
     blob[67] = 43
     assert decode_prefix_eight_header_id(blob) is None
+
+
+def test_01ad_prefix_eight_reference_requires_both_unaligned_header_words():
+    slot = header(0x01AD)
+    slot.extend(bytes(156 - len(slot)))
+    struct.pack_into("<II", slot, 8, 1, 148)
+    for offset in (46, 54):
+        struct.pack_into("<I", slot, offset, 57)
+    assert decode_01ad_prefix_eight_reference(17, slot, source_kind="record_slot") == 57
+    slot[54] = 58
+    assert decode_01ad_prefix_eight_reference(17, slot, source_kind="record_slot") is None
+
+
+def test_prefix_eight_member_checks_root_and_complete_repeated_field_group():
+    from hxdecode.blob import corroborate_prefix_eight_member
+
+    payload = bytearray(700)
+    payload[0] = 8
+    for offset in (39, 59, 67):
+        struct.pack_into("<I", payload, offset, 42)
+    for delta in (0, 263, 375, 403):
+        struct.pack_into("<I", payload, 100 + delta, 57)
+    assert corroborate_prefix_eight_member(payload, 42, 57) == 100
+    assert corroborate_prefix_eight_member(payload, 43, 57) is None
+    payload[503] = 58
+    assert corroborate_prefix_eight_member(payload, 42, 57) is None
