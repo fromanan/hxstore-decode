@@ -51,6 +51,7 @@ class BlobBodyIndex:
 
         self._offsets_by_times: dict[tuple[str, datetime, datetime], set[int]] = {}
         self._offsets_by_identity: dict[tuple[str, datetime], set[int]] = {}
+        self._network_ids_by_offset: dict[int, frozenset[str]] = {}
         self._offsets_by_hash: dict[tuple[str, int], set[int]] = {}
         self._by_offset: dict[int, tuple[BlobBody, frozenset[str], datetime | None]] = {}
 
@@ -77,12 +78,16 @@ class BlobBodyIndex:
         if times and times.sent_at and times.received_at and times.sent_at != times.received_at:
             for message_id in message_ids:
                 self._offsets_by_times.setdefault((message_id, times.sent_at, times.received_at), set()).add(blob.offset)
-        if len(message_ids) == 1 and has_closed_html(html):
-            message_id = next(iter(message_ids))
+        if has_closed_html(html):
             keys = [key for _, key in iter_repeated_body_hash_fields(payload)]
-            for key in keys:
-                if keys.count(key) == 1:
-                    self._offsets_by_hash.setdefault((message_id, key), set()).add(blob.offset)
+            for message_id in message_ids:
+                for key in keys:
+                    if keys.count(key) == 1:
+                        self._offsets_by_hash.setdefault((message_id, key), set()).add(blob.offset)
+            self._network_ids_by_offset[blob.offset] = frozenset(
+                value.lower() for value in strings
+                if re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value)
+            )
         if when is None:
             return
         for message_id in message_ids:
@@ -150,6 +155,23 @@ class BlobBodyIndex:
             return None
         offsets = self._offsets_by_hash.get((message_id, int(observed_key)), ())
         return self._match_preview(offsets, frozenset({message_id}), preview, message_id)
+
+    def resolve_indexed_network_body(
+        self, offsets: set[int], message_id: str, network_id: str, observed_key: str,
+        display_at: datetime, sent_at: datetime, received_at: datetime,
+    ) -> BlobBody | None:
+        """Confirm an indexed body with the exact IDs, timestamps, and paired hash."""
+        if len(offsets) != 1 or not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
+            return None
+        offset = next(iter(offsets))
+        if (
+            offset not in self._offsets_by_hash.get((message_id, int(observed_key)), ())
+            or offset not in self._offsets_by_times.get((message_id, sent_at, received_at), ())
+            or network_id not in self._network_ids_by_offset.get(offset, ())
+        ):
+            return None
+        body, _, when = self._by_offset[offset]
+        return body if when == display_at else None
 
     def resolve_indexed(
         self, offsets: set[int], display_time: datetime | None, confirmed_message_id: str | None,
