@@ -2666,6 +2666,15 @@ one snapshot. Each had an exact body record pointer and used a
 different physical address from the message's imported record and
 body. These are header relationships rather than additional mail rows.
 
+A role audit compared the address two decoded strings before `IPM.Note`
+against the cached sender for 773 linked sources. It agreed for 387 and
+differed for 386. Of the differing addresses, 249 matched a cached CC
+recipient. The cached sender can itself come from local recovery.
+The evidence leaves the role of this position dependent on the envelope.
+A separate audit compared all fixed bit positions in the first 340 bytes
+with 760 observed read states. No position in either polarity agreed
+with all observed values.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,
