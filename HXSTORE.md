@@ -2660,6 +2660,12 @@ timestamps of an existing cached message. The verified message body
 was a blob at that same address. The cache preserves the level-zero
 address evidence without counting a second body copy.
 
+The same message identity, folder, and timestamp checks resolved
+775 distinct decoded mixed-header sources to existing mail in
+one snapshot. Each had an exact body record pointer and used a
+different physical address from the message's imported record and
+body. These are header relationships rather than additional mail rows.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,
