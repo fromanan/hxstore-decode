@@ -703,3 +703,42 @@ def iter_favorite_folders(profile: Path):
                 latest[account] = observed, {}
     for _, rows in latest.values():
         yield from sorted(rows.values(), key=lambda row: row.position)
+
+
+@dataclass(frozen=True, slots=True)
+class SearchMessageObservation:
+    account_id: str
+    item_id: str
+    internet_message_id: str | None
+    folder_id: str | None
+    display_at: str
+    observed_at: str
+
+
+def iter_search_message_observations(profile: Path):
+    """Read explicitly typed message results without retaining search terms or previews."""
+    for path in (profile / "Osa").rglob("*.SubstrateSearchQueryV2.*.res.xmlgz"):
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        observed = utc_time(context.get("LogTime", ""))
+        if not account or observed is None or context.get("StatusCode") != "Success":
+            continue
+        for node in root.iter():
+            if tag(node) != "MessageResult":
+                continue
+            headers = [child for child in node if tag(child) == "MessageHeader"]
+            if len(headers) != 1:
+                continue
+            header = fields(headers[0])
+            item = visible_value(header.get("ImmId"))
+            display = sync_timestamp(header.get("DisplayTime", ""))
+            views = [fields(child) for child in headers[0] if tag(child) == "ViewId"]
+            folder = visible_value(views[0].get("ImmId")) if len(views) == 1 else None
+            if item and display:
+                yield SearchMessageObservation(
+                    account, item, visible_value(header.get("InternetMessageId")), folder,
+                    display.isoformat(), observed.isoformat(),
+                )
