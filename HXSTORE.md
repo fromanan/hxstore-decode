@@ -3576,3 +3576,13 @@ matched the reconstructed root membership inventory. None of the
 therefore points toward the record used for folder identity in
 these verified controls. It supplies neither a new sync ID nor a
 parent edge for the uncataloged targets.
+
+An exact display-name audit covered 50 alternate source copies and
+70 target copies across the 45 catalog-linked pairs. The expected
+catalog label appeared in only one source copy, as one UTF-16LE
+sequence (also matched one byte earlier when searched as UTF-16BE).
+No target copy contained its expected label in UTF-8 or UTF-16LE.
+None of the 104 alternate source copies contained an exact binary
+immutable folder ID from its root's verified catalog. The alternate
+link provides a local record association, with no corroborated
+display-name field or immutable-ID field on the source side.
