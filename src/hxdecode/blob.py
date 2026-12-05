@@ -105,3 +105,10 @@ def iter_blob_decodes(
 
             occupied_until = offset + _BLOB_HEADER_SIZE + compressed_size
             yield BlobDecode(offset, compressed_size, declared_size, "decoded", payload)
+
+
+def decode_prefix_one_record_id(payload: bytes) -> int | None:
+    """Read the embedded ID in the observed prefix-one metadata layout."""
+    if not payload.startswith(bytes.fromhex("01000000f001")) or payload[10:16] != bytes.fromhex("000000003700"):
+        return None
+    return struct.unpack_from("<I", payload, 6)[0] or None

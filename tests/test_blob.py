@@ -113,3 +113,12 @@ def test_exact_lz4_length_does_not_validate_a_cross_page_candidate(tmp_path):
         assert item.first_non_blob_page == 3
         assert item.overlap_has_declared_length is True
         assert item.payload is None
+
+
+def test_prefix_one_id_requires_both_header_signatures():
+    from hxdecode.blob import decode_prefix_one_record_id
+
+    payload = bytes.fromhex("01000000f00178563412000000003700")
+    assert decode_prefix_one_record_id(payload) == 0x12345678
+    assert decode_prefix_one_record_id(payload[:-1]) is None
+    assert decode_prefix_one_record_id(payload[:4] + b"\x36\x09" + payload[6:]) is None

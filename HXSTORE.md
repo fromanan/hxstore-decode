@@ -1713,3 +1713,13 @@ GUID. The four pair occurrences sit outside that repeated
 tail. The pair and the folder GUID fields therefore occupy
 separate portions of those blobs. Their co-occurrence supplies
 no verified folder or message category assignment.
+
+A prefix-one metadata layout begins with `01000000f001`, carries
+a little-endian record ID at offset 6, and has `000000003700`
+at offset 10. The field matched the outer slot ID in all 288
+length-valid samples across formats `0x102F0`, `0x103F0`,
+`0x105F0`, `0x10AF0`, and `0x114F1`. It also agreed with
+355 independently address-and-size matched Cola blob entries,
+including one category-pattern blob. The four category-pattern
+blobs with a folder GUID tail use a different prefix-one layout.
+The verified index identity does not establish category membership.
