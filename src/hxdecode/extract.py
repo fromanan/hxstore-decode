@@ -7,6 +7,7 @@ fully decoded as structured TLV).
 
 from __future__ import annotations
 
+from collections import Counter
 import re
 import struct
 from dataclasses import dataclass
@@ -787,6 +788,27 @@ def decode_large_rich_recipient_run(data: bytes, expected_count: int) -> tuple[t
     if anchor is None or not re.search(rb"</html\s*>", data[:anchor[0]], re.IGNORECASE):
         return ()
     tail = data[anchor[0]:]
+    return _decode_large_recipient_run(tail, (1,) * expected_count)
+
+
+def decode_large_rich_cc_recipient_run(
+    data: bytes, token_multiplicities: tuple[int, ...],
+) -> tuple[tuple[str, str], ...]:
+    """Check the pre-time run against the Cc token multiplicities as a multiset."""
+    if len(token_multiplicities) < 2 or data[:4] != b"\x02\0\0\0":
+        return ()
+    anchor = find_rich_time_block(0x209F0, data)
+    if anchor is None:
+        return ()
+    end = re.search(rb"</html\s*>", data[:anchor[0]], re.IGNORECASE)
+    if end is None or b"<html" not in data[:end.start()].lower():
+        return ()
+    return _decode_large_recipient_run(data[end.end():anchor[0]], token_multiplicities)
+
+
+def _decode_large_recipient_run(tail, multiplicities):
+    expected_count = sum(multiplicities)
+    multiplicities = sorted(multiplicities)
     strings = extract_utf16le_strings(tail)
     runs = []
     run = []
@@ -810,7 +832,7 @@ def decode_large_rich_recipient_run(data: bytes, expected_count: int) -> tuple[t
     matches = [
         tuple(pairs) for pairs, end in runs
         if len(pairs) == expected_count
-        and len({address.casefold() for address, _ in pairs}) == expected_count
+        and sorted(Counter(address.casefold() for address, _ in pairs).values()) == multiplicities
         and tail[end:end + 8] == b"\0\0\0\0\0\0\x02\0"
     ]
     return matches[0] if len(matches) == 1 else ()

@@ -91,3 +91,17 @@ def test_sender_prefixed_rich_recipient_pairs_require_both_sender_copies(monkeyp
     assert len(extract.decode_sender_prefixed_rich_recipient_pairs(0x02B0, payload(), sender, 2)) == 2
     strings[9] = "different@example.test"
     assert extract.decode_sender_prefixed_rich_recipient_pairs(0x02B0, payload(), sender, 2) == ()
+
+
+def test_large_rich_cc_run_checks_recipient_multiplicities(monkeypatch):
+    from hxdecode import extract
+
+    prefix = b"\x02\0\0\0<html></html>"
+    separator = bytes(299) + b"\xff" * 115
+    first = "one@example.test\0First Name".encode("utf-16-le")
+    second = "two@example.test\0Second Name".encode("utf-16-le")
+    trailer = b"\0\0\0\0\0\0\x02\0"
+    payload = prefix + separator.join((first, second, first)) + trailer
+    monkeypatch.setattr(extract, "find_rich_time_block", lambda *_: (len(payload),))
+    assert len(extract.decode_large_rich_cc_recipient_run(payload, (2, 1))) == 3
+    assert extract.decode_large_rich_cc_recipient_run(payload, (1, 1, 1)) == ()

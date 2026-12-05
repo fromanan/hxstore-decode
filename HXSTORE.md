@@ -2187,8 +2187,11 @@ pairs. Adjacent pairs were separated by 410 to 426 even bytes
 containing 299 zeros, and the final pair had the trailer
 `0000000000000200`. The cache checks the exact sync To count
 and requires token-backed To addresses inside the recovered run.
-A separate pre-time run contains repeated addresses and does not
-establish the CC list.
+A separate pre-time run has the same structure and trailer. It
+contains 24 Cc entries representing 15 distinct addresses. The cache
+compares the set of repetition counts with the Cc token counts and
+requires the decoded To and Cc runs to be disjoint. It preserves the
+repeated entries without mapping individual Cc tokens by position.
 
 Some `0x02B0` and `0x04B0` messages repeat the independently
 verified sender as address/name pairs at UTF-16LE string indices
