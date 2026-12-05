@@ -2988,3 +2988,11 @@ The index-verified source was a 31,910-byte prefix-one blob. Its
 self ID agreed with the index, but it lacked the repeated reference
 fields of the recognized prefix-one metadata layouts. Index identity
 for this blob does not supply an item-level category relationship.
+
+The 31,910-byte blob's category pair agrees with only 25 of the
+36 intervening bytes in the known mailbox pair layout. The blob
+contains no ASCII GUID and no UTF-16LE label for the paired category.
+An exact comparison with all 5,607 observed mail item IDs found
+no ASCII, UTF-16LE, or decoded base64 matches in this payload.
+The verified index record and the category word pair therefore
+leave both mailbox and item ownership uncorroborated.
