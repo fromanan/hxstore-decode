@@ -1962,3 +1962,15 @@ initialization responses and in typed mail headers. Successful
 initialization links the value to the sync account. No verified
 message ID accompanies this pair layout, so the relationship
 establishes mailbox context only.
+
+### Quoted message headers
+
+Complete recovered mail bodies can contain consecutive From,
+Sent or Date, To, optional Cc and Bcc, and Subject lines. The
+decoder preserves those lines as quoted header observations,
+including the sender and timestamp as printed. A read-only scan
+found no line-framed In-Reply-To, References, Thread-Index,
+Thread-Topic, or Message-ID headers in 2,584 decoded mail
+slots and 4,672 decoded mail blobs. A quoted header can survive
+when the corresponding original message is absent from the
+profile cache.

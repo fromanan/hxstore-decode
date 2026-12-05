@@ -184,3 +184,15 @@ def test_extracts_explicit_inline_image_content_ids_without_resolving_urls():
     <a href="cid:link@fixture.test">Link</a>
     """
     assert body.extract_inline_image_content_ids(html) == {"part@fixture.test", "second@fixture.test"}
+
+
+def test_extracts_complete_quoted_headers_without_inferring_a_timestamp():
+    text = (
+        "Reply text\n\nFrom: Sender <sender@example.test>\nSent: Tuesday, May 5, 2026 2:04 PM\n"
+        "To: Recipient\nCc: Copy\nSubject: Fixture subject\n\nOriginal text\n"
+        "From: Other\nSent: Yesterday\nSubject: Missing recipient"
+    )
+    assert list(body.iter_quoted_message_headers(text)) == [
+        body.QuotedMessageHeader("Sender <sender@example.test>", "Tuesday, May 5, 2026 2:04 PM",
+                                 "Recipient", "Fixture subject", cc="Copy")
+    ]

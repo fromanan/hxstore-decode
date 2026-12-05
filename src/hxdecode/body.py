@@ -382,3 +382,32 @@ def read_efm_body(path: Path) -> str | None:
     if len(data) > max_bytes:
         return None
     return extract_html_body(data)
+
+
+@dataclass(frozen=True, slots=True)
+class QuotedMessageHeader:
+    sender: str
+    sent: str
+    to: str
+    subject: str
+    cc: str | None = None
+    bcc: str | None = None
+
+
+_QUOTED_MESSAGE_HEADER = re.compile(
+    r"^[ \t]*From:[ \t]*(?P<sender>[^\r\n]+)\r?\n"
+    r"[ \t]*(?:Sent|Date):[ \t]*(?P<sent>[^\r\n]+)\r?\n"
+    r"[ \t]*To:[ \t]*(?P<to>[^\r\n]+)\r?\n"
+    r"(?:[ \t]*Cc:[ \t]*(?P<cc>[^\r\n]+)\r?\n)?"
+    r"(?:[ \t]*Bcc:[ \t]*(?P<bcc>[^\r\n]+)\r?\n)?"
+    r"[ \t]*Subject:[ \t]*(?P<subject>[^\r\n]+)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def iter_quoted_message_headers(text: str) -> Iterator[QuotedMessageHeader]:
+    """Read consecutive header fields quoted in a message body."""
+    for match in _QUOTED_MESSAGE_HEADER.finditer(text):
+        values = {name: value.strip() or None if value else None for name, value in match.groupdict().items()}
+        if all(values[name] for name in ("sender", "sent", "to", "subject")):
+            yield QuotedMessageHeader(**values)
