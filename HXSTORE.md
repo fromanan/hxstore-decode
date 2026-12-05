@@ -4042,3 +4042,20 @@ The importer exposes the corroborated references in
 `hxstore_prefix_one_016a_references`. The references do not establish
 that the blobs are copies of the slots or that the members represent
 attachments, recipients, or categories.
+
+A follow-up checked 12,019 decoded blobs for the framed member IDs.
+Twelve blobs had the same tagged root field and none of the members.
+The four earlier linked blobs had all three members. A single
+prefix-two blob used a different layout and carried two of the same
+member IDs in adjacent fields, bracketed by the same root ID at
+relative offsets -24 and +90 from the first member. The prefix-two
+blob supplies complete HTML for one canonical cached message. The
+linked source has no observed category ID pair. The SQLite view
+`explorer_016a_body_references` exposes this physical association
+while the meaning of the member records is undetermined.
+
+The two larger prefix-one payloads are byte-identical. The two
+smaller copies differ by one byte at offset 6 in the prefix-one
+self-ID field. The four prefix-one blobs contained no exact
+observed mailbox GUID, immutable folder or item ID, confirmed
+Internet Message-ID, or known category pair.

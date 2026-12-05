@@ -265,6 +265,25 @@ def iter_prefix_one_016a_references(payload: bytes, root_id: int, candidate_ids)
             yield candidate, offset + 2
 
 
+def decode_prefix_two_016a_references(payload: bytes, root_id: int, candidate_ids):
+    """Read an adjacent member pair bracketed by the corroborated root ID."""
+    candidates = set(candidate_ids) - {0, root_id}
+    if not root_id or not payload.startswith(b"\x02\0\0\0") or len(candidates) < 2:
+        return ()
+    root = struct.pack("<I", root_id)
+    groups = []
+    for first in sorted(candidates):
+        field = struct.pack("<HIIIH", 0x02F8, first, 0, 1, 0x02F8)
+        start = 22
+        while (at := payload.find(field, start)) >= 0:
+            start = at + 1
+            second = int.from_bytes(payload[at + 16:at + 20], "little")
+            if (second in candidates - {first} and payload[at + 20:at + 24] == bytes(4)
+                    and payload[at - 22:at - 18] == root and payload[at + 92:at + 96] == root):
+                groups.append(((first, at + 2), (second, at + 16)))
+    return groups[0] if len(groups) == 1 else ()
+
+
 def decode_prefix_one_metadata_ids(payload: bytes) -> tuple[int, int] | None:
     """Return the independently repeated self ID and reference in prefix-one metadata."""
     record_id = decode_prefix_one_record_id(payload)

@@ -279,3 +279,18 @@ def test_prefix_one_016a_references_require_root_and_unique_framed_members():
     assert list(iter_prefix_one_016a_references(payload, root + 1, [member])) == []
     payload.extend(payload[71:81])
     assert list(iter_prefix_one_016a_references(payload, root, [member])) == []
+
+
+def test_prefix_two_016a_references_require_a_unique_root_bracketed_pair():
+    from hxdecode.blob import decode_prefix_two_016a_references
+
+    root, first, second = 101, 201, 301
+    payload = bytearray(122)
+    struct.pack_into("<II", payload, 0, 2, root)
+    struct.pack_into("<HIIIHII", payload, 26, 0x02F8, first, 0, 1, 0x02F8, second, 0)
+    struct.pack_into("<I", payload, 118, root)
+    assert decode_prefix_two_016a_references(payload, root, {first, second}) == ((first, 28), (second, 42))
+    assert not decode_prefix_two_016a_references(payload, root, {first})
+    assert not decode_prefix_two_016a_references(payload + payload[4:], root, {first, second})
+    payload[118] = 0
+    assert not decode_prefix_two_016a_references(payload, root, {first, second})
