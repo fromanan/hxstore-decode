@@ -3421,3 +3421,10 @@ did not inherit it, and the conflicting label stayed unresolved.
 In the live cache, four explorer-linked calendar category rows shared
 one diagnostic ID with a redacted master label. None matched an OMC
 or account category-list ID, and color supplied no linked label.
+
+A raw XML category-shape audit counted 142 redacted response members:
+71 on calendar items, 19 on calendar view items, and 52 on exceptional
+occurrences. All 142 were represented in the calendar category-link
+inventory. Two UpdateEvent requests each carried one redacted
+category member, and both were represented in the update-link view.
+No category leaf was found in a mail item response or request.
