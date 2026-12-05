@@ -3613,3 +3613,17 @@ the acknowledged download length. None agreed with the descriptor
 length or had corroborating typed section or HFL attachment ID
 evidence. This accounts for the live-versus-archive coverage gap
 without treating those paths as exact-ID archival candidates.
+
+The category-pair inventory was joined against 252 physical sources
+from the reconstructed folder roots and alternate folder record
+links. One root slot carried four pair observations for the same
+category ID. The slot held eight verified folder membership groups,
+and every pair fell outside all eight repeated-field spans. None
+of the four had a mailbox GUID or linked mail item. No alternate
+folder source or target carried an observed category pair.
+
+In the refreshed cache, 56 category-pair observations included 34
+with a corroborated account and seven from the category catalog.
+None was on a physical source linked to a canonical mail item or
+calendar event. The root-slot observations supply no assignment
+to an individual folder or message.
