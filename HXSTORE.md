@@ -2609,6 +2609,11 @@ and exposed a typed message header with a body pointer. The other
 two retain their length-mismatch status. These slots contribute
 physical span evidence without claiming an additional message owner.
 
+The recovered index-addressed message header matched one cached message
+on its confirmed Internet Message-ID, independently decoded blob ID,
+local folder, and sent, received, and display timestamps. The cache
+now records that second physical source without adding a mail row.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,
