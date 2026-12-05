@@ -3264,3 +3264,9 @@ A wider scan searched for the known display-name marker in the 512
 bytes following each exact immutable ID, stopping at the next known
 folder ID. Both unnamed folders appeared in 17 fully decoded physical
 sources each. No recognized label was found within the extended range.
+
+An untagged text scan over the same bounded regions found the exact
+UTF-16LE label for all 52 named controls. Neither unnamed ID had a
+nearby ASCII-compatible printable text candidate of at least four
+characters in UTF-16LE or null-terminated UTF-8. Shorter and other
+Unicode-only labels were outside this candidate scan.
