@@ -270,3 +270,12 @@ def test_sync_body_fragment_offsets_use_utf16_and_open_end():
     assert resolve_body_fragment_bounds(html, [(offset, OPEN_BODY_FRAGMENT_END)]) == ((len(first), len(html)),)
     assert resolve_body_fragment_bounds(html, [(4, OPEN_BODY_FRAGMENT_END)]) is None
     assert resolve_body_fragment_bounds(html, [(0, OPEN_BODY_FRAGMENT_END), (offset, offset)]) is None
+
+
+def test_subject_placeholder_is_not_body_preview_in_compact_slot_formats():
+    from hxdecode.body import extract_body_preview
+
+    strings = ["IPM.Note", "Example subject", "Example subject", "sender@example.test"]
+    assert extract_body_preview(strings, 0x104F5) == ""
+    assert extract_body_preview(strings, 0x108F1) == ""
+    assert extract_body_preview(strings, 0x10013) == "Example subject"

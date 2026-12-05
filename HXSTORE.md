@@ -4205,3 +4205,20 @@ The integration keeps all twelve in
 `hxstore_category_record_variants`, including the two word
 values when the context validates. The variant difference
 does not establish whether Outlook assigned a category.
+
+### Subject fields misidentified as body previews
+
+A read-only audit of 127 canonical preview-only messages found
+76 where the recovered text was the same physical string field
+already used for the subject. These comprised 67 format 0x108f1
+slots and nine format 0x104f5 slots. Each fallback selected the
+first string after the first IPM.Note marker in the slot. The
+decoder now leaves the body unavailable when this compact-layout
+fallback selects the subject field. The dedicated auto-reply
+decoder retains its separately identified previews.
+
+A scan of all 5,937 decoded HFL companion frames found no
+literal or XML-escaped opening HTML document marker in ASCII
+or UTF-16LE. The outstanding external body file had no exact
+path or same-basename file under the active profile, and no
+other cached message in the account shared the known body hash.

@@ -20,7 +20,7 @@ from urllib.parse import unquote
 
 from hxdecode.constants import MSG_DATA_ID_OFFSETS
 from hxdecode.decompress import decode_store_record
-from hxdecode.extract import DOTNET_SENTINEL, decode_datetime_ticks, decode_rich_message_times, extract_utf16le_strings
+from hxdecode.extract import DOTNET_SENTINEL, decode_datetime_ticks, decode_rich_message_times, extract_email_fields, extract_utf16le_strings
 from hxdecode.files import resolve_profile_file
 from hxdecode.parser import HxStoreFile
 
@@ -224,7 +224,10 @@ def extract_body_preview(utf16_strings: list[str], format_type: int) -> str:
                 break
         remaining = after[pos:]
         if remaining:
-            return remaining[0]
+            preview = remaining[0]
+            if format_type in (0x104F5, 0x108F1) and preview == extract_email_fields(utf16_strings, format_type)[2]:
+                return ""
+            return preview
 
     return ""
 
