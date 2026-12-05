@@ -3389,3 +3389,9 @@ a complete typed `0x060f/0x00c9` section. The same fixed adjacent
 pair layout did not occur for ten typed comparison replies with
 existing parent links. The cache preserves the adjacency as evidence
 without promoting it to an In-Reply-To field.
+
+An audit of 10,105 readable sync responses found 5,687 MessageData
+InReplyToId containers. Every container had an empty Id and Type 0.
+There were no alternate In-Reply-To, InternetReferences, References,
+InternetMessageHeaders, ReplyToId, or ParentMessageId elements in
+these responses. The sync data supplied no explicit parent ID.
