@@ -3455,3 +3455,10 @@ Message-ID, exact binary immutable folder ID, standalone IPM.Note
 marker, decoded attachment path, or recognized calendar GlobalObjectId.
 The chain remains structurally verified without a confirmed mail,
 folder, or calendar meaning.
+
+All 623 decoded mixed-chain copies matched a bounded envelope. The
+decoded length exceeded the header-declared size by eight bytes for
+342 record slots and by 16 bytes for 281 blobs. The observed header
+entry counts were two, five, two, and one for types `0x02a4`, `0x02a5`,
+`0x02a8`, and `0x02a9`, respectively. The variant inventory now
+validates these fields before counting copies.
