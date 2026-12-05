@@ -2626,6 +2626,13 @@ matched a unique index-corroborated blob that already supplied
 one cached body. The cache retains the metadata-to-body link
 and the original decode failure.
 
+An ID-and-size comparison against all decoded physical targets
+found nine additional unique alternate candidates for rejected
+Cola entries, eight blobs and one slot. It also found a second
+decoded candidate for one previous alternate supported by a
+separate index entry. These candidates do not establish which
+physical address the rejected index entry intended.
+
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
 overall bitmap population matches the header. In the inspected snapshot,

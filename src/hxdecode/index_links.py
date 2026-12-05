@@ -139,6 +139,35 @@ class IndexAlternateTarget:
     witness: IndexLink
 
 
+@dataclass(frozen=True, slots=True)
+class IndexTargetCandidates:
+    node_offset: int
+    entry_number: int
+    candidate_count: int
+    unique_alternate: IndexTarget | None
+
+
+def iter_index_target_candidates(
+    nodes: Iterable[IndexNode], rejected: set[tuple[int, int]], decoded_targets: Iterable[IndexTarget],
+) -> Iterator[IndexTargetCandidates]:
+    """Inventory exact ID-and-size candidates without treating them as direct links."""
+    by_signature = defaultdict(set)
+    for target in decoded_targets:
+        if target.record_id and target.compressed_bytes > 0 and target.file_offset > 0 and target.file_offset % SLOT_SIZE == 0:
+            by_signature[target.record_id, target.compressed_bytes + INDEX_LENGTH_ADJUSTMENT].add(target)
+    for node in nodes:
+        for number, entry in enumerate(node.entries):
+            if (node.file_offset, number) not in rejected:
+                continue
+            candidates = by_signature.get((entry.size_word_b, entry.size_word_a))
+            if not candidates:
+                continue
+            unique = next(iter(candidates)) if len(candidates) == 1 else None
+            if unique is not None and unique.file_offset == entry.key * SLOT_SIZE:
+                unique = None
+            yield IndexTargetCandidates(node.file_offset, number, len(candidates), unique)
+
+
 def iter_index_alternate_targets(
     nodes: Iterable[IndexNode], links: Iterable[IndexLink],
 ) -> Iterator[IndexAlternateTarget]:

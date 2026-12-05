@@ -83,3 +83,17 @@ def test_index_check_distinguishes_failed_corroboration_criteria():
         rejected, = iter_index_entry_checks([entry], targets)
         assert isinstance(rejected, IndexRejection)
         assert rejected.reason == reason
+
+
+def test_index_candidates_require_a_unique_decoded_location():
+    from hxdecode.index_links import iter_index_target_candidates
+
+    source = node(10, 140, 17)
+    rejected = {(source.file_offset, 0)}
+    alternate = IndexTarget(5632, "blob", 100, 17)
+    collision = IndexTarget(6144, "record_slot", 100, 17)
+    [unique] = iter_index_target_candidates([source], rejected, [alternate, alternate])
+    assert unique.candidate_count == 1 and unique.unique_alternate == alternate
+    [ambiguous] = iter_index_target_candidates([source], rejected, [alternate, collision])
+    assert ambiguous.candidate_count == 2 and ambiguous.unique_alternate is None
+    assert not list(iter_index_target_candidates([source], set(), [alternate]))
