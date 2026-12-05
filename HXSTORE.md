@@ -2366,3 +2366,11 @@ slot and blob layouts, 4,488 of 4,625 repeated references resolved to one
 physical location, including 1,089 with independent index corroboration.
 These are record relationships. Mail ownership still requires a separate
 identity check.
+
+The three targets of the overlapping metadata references each supply
+one independently cached complete message body. Across the profile,
+4,183 metadata records could be linked to a single complete cached
+body. A read-only scan of those records found zero corroborated
+category ID pairs, including in the three overlapping spans. Another
+24 metadata records resolved to physical body locations shared by
+several cached messages, leaving their message links ambiguous.
