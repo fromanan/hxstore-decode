@@ -2914,3 +2914,18 @@ with 37 cached messages. Eight messages had an ID seen in calendar
 sync, and 14 agreed with the message's existing calendar reference.
 The other ID occurrences remain possible mentions. A matching ID
 alone does not establish timing, an event owner, or a category.
+
+The locally linked meeting request and cancellation share two
+minute-aligned .NET tick values separated by 30 minutes. In both
+records the values are 288 and 312 bytes before the validated
+GlobalObjectId. The surrounding field bytes also agree. Six
+independently matched sync intervals used the same surrounding
+field bytes with endpoints separated by 24 bytes in the payload,
+though the position relative to the GlobalObjectId varied.
+
+Applying the stricter GlobalObjectId-relative offsets to all local
+IDs yielded 15 structurally similar pairs. Two had GlobalObjectIds
+also seen in sync, but neither pair equaled an observed interval for
+that ID. The 30-minute pair is retained here as evidence for further
+validation. This audit does not establish that the fields encode
+the current event interval for every matching payload.
