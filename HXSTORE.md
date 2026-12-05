@@ -4160,3 +4160,20 @@ The cache marks these hits as fixed-field collisions and marks the
 four boundary-crossing hits separately in
 `hfl_category_request_context.pair_evidence`. Other bounded
 layouts remain unclassified.
+
+### Shared suffix in HxStore category candidate contexts
+
+Seven unscoped pairs at decoded offset 1,252 share an identical
+128-byte suffix immediately after the second category ID word.
+The prefix leading to the pair differs in all seven sources.
+Six pairs are in format 0x0190 slots and one is in a decoded blob.
+Five of the six slots use recovered-tail decoding. The exact
+suffix was checked across complete and recovered-tail slots and
+decoded blobs. It appeared only at that offset in the same seven
+sources, with no mail-linked occurrence. The seven payloads also
+lack an exact observed mailbox GUID in either binary byte order,
+ASCII, or UTF-16LE. These fields use a common context distinct from
+the HFL fixed-field collision layout, and their item ownership
+remains unverified. The cache exposes the full suffix fingerprint
+as `hxstore_category_candidate_coverage.suffix_sha256`; a missing
+fingerprint indicates fewer than 128 available bytes after the pair.
