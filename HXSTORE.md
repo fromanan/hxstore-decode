@@ -3380,3 +3380,12 @@ found the display value at offsets +8 and +456 in every record. No
 other offset contained a distinct timestamp within one day of display
 in at least half of either format group. The only same-format sync
 control was one `0x108f1` record with the already supported layout.
+
+Two unlinked replies contained the Internet Message-IDs of all four
+earlier sync-only headers in the same account, conversation, and
+thread. Each earlier ID occurred twice in the corresponding source.
+Each reply had one earlier ID immediately before its own ID within
+a complete typed `0x060f/0x00c9` section. The same fixed adjacent
+pair layout did not occur for ten typed comparison replies with
+existing parent links. The cache preserves the adjacency as evidence
+without promoting it to an In-Reply-To field.
