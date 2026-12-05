@@ -17,6 +17,7 @@ class MessageAction:
     value: bool
     observed_at: str
     destination_folder_id: str | None = None
+    reaction_confirmed_at: str | None = None
 
 
 def _iter_acknowledged_requests(root, operation, payload_tag):
@@ -54,7 +55,7 @@ def _iter_acknowledged_requests(root, operation, payload_tag):
         yield account, guid, stamp.isoformat(), payloads[0], reply_payloads[0]
 
 
-def iter_message_actions(profile: Path):
+def iter_message_actions(profile: Path, *, sync_folders=None):
     root = profile / "Osa"
     for operation, payload_tag in (
         ("FlagMessage", "FlagMessage"), ("MarkMessageRead", "MarkMessageRead"),
@@ -91,7 +92,12 @@ def iter_message_actions(profile: Path):
                 continue
             for item in items:
                 if item:
-                    yield MessageAction(account, guid, item, operation, value, observed_at, destination)
+                    confirmed = None
+                    if operation == "UpdateReaction" and sync_folders is not None:
+                        confirmed = sync_folders.reaction_confirmation(
+                            account, item, reaction_fields[0].text.strip(), observed_at,
+                        )
+                    yield MessageAction(account, guid, item, operation, value, observed_at, destination, confirmed)
 
 @dataclass(frozen=True, slots=True)
 class FolderReadAction:

@@ -96,6 +96,7 @@ class MessageDataObservation:
     full_body_hash_key: str | None = None
     full_body_is_truncated: bool | None = None
     owner_reaction_type_is_redacted: bool | None = None
+    _owner_reaction_type: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -306,6 +307,7 @@ class SyncFolderIndex:
                 full_body_hash_key=visible_value(full_body.get("BodyHashKey")),
                 full_body_is_truncated=boolean(full_body.get("IsTruncated")),
                 owner_reaction_type_is_redacted=is_diagnostic_token(reaction_type) if reaction_type else None,
+                _owner_reaction_type=reaction_type or None,
             )
             previous_data = self._message_data.get(key)
             if previous_data is None or stamp > previous_data[0]:
@@ -516,6 +518,15 @@ class SyncFolderIndex:
         """Return attachment descriptors from corroborated message data."""
         for _, attachments in self._attachments.values():
             yield from attachments.values()
+
+    def reaction_confirmation(self, account_id, item_id, token, acknowledged_at):
+        """Return the latest matching state timestamp, keeping the token private."""
+        _, data = self._message_data.get((account_id, item_id), (None, None))
+        if data is None or data._owner_reaction_type != token:
+            return None
+        observed = utc_time(data.observed_at)
+        acknowledged = utc_time(acknowledged_at)
+        return observed.isoformat() if observed and acknowledged and observed > acknowledged else None
 
     def reply_to_tokens(self, account_id, item_id):
         """Return the latest unambiguous Reply-To placeholders for a corroborated item."""
