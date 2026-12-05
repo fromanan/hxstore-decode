@@ -54,9 +54,12 @@ def message_id_candidate(strings: list[str]) -> str | None:
 SECONDARY_BODY_HASH_OFFSETS = (1675, 2445)
 
 
-def iter_repeated_body_hash_fields(payload: bytes):
+def iter_repeated_body_hash_fields(payload: bytes, *, meeting_blob: bool = False):
     """Yield offsets and signed keys from duplicated hash fields in rich layouts."""
-    for offset in (1671, 2441, 2449, 2457):
+    offsets = (1671, 2441, 2449, 2457)
+    if meeting_blob and payload.startswith(b"\x04\x00\x00\x00"):
+        offsets += (2344, 2350)
+    for offset in offsets:
         if offset + 8 <= len(payload):
             first, second = struct.unpack_from("<ii", payload, offset)
             if first and first == second:
@@ -74,10 +77,12 @@ def corroborate_body_hash_offset(
     value = int(observed_key)
     if not -(2**31) <= value < 2**31:
         return None
-    offsets = [offset for offset, key in iter_repeated_body_hash_fields(payload) if key == value]
-    if meeting_blob and network_id_matches and value and payload.startswith(b"\x04\x00\x00\x00"):
-        if payload[2350:2358] == struct.pack("<ii", value, value):
-            offsets.append(2350)
+    offsets = [
+        offset for offset, key in iter_repeated_body_hash_fields(
+            payload, meeting_blob=meeting_blob and network_id_matches,
+        )
+        if key == value
+    ]
     if not offsets and value:
         expected = struct.pack("<i", value)
         if network_id_matches:

@@ -145,3 +145,15 @@ def test_exact_message_times_only_corroborate_secondary_hash_for_prefix_two():
     assert body.corroborate_body_hash_offset(0x02B0, payload, "42", exact_message_times=True) == 1675
     struct.pack_into("<I", payload, 0, 3)
     assert body.corroborate_body_hash_offset(0x02B0, payload, "42", exact_message_times=True) is None
+
+
+def test_meeting_preview_hash_at_2344_requires_network_and_meeting_layout():
+    payload = bytearray(2460)
+    struct.pack_into("<I", payload, 0, 4)
+    struct.pack_into("<ii", payload, 2344, -42, -42)
+    assert list(body.iter_repeated_body_hash_fields(payload)) == []
+    assert list(body.iter_repeated_body_hash_fields(payload, meeting_blob=True)) == [(2344, -42)]
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "-42", meeting_blob=True) is None
+    assert body.corroborate_body_hash_offset(
+        0x02B0, payload, "-42", meeting_blob=True, network_id_matches=True,
+    ) == 2344

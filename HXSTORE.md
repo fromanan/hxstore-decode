@@ -1818,3 +1818,11 @@ preserving the source's length-mismatch status. Across the 35
 length-mismatched slots in the same snapshot, no complete slot
 or blob copy matched the declared length, record ID, and entire
 decoded prefix together.
+
+A preview-only meeting request had a complete prefix-4 blob
+with matching Internet and network message IDs, all three
+times, and the recovered preview. The signed body hash repeated
+at offsets 2344 and 2348. The body index now checks this layout
+under the same network and meeting class requirements as the
+other meeting hash position. The ordinary body hash search
+continues to exclude these subtype-only candidates.

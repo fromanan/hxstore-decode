@@ -107,7 +107,7 @@ class BlobBodyIndex:
                 if ordinary:
                     self._offsets_by_times.setdefault(times_key, set()).add(blob.offset)
         if has_closed_html(html):
-            keys = [key for _, key in iter_repeated_body_hash_fields(payload)]
+            keys = [key for _, key in iter_repeated_body_hash_fields(payload, meeting_blob=meeting is not None)]
             for message_id in message_ids:
                 for key in keys:
                     if keys.count(key) == 1:
