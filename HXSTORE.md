@@ -3029,3 +3029,11 @@ either byte order. Their four-byte halves did not match a decoded
 folder ID or account root. The aligned words around the other
 varying positions likewise did not match a cached mail or body
 record ID.
+
+A later mail audit found a complete prefix-two body with a single
+Internet Message-ID and no corresponding cached message. Its exact
+sent and received timestamps, network message ID, and body hash
+agreed with one observed sync item. The binary folder reference
+also agreed with the independently corroborated folder bridge.
+This supplies an import path when the display timestamp and
+folder-page list entry are absent.
