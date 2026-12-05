@@ -4120,3 +4120,12 @@ inventory the windows appeared in 84 of 12,019 decoded blobs.
 They also appeared in 845 HFL frames and 5,806 bounded inner
 records, with zero of those inner records carrying a known item
 ID. The flanking bytes recur independently of the category pairs.
+
+The HFL inner header GUID also joins 25 pair observations to both
+a typed Osa request and response. Seventeen pair observations join
+a request GUID with at least one typed item ID. The operations
+include ordinary message retrieval, flag and read-state changes,
+folder enumeration, attachment retrieval, sync initialization,
+and search suggestions. These matches establish request context.
+There is no explicit category field for an identified mail item
+in these matched observations.
