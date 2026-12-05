@@ -106,7 +106,15 @@ def iter_master_categories(profile: Path):
 def audit_sync_category_fields(profile: Path):
     """Count category-like fields by enclosing typed context without reading values."""
     counts = Counter()
-    mail_tags = {"MessageHeader", "NewMessageHeader", "UpdatedMessageHeader", "MessageData", "MessageResult"}
+    mail_tags = {
+        "MessageHeader", "NewMessageHeader", "UpdatedMessageHeader", "MessageData", "MessageResult",
+        "FlattenedMessage", "GetMessage", "GetMessageHeaderById", "GetMessageHeaderInFolder",
+    }
+    mail_actions = {
+        "FlagMessage", "MarkMessageRead", "MoveMessage", "DeleteMessage", "UpdateReaction",
+        "SaveDraft", "SendMessage", "UpdateMessage", "SetMessageProperties",
+        "AddMessageCategory", "RemoveMessageCategory", "SetMessageCategories", "UpdateMessageCategories",
+    }
     calendar_tags = {"Appointment", "AppointmentHeader", "AppointmentBody", "UpdateEvent",
                      "GetAppointmentBody", "SyncAppointmentHeader"}
     for path in (profile / "Osa").rglob("*.xmlgz"):
@@ -116,18 +124,25 @@ def audit_sync_category_fields(profile: Path):
             continue
         counts[document_type, "parsed_documents"] += 1
         scopes = set()
+        contexts = set()
         pending = [(root, "other")]
         while pending:
             node, scope = pending.pop()
             name = tag(node)
-            if name in mail_tags:
-                scope = "mail"
-            elif name in calendar_tags:
+            operation = name.removesuffix("_Substrate")
+            if operation in calendar_tags:
                 scope = "calendar"
+            elif operation in mail_actions:
+                scope = "mail_action"
+            elif operation in mail_tags and scope != "mail_action":
+                scope = "mail"
+            contexts.add(scope)
             for key in (name, *(key.rsplit("}", 1)[-1] for key in node.attrib)):
                 if "categor" in key.casefold() or key.casefold() == "keywords":
                     scopes.add(scope)
             pending.extend((child, scope) for child in node)
+        for scope in contexts - {"other"}:
+            counts[document_type, f"{scope}_documents"] += 1
         for scope in scopes:
             counts[document_type, scope] += 1
     return counts

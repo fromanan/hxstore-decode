@@ -417,7 +417,10 @@ def audit(path: str | None, objects: bool, sync_categories: bool) -> None:
 
             counts = audit_sync_category_fields(store.path.parent)
             for direction in ("request", "response"):
-                for scope in ("parsed_documents", "mail", "calendar", "other"):
+                for scope in (
+                    "parsed_documents", "mail_documents", "mail", "mail_action_documents",
+                    "mail_action", "calendar_documents", "calendar", "other",
+                ):
                     click.echo(f"sync_category_{direction}_{scope}: {counts[direction, scope]}")
 
 

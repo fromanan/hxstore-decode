@@ -104,3 +104,30 @@ def test_folder_enumeration_preserves_explicit_membership(tmp_path):
                              f"{content}</{operation}_Substrate></{root}>")
     [record] = iter_folder_message_observations(tmp_path)
     assert (record.account_id, record.folder_id, record.item_id) == ("account", "folder", "item")
+
+
+def test_category_audit_counts_mail_actions_separately_from_calendar_and_catalog(tmp_path):
+    from hxdecode.sync_categories import audit_sync_category_fields
+
+    folder = tmp_path / "Osa"
+    folder.mkdir()
+    payloads = (
+        ("req", "<request><UpdateMessage_Substrate><MessageHeader><Keywords/></MessageHeader>"
+                "</UpdateMessage_Substrate></request>"),
+        ("res", "<response><GetMessage><FlattenedMessage CategoryId='fixture'/></GetMessage></response>"),
+        ("req", "<request><MoveMessage><ImmId>fixture</ImmId></MoveMessage></request>"),
+        ("res", "<response><GetMessage><Appointment><Categories/></Appointment></GetMessage></response>"),
+        ("res", "<response><GetMasterCategoryList><Category/></GetMasterCategoryList></response>"),
+    )
+    for number, (suffix, xml) in enumerate(payloads):
+        with gzip.open(folder / f"fixture.{number}.{suffix}.xmlgz", "wt") as stream:
+            stream.write(xml)
+
+    counts = audit_sync_category_fields(tmp_path)
+    assert counts["request", "mail_action_documents"] == 2
+    assert counts["request", "mail_action"] == 1
+    assert counts["request", "mail"] == 0
+    assert counts["response", "mail_documents"] == 2
+    assert counts["response", "mail"] == 1
+    assert counts["response", "calendar"] == 1
+    assert counts["response", "other"] == 1

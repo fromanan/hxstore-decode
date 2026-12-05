@@ -1511,6 +1511,13 @@ responses exposed only the `SupportsCategories` capability.
 No document contained both a category-named field (or `Keywords`)
 and a `MessageHeader`, `MessageData`, or `FlattenedMessage` element.
 
+A later read-only audit parsed 17,503 documents and separately counted
+mail retrieval and mail mutation contexts. It found category fields in
+zero of 3,931 mail retrieval or message-record documents and zero of
+550 recognized mail-action documents. Calendar contexts had category
+fields in two requests and 38 responses. The audit counts XML names and
+attributes without using field values as membership evidence.
+
 A case-insensitive scan for all 19 known textual catalog IDs found
 apparent matches in seven GetMessage, two GetMessageHeaderById,
 and seven GetNotification documents. Every such match was a
