@@ -2891,3 +2891,11 @@ zero exact name-candidate matches. Four of the 30 folders also had
 a typed header at an index-verified address with matching size and
 record ID. That verifies another physical relationship for those
 folders and leaves their sync identity and parent unresolved.
+
+Six entries also matched typed calendar object IDs. Five
+independently agreed with the object header's root at both bytes
+120 and 136, and three of those repeated the object ID a third time
+at byte 128. None of the six had a decoded GlobalObjectId or a
+physical category pair in the cache. The root and record corroboration
+establish local object evidence. Event interval, server item identity,
+and category assignment remain unverified.
