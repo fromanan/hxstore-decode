@@ -622,3 +622,38 @@ def iter_well_known_folder_observations(profile: Path):
             created = sync_timestamp(item.get("CreatedTime", ""))
             if ident and kind and created and created <= observed:
                 yield WellKnownFolderObservation(account, ident, kind, created.isoformat(), observed.isoformat())
+
+
+@dataclass(frozen=True, slots=True)
+class SearchFolderObservation:
+    account_id: str
+    search_folder_id: str
+    folder_type: str
+    total_count: int
+    unread_count: int
+    observed_at: str
+
+
+def iter_search_folder_observations(profile: Path):
+    """Read counts for explicitly identified search folders in successful responses."""
+    for path in (profile / "Osa").rglob("*.GetFolder.*.res.xmlgz"):
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        observed = utc_time(context.get("LogTime", ""))
+        if not account or observed is None or context.get("StatusCode") != "Success":
+            continue
+        for node in root.iter():
+            if tag(node) != "SearchFolders_Substrate":
+                continue
+            data = fields(node)
+            ident = visible_value(data.get("SearchFolderId_Substrate"))
+            kind = visible_value(data.get("SearchFolderType_Substrate"))
+            counts = [data.get(key, "") for key in ("TotalCount", "UnreadCount")]
+            if not ident or not kind or not all(v.isascii() and v.isdecimal() and len(v) <= 9 for v in counts):
+                continue
+            total, unread = map(int, counts)
+            if unread <= total:
+                yield SearchFolderObservation(account, ident, kind, total, unread, observed.isoformat())
