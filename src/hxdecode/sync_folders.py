@@ -120,6 +120,8 @@ class MessageDataObservation:
     full_body_is_truncated: bool | None = None
     owner_reaction_type_is_redacted: bool | None = None
     _owner_reaction_type: str | None = field(default=None, repr=False)
+    full_body_value_state: str | None = None
+    full_body_fragment_bounds: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -316,6 +318,24 @@ class SyncFolderIndex:
                     reply_to.append(ObservedRecipient("reply_to", name, address))
             body_nodes = [node for node in data if tag(node) == "FullBody"]
             full_body = fields(body_nodes[0]) if len(body_nodes) == 1 else {}
+            body_state = "ambiguous" if body_nodes else "absent"
+            bounds = []
+            if len(body_nodes) == 1:
+                values = [(node.text or "").strip() for node in body_nodes[0] if tag(node) == "Value"]
+                body_state = "metadata_only"
+                if len(values) > 1:
+                    body_state = "ambiguous"
+                elif values and values[0]:
+                    body_state = "redacted" if is_diagnostic_token(values[0]) else "visible"
+                for node in body_nodes[0]:
+                    if tag(node) != "HeaderBodyFragments":
+                        continue
+                    fragment = fields(node)
+                    offsets = [fragment.get(key, "") for key in ("Start", "End")]
+                    if all(value.isascii() and value.isdecimal() and len(value) <= 18 for value in offsets):
+                        begin, end = map(int, offsets)
+                        if begin <= end:
+                            bounds.append((begin, end))
             reaction_type = data_fields.get("OwnerReactionType_Substrate")
             observed = MessageDataObservation(
                 sync_timestamp(data_fields.get("ReceivedTime", "")),
@@ -332,6 +352,8 @@ class SyncFolderIndex:
                 full_body_is_truncated=boolean(full_body.get("IsTruncated")),
                 owner_reaction_type_is_redacted=is_diagnostic_token(reaction_type) if reaction_type else None,
                 _owner_reaction_type=reaction_type or None,
+                full_body_value_state=body_state,
+                full_body_fragment_bounds=tuple(bounds),
             )
             previous_data = self._message_data.get(key)
             if previous_data is None or stamp > previous_data[0]:

@@ -598,3 +598,21 @@ def test_request_context_keeps_typed_item_ids_and_exact_attachment_suffix(tmp_pa
               f"<Ignored><ImmId>{item}</ImmId></Ignored>")
     context, = iter_sync_request_contexts(tmp_path, {guid})
     assert context[-1] == [(item, "Attachment", attachment), (item, "MessageData", "")]
+
+
+def test_message_data_preserves_body_redaction_and_fragment_bounds(tmp_path):
+    write_log(tmp_path, "GetFolder", 1, folder())
+    header = message("item-1")
+    body = (
+        "<FullBody><Value>PII:fixture</Value><HeaderBodyFragments><Start>0</Start><End>42</End>"
+        "</HeaderBodyFragments><HeaderBodyFragments><Start>99</Start><End>12</End>"
+        "</HeaderBodyFragments></FullBody>"
+    )
+    write_log(tmp_path, "GetMessage", 1,
+              f"<FlattenedMessage>{header}<MessageData><ImmId>item-1</ImmId>{body}</MessageData></FlattenedMessage>")
+    index = SyncFolderIndex(tmp_path)
+    when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
+    observation = index.data_observation(index.resolve(["<fixture@example.test>"], when))
+    assert observation.full_body_value_state == "redacted"
+    assert observation.full_body_fragment_bounds == ((0, 42),)
+    assert "PII:fixture" not in repr(observation)
