@@ -1542,6 +1542,15 @@ field value or attribute. These checks rule out those apparent
 text matches as email category evidence in this snapshot. Encoded
 membership and other binary representations remain open.
 
+The expanded audit recognizes folder message-ID listings, batch
+header reads, and search result sets. It also counts category-like
+fields in untyped portions of otherwise mail-bearing documents.
+Across 17,691 parsed documents, 6,403 had a recognized mail retrieval
+context and 550 had a mail action context. No category-like field
+occurred within those contexts or in an untyped sibling context in
+the same documents. Calendar contexts still contained such fields
+in 40 documents.
+
 ### Local attachment coverage by message
 
 The cache's per-message audit found 1,803 available path references

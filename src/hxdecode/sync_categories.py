@@ -113,6 +113,7 @@ def audit_sync_category_fields(profile: Path):
     mail_tags = {
         "MessageHeader", "NewMessageHeader", "UpdatedMessageHeader", "MessageData", "MessageResult",
         "FlattenedMessage", "GetMessage", "GetMessageHeaderById", "GetMessageHeaderInFolder",
+        "GetMessageHeaders", "GetMessageIdInFolderV2", "MessageResultSet",
     }
     mail_actions = {
         "FlagMessage", "MarkMessageRead", "MoveMessage", "DeleteMessage", "UpdateReaction",
@@ -122,7 +123,9 @@ def audit_sync_category_fields(profile: Path):
     calendar_tags = {"Appointment", "AppointmentHeader", "AppointmentBody", "UpdateEvent",
                      "GetAppointmentBody", "SyncAppointmentHeader"}
     for path in (profile / "Osa").rglob("*.xmlgz"):
-        suffix = path.name.rsplit(".", 2)[-2]
+        parts = path.name.rsplit(".", 4)
+        suffix = parts[-2]
+        file_operation = parts[-4] if len(parts) >= 4 else ""
         document_type = {"req": "request", "res": "response"}.get(suffix)
         if document_type is None or (root := read_response(path, document_type=document_type)) is None:
             continue
@@ -144,9 +147,15 @@ def audit_sync_category_fields(profile: Path):
             for key in (name, *(key.rsplit("}", 1)[-1] for key in node.attrib)):
                 if "categor" in key.casefold() or key.casefold() == "keywords":
                     scopes.add(scope)
-            pending.extend((child, scope) for child in node)
+            pending.extend(
+                (child, "mail" if node is root and file_operation == "GetMessageHeaders"
+                 and tag(child) == "Content" else scope)
+                for child in node
+            )
         for scope in contexts - {"other"}:
             counts[document_type, f"{scope}_documents"] += 1
         for scope in scopes:
             counts[document_type, scope] += 1
+        if "other" in scopes and contexts & {"mail", "mail_action"}:
+            counts[document_type, "mail_adjacent_category_documents"] += 1
     return counts

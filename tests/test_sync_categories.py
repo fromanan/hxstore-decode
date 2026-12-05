@@ -119,16 +119,22 @@ def test_category_audit_counts_mail_actions_separately_from_calendar_and_catalog
         ("req", "<request><MoveMessage><ImmId>fixture</ImmId></MoveMessage></request>"),
         ("res", "<response><GetMessage><Appointment><Categories/></Appointment></GetMessage></response>"),
         ("res", "<response><GetMasterCategoryList><Category/></GetMasterCategoryList></response>"),
+        ("res", "<response><GetNotification><UpdatedMessageHeader/><Category/></GetNotification></response>"),
+        ("res", "<response><GetMessageIdInFolderV2_Substrate><Keywords/></GetMessageIdInFolderV2_Substrate></response>"),
+        ("res", "<response><GetMessageHeaders><HasMoreMessages/></GetMessageHeaders></response>"),
     )
     for number, (suffix, xml) in enumerate(payloads):
         with gzip.open(folder / f"fixture.{number}.{suffix}.xmlgz", "wt") as stream:
             stream.write(xml)
+    with gzip.open(folder / "fixture.GetMessageHeaders.0.res.xmlgz", "wt") as stream:
+        stream.write("<response><Content><Keywords/></Content></response>")
 
     counts = audit_sync_category_fields(tmp_path)
     assert counts["request", "mail_action_documents"] == 2
     assert counts["request", "mail_action"] == 1
     assert counts["request", "mail"] == 0
-    assert counts["response", "mail_documents"] == 2
-    assert counts["response", "mail"] == 1
+    assert counts["response", "mail_documents"] == 6
+    assert counts["response", "mail"] == 3
+    assert counts["response", "mail_adjacent_category_documents"] == 1
     assert counts["response", "calendar"] == 1
-    assert counts["response", "other"] == 1
+    assert counts["response", "other"] == 2

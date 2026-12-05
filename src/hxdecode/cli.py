@@ -445,7 +445,8 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
             for direction in ("request", "response"):
                 for scope in (
                     "parsed_documents", "mail_documents", "mail", "mail_action_documents",
-                    "mail_action", "calendar_documents", "calendar", "other",
+                    "mail_action", "mail_adjacent_category_documents",
+                    "calendar_documents", "calendar", "other",
                 ):
                     click.echo(f"sync_category_{direction}_{scope}: {counts[direction, scope]}")
 
