@@ -1385,3 +1385,11 @@ respectively. The largest solved group was 296 `0x0190` records
 whose reference matched a unique length-valid `0x02B0` slot. The
 shared offsets establish a common structural layout while the
 semantic relationships remain unverified.
+
+A wider word scan showed that the two common hash locations
+actually begin adjacent equal signed words. Paired fields also
+occur at 2449 and 2457. A single occurrence, such as at 1675 or
+2445 with no matching preceding word, remains unverified. The
+decoder requires a unique matching pair. The remaining
+timestamp-matched, multi-ID blob lacked an observed sync hash
+key, so its exclusion is due to missing corroboration.
