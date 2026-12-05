@@ -2200,3 +2200,13 @@ index 11 or 12 before the rich time anchor. Pair adjacency and
 unique non-sender addresses are required. A To-only sync count
 and previously verified To addresses corroborate the complete
 run before the cache promotes it.
+
+After the structured and token-backed recipient passes, six sync
+recipient entries across six imported messages remained unresolved.
+They represented four distinct account-scoped redaction tokens.
+A read-only scan of the typed sync header sender fields found no
+occurrence of those tokens as senders. A second check found two
+additional decoded blobs mentioning the corresponding Internet
+Message-IDs, but neither matched both send and receive timestamps.
+The existing records with both timestamps supplied no additional
+independently corroborated address list.
