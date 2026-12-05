@@ -3226,3 +3226,10 @@ message ID, folder reference, or message timestamps, no incoming typed
 metadata reference to the partial slot, and no exact sanitized HTML
 match among canonical cached bodies. It remains preserved as an
 unassigned physical artifact.
+
+All six unresolved blob candidates in the refreshed decode-gap view
+were revalidated at their physical offsets. Three stopped at a bad
+back-reference and three at a zero back-reference. Each retained at
+least 32 decoded bytes. No completely decoded blob or slot began with
+any candidate’s full decoded prefix, even without requiring the same
+record ID or declared payload length.
