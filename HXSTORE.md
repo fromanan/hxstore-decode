@@ -2780,3 +2780,20 @@ witness. The resolver requires independent evidence before promoting a
 candidate. An additional 532 logical messages had neither a recovered
 recipient list nor an observed redacted count. Those records do not
 establish how many addresses are missing.
+
+### Incomplete 0x190 metadata slots
+
+The cache contained 19 sequential format `0x190` slots ending in
+`input_exhausted`. Eighteen were four bytes shorter than declared,
+and one was seven bytes shorter. All retained a decodable metadata
+reference. Eighteen references named a unique complete target and one
+named a unique partial target. Sixteen already linked to a cached
+body.
+
+Two remaining targets were complete format `0x03b0` slots, each
+used by two logical cache records without a verified sync identity.
+The final target was a complete prefix-five meeting blob. Its
+sanitized HTML, meeting class, and folder matched one cached record.
+Its sent and received times differed, and the cached record supplied
+no matching message ID. The importer leaves all three ownership
+relationships unresolved.
