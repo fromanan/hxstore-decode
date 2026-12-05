@@ -3168,3 +3168,12 @@ as a recovered recipient, and the rich-slot fallback chooses its
 first address without proving sender role. The sync header recorded
 `sender_is_me` but no clear sender address. The comparison preserves
 the candidate without replacing the cached sender.
+
+A follow-up traced the four unresolved recipient tokens across the
+same account's cached sync headers without exporting token values.
+The three unresolved To tokens appeared on 21, six, and one other
+items in that role. One also appeared once in a different recipient
+role. The unresolved CC token appeared in a different recipient
+role on 22 items. None appeared in another item's Reply-To field.
+These occurrences identify additional records to investigate without
+supplying complete independently decoded address lists.
