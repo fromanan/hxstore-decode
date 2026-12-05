@@ -2486,3 +2486,10 @@ slot, blob, index, or bitmap span contained 1,598 marks. Another 1,094
 all-zero pages with that classification contained 40 marks. These counts
 prioritize unexplained physical pages for further analysis. The layout,
 meaning, and live-record status of their individual marks remain open.
+
+Exact full-page comparison found four pairs of contiguous runs among
+unexplained nonzero pages, with 5, 16, 30, and 32 pages per copy.
+Every corresponding page in the three longer runs was fully marked
+in both copies, accounting for 1,248 marks. The five-page run had no
+marks in either copy. Physical equality establishes repeated bytes.
+The enclosing structure, record identifiers, and ownership remain open.
