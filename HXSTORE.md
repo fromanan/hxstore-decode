@@ -1446,3 +1446,12 @@ among 94 distinct redacted To, Cc, Bcc, or Reply-To tokens in
 GetMessage responses. This verifies shared token equality across
 the two sources. The directory exposes no clear addresses to add
 to the verified recipient mappings.
+
+All six corroborated cross-folder copy pairs in the audited cache
+already had complete recovered recipient sets. Three cached
+messages still had redacted recipient counts and no verified
+recipient recovery. Two of those supplied an unambiguous address
+token. Neither token occurred in a redacted From address that
+could independently be paired with a recovered sender address
+in GetMessage. The copy and sender checks provided no additional
+recipient addresses.
