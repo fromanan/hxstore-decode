@@ -119,3 +119,18 @@ def test_single_secondary_hash_requires_matching_network_id():
     payload[2445:2449] = (-417831).to_bytes(4, "little", signed=True)
     assert body.corroborate_body_hash_offset(0x02B0, payload, "-417831") is None
     assert body.corroborate_body_hash_offset(0x02B0, payload, "-417831", network_id_matches=True) == 2445
+
+
+def test_meeting_blob_hash_requires_repeated_words_and_exact_network_identity():
+    payload = bytearray(2460)
+    struct.pack_into("<I", payload, 0, 4)
+    struct.pack_into("<ii", payload, 2350, -42, -42)
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "-42", meeting_blob=True) is None
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "-42", network_id_matches=True) is None
+    assert body.corroborate_body_hash_offset(
+        0x02B0, payload, "-42", network_id_matches=True, meeting_blob=True,
+    ) == 2350
+    struct.pack_into("<ii", payload, 1671, -42, -42)
+    assert body.corroborate_body_hash_offset(
+        0x02B0, payload, "-42", network_id_matches=True, meeting_blob=True,
+    ) is None

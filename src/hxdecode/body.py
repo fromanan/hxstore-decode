@@ -64,7 +64,8 @@ def iter_repeated_body_hash_fields(payload: bytes):
 
 
 def corroborate_body_hash_offset(
-    record_format: int, payload: bytes, observed_key: str | None, *, network_id_matches: bool = False,
+    record_format: int, payload: bytes, observed_key: str | None, *,
+    network_id_matches: bool = False, meeting_blob: bool = False,
 ) -> int | None:
     """Return a unique matching field in the observed 0x02B0 layouts."""
     if record_format != 0x02B0 or not observed_key or not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
@@ -73,6 +74,9 @@ def corroborate_body_hash_offset(
     if not -(2**31) <= value < 2**31:
         return None
     offsets = [offset for offset, key in iter_repeated_body_hash_fields(payload) if key == value]
+    if meeting_blob and network_id_matches and value and payload.startswith(b"\x04\x00\x00\x00"):
+        if payload[2350:2358] == struct.pack("<ii", value, value):
+            offsets.append(2350)
     if not offsets and network_id_matches and value:
         expected = struct.pack("<i", value)
         offsets = [offset for offset in SECONDARY_BODY_HASH_OFFSETS if payload[offset:offset + 4] == expected]

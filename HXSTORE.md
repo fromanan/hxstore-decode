@@ -1656,3 +1656,12 @@ request class. The other two used prefix 2 with the out-of-office
 template class as the first extracted string. Both out-of-office
 record IDs agreed with their Cola entries. The decoder recognizes
 these layouts without treating other note subtypes as ordinary mail.
+
+A prefix-4 meeting request blob carried the matching signed body
+hash twice, starting at offset 2350. The exact Internet and network
+message IDs and send, receive, and display times all matched the
+same folder-listed sync item. Of five prefix-4 meeting blobs with
+a known network identity, three used the existing offset 1671 and
+one used offset 2350. The additional offset is accepted only for
+a validated meeting blob with an exact network ID. Multiple
+matching hash locations remain ambiguous.
