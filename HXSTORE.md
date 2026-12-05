@@ -2493,3 +2493,10 @@ Every corresponding page in the three longer runs was fully marked
 in both copies, accounting for 1,248 marks. The five-page run had no
 marks in either copy. Physical equality establishes repeated bytes.
 The enclosing structure, record identifiers, and ownership remain open.
+
+The three longer repeated runs share an aligned sparse five-byte cell
+layout. In each run the fourth byte stays zero. The first four bytes
+are distinct among populated cells and are zero exactly when the fifth
+byte is zero. One copy of each run contains 14,134 populated and 49,762
+empty complete cells in total. The scan excludes partial boundary cells.
+Neither the four-byte field nor the trailing byte has a verified meaning.
