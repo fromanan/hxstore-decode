@@ -220,12 +220,28 @@ def _matches_inline_attachment_sequence(payload, start, end):
     return False
 
 
-def iter_inline_attachment_references(payload: bytes, content_ids):
-    """Yield CID, filename and path triples from verified binary sequences."""
+# These layouts vary across messages. Use them only when the cache already
+# knows the attachment belongs to the message independently of this sequence.
+_VARIABLE_INLINE_SEPARATORS = (
+    rb"\x00\x00\x0e\x7c\x0e\x9f\x0e\x99\x0e\x48\x0e\x7c\x0e\x7c\x0e\x36"
+    rb"..(?:\x0e.){5}.{4}\x01{4}\xff\xf8\x82\x12\x00",
+    rb"\x00\x00(?:\x0e.){5}\x0e\x7c(?:\x0e.){2}\x0e\xa6"
+    rb"..\x0e.\x0e.\x0e...\x0e...\x0e.{9}\xff\xf8\x82\x12\x00",
+    rb"\x00\x00\x0e\x32\x0e\x51\x0e.\x0e.\x0e...(?:\x0d.){3}\x0d...\x0d...\x0e..."
+    rb"\x0d\x20..\x0d\x20..\x0d...\x0d...\x0d\x26\x0d\x1c.."
+    rb"\x0d...\x0d...\x0d...\x0e...\x0e.{9}(?:\xff.\x82\x12){4}\x00",
+)
+
+
+def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_only=False):
+    """Yield CID, filename and path triples from recognized binary sequences.
+
+    Variable layouts require independently established ownership before use.
+    """
     if not content_ids or (
         _INLINE_ATTACHMENT_PREFIX not in payload
         and _INLINE_ATTACHMENT_LONG_SUFFIX not in payload
-        and b"\xff\xf8\x82\x12\x00" not in payload
+        and (b"\x82\x12\x00" if variable_only else b"\xff\xf8\x82\x12\x00") not in payload
     ):
         return
     strings = extract_utf16le_strings(payload)
@@ -235,5 +251,9 @@ def iter_inline_attachment_references(payload: bytes, content_ids):
             continue
         start = token.encode("utf-16-le")
         end = (filename + "\0" + path).encode("utf-16-le")
-        if _matches_inline_attachment_sequence(payload, start, end):
+        if variable_only:
+            if any(re.search(re.escape(start) + gap + re.escape(end), payload, re.DOTALL)
+                   for gap in _VARIABLE_INLINE_SEPARATORS):
+                yield content_id, filename, path
+        elif _matches_inline_attachment_sequence(payload, start, end):
             yield content_id, filename, path

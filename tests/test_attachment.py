@@ -217,3 +217,23 @@ def test_inline_attachment_accepts_alternate_fixed_layouts(separator_hex):
     assert list(references(prefix + separator + suffix, {cid})) == [(cid, name, path)]
     assert list(references(prefix + separator + suffix, {"other@fixture.test"})) == []
     assert list(references(prefix + b"\x01" + separator[1:] + suffix, {cid})) == []
+
+
+@pytest.mark.parametrize("separator_hex", [
+    "00000e7c0e9f0e990e480e7c0e7c0e3602030e040e050e060e070e0802030405"
+    "01010101fff8821200",
+    "00000e010e020e030e040e050e7c0e060e070ea602030e040e050e0607080e090a0b"
+    "0e010203040506070809fff8821200",
+    "00000e320e510e030e030e0303030d030d030d030d0303030d0303030e0303030d200303"
+    "0d2003030d0303030d0303030d260d1c03030d0303030d0303030d0303030e0303030e03"
+    "0303030303030303ff038212ff038212ff038212ff03821200",
+], ids=["41-byte", "49-byte", "97-byte"])
+def test_variable_inline_layout_requires_opt_in(separator_hex):
+    cid, name, path = "part@fixture.test", "fixture.png", "~/Files/S0/2/Attachments/0/fixture.png"
+    prefix = cid.encode("utf-16-le")
+    separator = bytes.fromhex(separator_hex)
+    suffix = (name + "\0" + path).encode("utf-16-le")
+    references = attachment.iter_inline_attachment_references
+    assert list(references(prefix + separator + suffix, {cid})) == []
+    assert list(references(prefix + separator + suffix, {cid}, variable_only=True)) == [(cid, name, path)]
+    assert list(references(prefix + b"\x01" + separator[1:] + suffix, {cid}, variable_only=True)) == []
