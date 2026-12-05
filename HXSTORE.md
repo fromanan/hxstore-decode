@@ -4310,3 +4310,15 @@ requires the prefix-one self ID to match the physical record
 and both repeated references to validate before reporting it.
 The cache records the leading entry at offset zero. All 76
 compact rows with unavailable bodies have one such entry.
+
+Of the 76 canonical compact parents with unavailable bodies,
+74 have a verified leading-entry link to a complete message.
+Two had byte-equivalent physical copies, yielding 76 physical
+aliases for those 74 parents. The cache groups only bodyless
+parents without independent message identity, local recipient
+metadata, or attachments, and requires the leading entry to
+match the parent's recorded root, folder, and display time.
+The existing complete messages stay canonical. Both the
+physical rows and the independently linked embedded entries
+remain queryable. Two unresolved compact parents still appear
+as separate logical rows.
