@@ -1808,3 +1808,13 @@ None of the ten slots carried a verified category label,
 a direct Cola index link, or a verified mail identity. The
 2,417 slots with a verified mail identity had no pair hits.
 The slot occurrences therefore supply no email category assignment.
+
+A later read-only pass found one `0x0190` slot whose compressed
+input ends seven decoded bytes short. Its decoded prefix still
+verifies the repeated self-ID and reference fields. The reference
+matches one length-valid `0x02B0` slot with an independently
+corroborated Cola link. The cache retains the reference while
+preserving the source's length-mismatch status. Across the 35
+length-mismatched slots in the same snapshot, no complete slot
+or blob copy matched the declared length, record ID, and entire
+decoded prefix together.
