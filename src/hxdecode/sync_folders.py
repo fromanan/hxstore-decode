@@ -158,6 +158,40 @@ class MessageProperties:
 
 
 @dataclass(frozen=True)
+class MessageMention:
+    account_id: str
+    item_id: str
+    observed_at: str
+    position: int
+    created_at: datetime
+    mention_id: str | None
+    creator_name: str | None
+    creator_address: str | None
+    creator_address_redacted: bool
+    mentioned_name: str | None
+    mentioned_address: str | None
+    mentioned_address_redacted: bool
+
+
+def _message_mentions(data, account, item, observed_at):
+    entries = [node for node in data if tag(node) == "FullMention"]
+    for position, node in enumerate(entries, 1):
+        entry = fields(node)
+        created = sync_timestamp(entry.get("CreatedDateTime", ""))
+        creators = [fields(child) for child in node if tag(child) == "CreatedBy"]
+        mentioned = [fields(child) for child in node if tag(child) == "Mentioned"]
+        if created is None or len(creators) != 1 or len(mentioned) != 1:
+            continue
+        creator, person = creators[0], mentioned[0]
+        creator_address, mentioned_address = creator.get("Address", ""), person.get("Address", "")
+        yield MessageMention(
+            account, item, observed_at, position, created, visible_value(entry.get("Id")),
+            visible_value(creator.get("Name")), visible_value(creator_address), is_diagnostic_token(creator_address),
+            visible_value(person.get("Name")), visible_value(mentioned_address), is_diagnostic_token(mentioned_address),
+        )
+
+
+@dataclass(frozen=True)
 class ObservedRecipient:
     kind: str
     name: str
@@ -254,6 +288,7 @@ class SyncFolderIndex:
         self._meeting_references = {}
         self._message_data = {}
         self._message_properties = {}
+        self._mentions = set()
         log_root = profile / "Osa"
         files = []
         for path in log_root.rglob("*.res.xmlgz"):
@@ -340,6 +375,7 @@ class SyncFolderIndex:
             if property_time is not None and context.get("StatusCode") in (None, "Success", "Ok"):
                 unique_nodes = [node for node in data if tag(node) == "UniqueBody"]
                 unique_body = fields(unique_nodes[0]) if len(unique_nodes) == 1 else {}
+                self._mentions.update(_message_mentions(data, account, item, property_time.isoformat()))
                 properties = MessageProperties(
                     account, item, property_time.isoformat(),
                     sync_timestamp(data_fields.get("CreatedTime", "")),
@@ -651,6 +687,10 @@ class SyncFolderIndex:
     def recipient_redactions(self, observation):
         """Count placeholder entries by role without retaining the tokens."""
         return self._redacted_recipients.get((observation.account_id, observation.item_id), (None, ()))
+
+    def message_mentions(self):
+        """Yield dated typed mention observations without retaining diagnostic tokens."""
+        return iter(self._mentions)
 
     def message_properties(self):
         """Yield the latest agreeing typed message properties for each account and item."""

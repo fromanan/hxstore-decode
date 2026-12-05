@@ -665,3 +665,20 @@ def test_message_properties_require_a_matching_item_and_withhold_conflicts(tmp_p
     write_log(tmp_path, "GetMessage", 2,
               f"<FlattenedMessage>{header}<MessageData><ImmId>item-1</ImmId>{disagreeing}</MessageData></FlattenedMessage>")
     assert list(SyncFolderIndex(tmp_path).message_properties()) == []
+
+
+def test_typed_mentions_corroborate_item_and_hide_diagnostic_addresses(tmp_path):
+    mention = (
+        "<FullMention><Id>PII:mention</Id><CreatedDateTime>2026-10-01T03:00:00Z</CreatedDateTime>"
+        "<CreatedBy><Address>PII:creator</Address></CreatedBy>"
+        "<Mentioned><Name>Fixture Name</Name><Address>person@example.test</Address></Mentioned></FullMention>"
+    )
+    header = message("item-1")
+    write_log(tmp_path, "GetMessage", 1,
+              f"<FlattenedMessage>{header}<MessageData><ImmId>other</ImmId>{mention}</MessageData></FlattenedMessage>"
+              f"<FlattenedMessage>{header}<MessageData><ImmId>item-1</ImmId>{mention}</MessageData></FlattenedMessage>")
+    row, = SyncFolderIndex(tmp_path).message_mentions()
+    assert row.item_id == "item-1" and row.position == 1
+    assert row.mention_id is None and row.creator_address is None and row.creator_address_redacted
+    assert row.mentioned_address == "person@example.test" and not row.mentioned_address_redacted
+    assert "PII:" not in repr(row)
