@@ -3309,3 +3309,11 @@ within a known account, and none matched the retained exact-item body
 archive. One preview carried an unconfirmed ID candidate shared by
 11 complete bodies, but none of those pairs also had an agreeing
 observed account. The candidate does not identify a unique body.
+
+The refreshed cache exposed 1,797 linked local attachment files and
+two retained equivalent byte copies, with 48 canonical descriptors
+unavailable. Among 1,134 header-only attachment descriptors, 1,132
+had acknowledged download sizes without verified paths and two had
+verified paths with no surviving files. One unlinked descriptor had
+an HFL ID observation. None matched an exact retained item/attachment
+identity or the account and attachment ID of a verified cached file.
