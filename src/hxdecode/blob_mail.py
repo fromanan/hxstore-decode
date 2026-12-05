@@ -1,15 +1,17 @@
 """Identify independently corroborated mail headers carried in HxStore blobs."""
 
 from dataclasses import dataclass
+from datetime import datetime
 import hashlib
 import re
 import struct
 
-from hxdecode.blob import BlobDecode
-from hxdecode.body import extract_html_body, has_closed_html, message_id_candidates
+from hxdecode.blob import BlobDecode, decode_repeated_blob_record_id
+from hxdecode.body import extract_html_body, extract_unique_closed_html, has_closed_html, message_id_candidates
 from hxdecode.extract import (
     decode_rich_message_times, decode_rich_recipient_candidates, extract_dotnet_timestamp, extract_utf16le_strings,
 )
+from hxdecode.folder import decode_rich_message_folder_reference
 from hxdecode.mixed import decode_mixed_header, decode_mixed_message_times
 from hxdecode.sync_folders import FolderObservation, ObservedRecipient, SyncFolderIndex
 
@@ -66,6 +68,37 @@ def decode_local_mixed_meeting_preview(record_id, payload):
     if message_id not in ids or addresses != {sender} or len(preview.strip()) < 40:
         return None
     return LocalMeetingPreview(message_id, sender, preview)
+
+
+@dataclass(frozen=True, slots=True)
+class PrefixFiveMeetingBody:
+    message_id: str
+    message_class: str
+    sent_at: datetime
+    received_at: datetime
+    display_at: datetime
+    account_root_id: int
+    folder_id: int
+    html: str
+
+
+def decode_prefix_five_meeting_body(payload, record_id):
+    """Decode the envelope and closed HTML of a referenced prefix-five meeting body."""
+    if not payload.startswith(b"\x05\0\0\0") or decode_repeated_blob_record_id(payload) != record_id:
+        return None
+    strings = extract_utf16le_strings(payload)
+    ids = message_id_candidates(strings)
+    message_class = meeting_message_class(strings)
+    times = decode_rich_message_times(0x02B0, payload)
+    display = extract_dotnet_timestamp(payload)
+    folder = decode_rich_message_folder_reference(payload, 0x02B0)
+    html = extract_unique_closed_html(payload)
+    if (len(ids) != 1 or not message_class or not times or not times.sent_at
+            or not times.received_at or not display or not folder or not html):
+        return None
+    return PrefixFiveMeetingBody(
+        next(iter(ids)), message_class, times.sent_at, times.received_at, display, *folder[:2], html,
+    )
 
 
 def is_rich_meeting_slot(record_format, payload, strings):

@@ -2427,3 +2427,11 @@ typed folder reference validate, but its body pointer has no recognized
 target. The cache preserves the sender address and preview. The generic
 string layout would return the candidate Message-ID as the subject, so
 the subject stays unset until a typed field corroborates it.
+
+A subsequent lookup resolved that header's body pointer to a unique
+decoded prefix-five blob outside the verified index. Its repeated
+record ID, Internet Message-ID candidate, meeting class, folder,
+and display, sent, and received timestamps agreed with the header.
+The complete HTML contained the recorded preview. The cache records
+the physical blob as the body source and retains the original local
+header identity.

@@ -160,3 +160,27 @@ def test_mixed_meeting_preview_requires_the_sender_and_message_id_at_observed_po
     strings.pop()
     strings[4], strings[5] = strings[5], strings[4]
     assert blob_mail.decode_local_mixed_meeting_preview(123, b"fixture") is None
+
+
+def test_prefix_five_meeting_body_requires_matching_repeated_record_id(monkeypatch):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from hxdecode import blob_mail
+
+    when = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    marker = "IPM.Schedule.Meeting.Request"
+    monkeypatch.setattr(blob_mail, "extract_utf16le_strings", lambda _: [marker, "<fixture@example.test>"])
+    monkeypatch.setattr(blob_mail, "decode_rich_message_times", lambda *_: SimpleNamespace(sent_at=when, received_at=when))
+    monkeypatch.setattr(blob_mail, "extract_dotnet_timestamp", lambda _: when)
+    monkeypatch.setattr(blob_mail, "decode_rich_message_folder_reference", lambda *_: (12, 34, 100))
+    payload = bytearray(111)
+    payload[:4] = b"\x05\0\0\0"
+    payload[14] = 1
+    for offset in (39, 59, 67, 87, 107):
+        payload[offset:offset+4] = (123).to_bytes(4, "little")
+    payload.extend(b"<html><body>fixture</body></html>")
+    decoded = blob_mail.decode_prefix_five_meeting_body(payload, 123)
+    assert decoded and (decoded.account_root_id, decoded.folder_id) == (12, 34)
+    assert blob_mail.decode_prefix_five_meeting_body(payload, 456) is None
+    payload.extend(b"<html>conflicting copy</html>")
+    assert blob_mail.decode_prefix_five_meeting_body(payload, 123) is None
