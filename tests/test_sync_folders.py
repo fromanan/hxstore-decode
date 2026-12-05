@@ -522,3 +522,18 @@ def test_folder_unread_count_accepts_zero_and_withholds_tied_conflicts(tmp_path)
     write_log(tmp_path, "GetFolder", 2, observed_folder.replace("UnreadCount>0", "UnreadCount>1"))
     [entry] = SyncFolderIndex(tmp_path).folder_catalog()
     assert (entry.total_count, entry.unread_count) == (7, None)
+
+
+def test_mailbox_guid_requires_successful_unambiguous_initialization(tmp_path):
+    from hxdecode.sync_folders import iter_sync_mailbox_guids
+
+    guid = "01234567-89AB-CDEF-0123-456789ABCDEF"
+    init = f"<Initialize><MailboxGuid>{{{guid}}}</MailboxGuid></Initialize>"
+    write_log(tmp_path, "Initialize", 1, "<StatusCode>Failure</StatusCode>" + init)
+    assert list(iter_sync_mailbox_guids(tmp_path)) == []
+    write_log(tmp_path, "Initialize", 2, "<StatusCode>Success</StatusCode>" + init)
+    assert list(iter_sync_mailbox_guids(tmp_path)) == [(guid.lower(), "account")]
+    path = tmp_path / "Osa" / "sync.Initialize.3.res.xmlgz"
+    with gzip.open(path, "wt") as output:
+        output.write(f"<response><AccountId>another</AccountId><StatusCode>Success</StatusCode>{init}</response>")
+    assert list(iter_sync_mailbox_guids(tmp_path)) == []

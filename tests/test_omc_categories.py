@@ -90,3 +90,16 @@ def test_decodes_length_framed_hxstore_category_without_companion_catalog():
     assert list(iter_hxstore_category_catalog_entries(framed[:-2])) == []
     entry[51] = 0x13
     assert list(iter_hxstore_category_catalog_entries(prefix + entry + label + b"\0\0")) == []
+
+
+def test_category_pair_mailbox_guid_requires_framed_adjacent_value():
+    from hxdecode.omc_categories import decode_hxstore_category_pair_mailbox_guid
+
+    guid = b"01234567-89ab-cdef-0123-456789abcdef"
+    pair = bytes.fromhex(
+        "010000000000000003000303007e0000000000800800400000000003000000000000000000000000000000000000000000000001"
+    )
+    payload = b"prefix" + pair + bytes.fromhex("00032400") + guid
+    assert decode_hxstore_category_pair_mailbox_guid(payload, 6) == guid.decode()
+    assert decode_hxstore_category_pair_mailbox_guid(payload, 5) is None
+    assert decode_hxstore_category_pair_mailbox_guid(payload[:-1], 6) is None

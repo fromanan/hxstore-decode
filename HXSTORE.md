@@ -1953,3 +1953,12 @@ null. It recovers all six labels and IDs at the same offsets as
 the independent companion-catalog comparison. The observed OMC
 color code equals the numeric category ID in all six entries,
 so these samples do not establish a separate color field.
+
+The most frequent unlabeled ID pair has a fixed 36-byte interior
+and is followed by `00 03 24 00` and a 36-byte ASCII GUID.
+All 49 blob occurrences and 16 slot occurrences held the same
+GUID. It appeared in `MailboxGuid` fields in successful
+initialization responses and in typed mail headers. Successful
+initialization links the value to the sync account. No verified
+message ID accompanies this pair layout, so the relationship
+establishes mailbox context only.

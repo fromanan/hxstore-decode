@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
 
 _HEADER = bytes.fromhex("03016a000001454945c2")
@@ -154,3 +155,25 @@ def iter_hxstore_category_catalog_entries(payload: bytes):
             continue
         if name and name.isprintable() and name.strip() == name:
             yield HxStoreCategoryCatalogEntry(category_id, name, entry, label)
+
+_HXSTORE_MAILBOX_PAIR_FIELDS = bytes.fromhex(
+    "03000303007e000000000080080040000000000300000000000000000000000000000000"
+)
+_MAILBOX_GUID = re.compile(rb"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+def decode_hxstore_category_pair_mailbox_guid(payload: bytes, pair_offset: int) -> str | None:
+    """Read a GUID beside a catalog ID pair in the observed mailbox layout."""
+    if pair_offset < 0 or pair_offset + 92 > len(payload):
+        return None
+    start = pair_offset
+    first = payload[start:start + 8]
+    if (
+        not any(first)
+        or payload[start + 8:start + 44] != _HXSTORE_MAILBOX_PAIR_FIELDS
+        or first[::-1] != payload[start + 44:start + 52]
+        or payload[start + 52:start + 56] != b"\x00\x03\x24\x00"
+    ):
+        return None
+    guid = payload[start + 56:start + 92]
+    return guid.decode("ascii").lower() if _MAILBOX_GUID.fullmatch(guid) else None

@@ -64,6 +64,29 @@ def read_response(path, *, document_type="response"):
     return root if tag(root) == document_type else None
 
 
+def iter_sync_mailbox_guids(profile: Path):
+    """Read unambiguous mailbox GUID to account links from successful initialization."""
+    accounts = defaultdict(set)
+    for path in (profile / "Osa").rglob("*.Initialize.*.res.xmlgz"):
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        if not account or context.get("StatusCode") != "Success":
+            continue
+        responses = [node for node in root if tag(node) == "Initialize"]
+        if len(responses) != 1:
+            continue
+        values = [node.text or "" for node in responses[0] if tag(node) == "MailboxGuid"]
+        guid = network_id(values[0].strip()) if len(values) == 1 else None
+        if guid:
+            accounts[guid].add(account)
+    for guid, owners in sorted(accounts.items()):
+        if len(owners) == 1:
+            yield guid, next(iter(owners))
+
+
 def utc_time(value):
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
