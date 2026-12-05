@@ -3284,3 +3284,9 @@ for one expected To recipient and had one token witness. Neither row
 had an explicit visible recipient history, a quoted recipient role,
 or a typed blob recipient list. These sources do not uniquely verify
 the missing addresses.
+
+In the unresolved single-To blob, both non-sender addresses appeared as
+separate UTF-16LE strings after the HTML document began. One also
+appeared as text in the closed HTML. No directly observed recipient
+control of the same message class matched the two class-marker positions
+in this blob. Neither position establishes a To assignment.
