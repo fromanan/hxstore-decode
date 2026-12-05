@@ -3638,3 +3638,14 @@ matched a four-byte window in the repeated span, and the root had
 no sync-folder bridge. These are four copies of the same folder
 context. The category field within it remains unverified as an
 assignment.
+
+An exact comparison of 5,637 decoded slots and 12,019 decoded blobs
+found the 1,439-byte category-bearing span only in the original slot.
+Its 780-byte folder portion and 90-byte category neighborhood likewise
+occurred only in those four copies. At the category's displacement
+from the first repeated folder field, 356 independently inventoried
+root membership groups had enough bytes for comparison. Four had a
+nonzero word paired with its byte reversal. All four words had only
+one nonzero byte, and only one matched the known category and the
+intervening bytes. The displacement and byte reversal alone would
+therefore admit three unsupported category candidates.
