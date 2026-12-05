@@ -3833,3 +3833,12 @@ diagnostic-redacted. No same-account observation joined those exact
 identity fields to a visible address. An exact UTF-8 and UTF-16LE
 token scan of 5,937 decoded frames across two HFL companions found
 zero matches. The two missing To addresses remain unresolved.
+
+Two `0x00e8` objects resolve through byte 36 to independently
+decoded prefix-one identities. Three `0x0150` slots and six blobs
+corroborate the links. Three `0x01ae` objects resolve through byte
+48 to a different prefix-one root, corroborated by nine copies
+for each member. All 36 physical witnesses repeat their member ID
+at a distance of 28 bytes. Each target's own ID is independently
+verified by the prefix-one header. These links establish physical
+relationships without an assigned mailbox role.

@@ -151,6 +151,20 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
     return None
 
 
+def iter_prefix_one_member_pairs(payload: bytes, root_id: int, candidate_ids):
+    """Find agreeing member ID pairs in an independently identified root."""
+    if not root_id or decode_prefix_one_record_id(payload) != root_id:
+        return
+    for candidate in sorted(set(candidate_ids) - {0, root_id}):
+        encoded = struct.pack("<I", candidate)
+        start = 71
+        while (offset := payload.find(encoded, start, len(payload) - 28)) >= 0:
+            if payload[offset + 28:offset + 32] == encoded:
+                yield candidate, offset
+                break
+            start = offset + 1
+
+
 def decode_prefix_one_metadata_ids(payload: bytes) -> tuple[int, int] | None:
     """Return the independently repeated self ID and reference in prefix-one metadata."""
     record_id = decode_prefix_one_record_id(payload)

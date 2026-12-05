@@ -54,7 +54,7 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     if header is None or adjustment is None:
         return None
     counts = {
-        0x0049: 1, 0x00AA: 1, 0x0120: 1, 0x016A: 1,
+        0x0049: 1, 0x00AA: 1, 0x00E8: 1, 0x0120: 1, 0x016A: 1, 0x01AE: 1,
         0x0172: 8, 0x01B0: 2, 0x0219: 1, 0x0288: 1,
         0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1,
     }
@@ -105,6 +105,20 @@ def decode_0219_address(record_id: int, data: bytes, *, source_kind: str) -> str
             return None
         return address if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", address) else None
     return None
+
+
+def decode_prefix_one_member_reference(record_id: int, data: bytes, *, source_kind: str) -> int | None:
+    """Read a parent candidate from a supported typed prefix-one member layout."""
+    header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
+    if header is None:
+        return None
+    if header.object_type == 0x00E8 and header.declared_size == 230:
+        parent, = struct.unpack_from("<I", data, 36)
+    elif header.object_type == 0x01AE:
+        parent = header.account_root_id
+    else:
+        return None
+    return parent if parent not in (0, record_id) else None
 
 
 def decode_mixed_chain_repeated_id(record_id: int, data: bytes, *, source_kind: str) -> int | None:

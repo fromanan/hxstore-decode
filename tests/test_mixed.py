@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_0049_alternate_reference, decode_00aa_folder_reference, decode_0219_address, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
+    decode_prefix_one_member_reference, decode_0049_alternate_reference, decode_00aa_folder_reference, decode_0219_address, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
     iter_mixed_chain_repeated_ids, iter_mixed_root_members,
 )
 
@@ -356,3 +356,29 @@ def test_0219_address_checks_typed_blob_and_termination():
     assert decode_0219_address(17, blob, source_kind="record_slot") is None
     blob[380:426] = b"a\0" * 23
     assert decode_0219_address(17, blob, source_kind="blob") is None
+
+
+def test_prefix_one_member_reference_distinguishes_typed_forward_fields():
+    e8 = header(0xE8)
+    e8.extend(bytes(238 - len(e8)))
+    struct.pack_into("<II", e8, 8, 1, 230)
+    struct.pack_into("<I", e8, 36, 57)
+    assert decode_prefix_one_member_reference(17, e8, source_kind="record_slot") == 57
+    assert decode_prefix_one_member_reference(17, e8[:-1], source_kind="record_slot") is None
+    ae = header(0x1AE)
+    struct.pack_into("<II", ae, 8, 1, len(ae) - 8)
+    assert decode_prefix_one_member_reference(17, ae, source_kind="record_slot") == 42
+
+
+def test_prefix_one_member_pairs_require_the_root_identity_and_both_copies():
+    from hxdecode.blob import iter_prefix_one_member_pairs
+
+    payload = bytearray(300)
+    payload[0] = 1
+    for p in (39, 59, 67):
+        struct.pack_into("<I", payload, p, 42)
+    for p in (100, 128):
+        struct.pack_into("<I", payload, p, 57)
+    struct.pack_into("<I", payload, 200, 58)
+    assert list(iter_prefix_one_member_pairs(payload, 42, {57, 58})) == [(57, 100)]
+    assert list(iter_prefix_one_member_pairs(payload, 43, {57, 58})) == []
