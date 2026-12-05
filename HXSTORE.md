@@ -2218,3 +2218,10 @@ and optional exception date before returning the
 [clean series identifier](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxocal/6dfb37ac-94e7-4a73-b6dd-f289bcb1f47c).
 A clean ID supports series comparisons, while the original ID and
 occurrence bounds remain available for exact matches.
+
+A follow-up bounded read of the OMC tree checked five configuration
+files and three text files. The recognized category catalog was the
+only file with a known category ID or a category-related keyword.
+It held six known category IDs. None of the eight files contained a
+complete binary sync message item ID from the cache. This excludes
+a direct join through those literal representations in this snapshot.
