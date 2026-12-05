@@ -3708,3 +3708,13 @@ without query or fragment matched cached message text or formatted
 HTML. The full candidates also did not match text in every
 container copy. The URL-like fields provide object-content evidence
 without a verified item, attachment, or category association.
+
+The four complete `0x811f3` container copies also corroborate two
+`0x0172` and three `0x01b0` members. All five member headers
+point back to the container ID at byte 48. The two `0x0172` members
+have eight header entries and six repeated IDs at relative offsets
+0, 20, 160, 188, 208 and 236 in each container. The three
+`0x01b0` members have two entries and use offsets 0, 20, 160,
+188, 296 and 324. Both types use the same envelope length
+adjustment as the other mixed objects. These layouts give 20
+additional reciprocal observations and do not establish item roles.

@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_repeated_mail_items,
+    decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
     iter_mixed_chain_repeated_ids,
 )
 
@@ -276,3 +276,16 @@ def test_811f3_repeated_mail_items_require_neighbor_and_second_list():
         (tokens[0], 100, 1306), (tokens[1], 216, 1422),
     ]
     assert list(iter_811f3_repeated_mail_items(0x811F4, data, tokens)) == []
+
+
+def test_811f3_container_members_distinguish_object_layouts():
+    data = bytearray(224_142)
+    for start, value, distances in (
+        (64, 57, (0, 20, 160, 188, 208, 236)),
+        (500, 58, (0, 20, 160, 188, 296, 324)),
+        (1000, 59, (0, 20, 160, 188)),
+    ):
+        for distance in distances:
+            struct.pack_into("<I", data, start + distance, value)
+    assert list(iter_811f3_container_members(0x811F3, data, {57, 58, 59}, object_type=0x172)) == [(57, 64)]
+    assert list(iter_811f3_container_members(0x811F3, data, {57, 58, 59}, object_type=0x1B0)) == [(58, 500)]

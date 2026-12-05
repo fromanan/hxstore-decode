@@ -53,7 +53,7 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     adjustment = {"record_slot": 8, "blob": 16}.get(source_kind)
     if header is None or adjustment is None:
         return None
-    counts = {0x0288: 1, 0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1}
+    counts = {0x0172: 8, 0x01B0: 2, 0x0288: 1, 0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1}
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
         return None
     if header.object_type == 0x0288 and header.declared_size != 134:
@@ -99,11 +99,15 @@ def iter_mixed_chain_repeated_ids(
             start = offset + 1
 
 
-def iter_033c_container_members(record_format: int, data: bytes, candidate_ids):
-    """Find four-copy membership fields for independently typed 0x033c records."""
-    if record_format != 0x811F3 or len(data) != 224_142:
+def iter_811f3_container_members(record_format: int, data: bytes, candidate_ids, *, object_type: int):
+    """Find complete ID groups for independently typed members of an 0x811f3 slot."""
+    distances = {
+        0x0172: (20, 160, 188, 208, 236),
+        0x01B0: (20, 160, 188, 296, 324),
+        0x033C: (20, 120, 148),
+    }.get(object_type)
+    if record_format != 0x811F3 or len(data) != 224_142 or distances is None:
         return
-    distances = (20, 120, 148)
     for candidate in sorted(set(candidate_ids) - {0}):
         encoded = struct.pack("<I", candidate)
         start = 64
@@ -112,6 +116,11 @@ def iter_033c_container_members(record_format: int, data: bytes, candidate_ids):
                 yield candidate, offset
                 break
             start = offset + 1
+
+
+def iter_033c_container_members(record_format: int, data: bytes, candidate_ids):
+    """Find complete ID groups for independently typed 0x033c members."""
+    return iter_811f3_container_members(record_format, data, candidate_ids, object_type=0x033C)
 
 
 def iter_811f3_repeated_mail_items(record_format: int, data: bytes, known_item_ids):
