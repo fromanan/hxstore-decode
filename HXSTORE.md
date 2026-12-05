@@ -4098,3 +4098,25 @@ member IDs have byte-identical common cores and appear in
 `hxstore_016a_slot_blob_copies`. The third member has two blob copies
 and no observed slot. These pairs establish equivalent core content
 without determining which offset Outlook currently uses.
+
+### Category ID pairs inside decoded HFL companions
+
+A read-only scan of 5,937 decoded frames found 77 complete category
+ID pairs in 70 frames. Seventy-three pairs fell entirely inside
+bounded inner records. Of these, 61 occurred in records whose
+header words at 24, 28, and 36 were (3, 6, 327989), and 12 used
+(4, 6, 327989). None carried the HxStore category-pair mailbox GUID
+layout. Ten frames contained both a known mail item ID and a pair,
+but no single bounded record held both. Frame-level co-occurrence
+provides no mail category assignment. The cache preserves frame
+and record provenance in `hfl_category_candidate_coverage`.
+
+An independent context audit sampled 32-byte windows at offsets
+-128, -96, -64, -32, +52, +84, +116, and +148 relative to each pair
+outside the catalog. Requiring at least 12 distinct byte values
+left 15 distinct windows from 27 physical sources. None matched
+8,640 decoded mail-linked HxStore payloads. Across the full blob
+inventory the windows appeared in 84 of 12,019 decoded blobs.
+They also appeared in 845 HFL frames and 5,806 bounded inner
+records, with zero of those inner records carrying a known item
+ID. The flanking bytes recur independently of the category pairs.

@@ -124,3 +124,19 @@ def test_hfl_message_ids_exclude_attachment_prefixes_and_unknown_layouts():
     assert list(iter_hfl_message_id_hits(payload, list(iter_hfl_records(payload)), {item}, {item[:16]})) == [
         (0, 58, item),
     ]
+
+
+def test_hfl_category_pairs_require_the_entire_pair_inside_a_record_for_ownership():
+    from hxdecode.hfl import HflRecord, iter_hfl_category_id_hits
+    from hxdecode.omc_categories import OmcCategory
+
+    category = OmcCategory("0000000000000123", "Example", 0)
+    value = int(category.category_id, 16)
+    pair = value.to_bytes(8, "little") + bytes(36) + value.to_bytes(8, "big")
+    record = HflRecord(0, 100)
+    payload = bytes(42) + pair + bytes(6) + pair
+    assert list(iter_hfl_category_id_hits(payload, [record], [category])) == [
+        (category.category_id, 42, record),
+        (category.category_id, 100, None),
+    ]
+    assert list(iter_hfl_category_id_hits(payload, [HflRecord(0, 92)], [category]))[0][2] is None

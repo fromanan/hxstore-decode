@@ -195,3 +195,14 @@ def decode_hfl_attachment_descriptor_size(
             continue
         sizes.append(struct.unpack_from("<I", body, start)[0])
     return sizes[0] if len(sizes) == 1 else None
+
+
+def iter_hfl_category_id_hits(payload: bytes, records, category_definitions):
+    """Locate exact catalog ID pairs and, where bounded, their inner record."""
+    from hxdecode.omc_categories import iter_omc_category_id_pairs
+
+    records = tuple(records)
+    for category_id, at in iter_omc_category_id_pairs(payload, category_definitions):
+        owner = next((record for record in records
+                      if record.offset + 40 <= at and at + 52 <= record.offset + record.size), None)
+        yield category_id, at, owner
