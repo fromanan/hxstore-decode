@@ -122,3 +122,26 @@ def iter_hfl_records(payload: bytes) -> Iterator[HflRecord]:
         offset += size
     if offset == len(payload):
         yield from records
+
+
+def iter_hfl_attachment_id_hits(
+    payload: bytes, records: list[HflRecord], identifiers: set[bytes], prefixes: set[bytes],
+) -> Iterator[tuple[int, int, bytes]]:
+    """Yield known 72-byte IDs wholly contained in a verified inner record."""
+    hits = set()
+    for prefix in prefixes:
+        cursor = 0
+        while (offset := payload.find(prefix, cursor)) >= 0:
+            identifier = payload[offset:offset + 72]
+            if identifier in identifiers:
+                hits.add((offset, identifier))
+            cursor = offset + 1
+    if not hits:
+        return
+    current = iter(records)
+    record = next(current, None)
+    for offset, identifier in sorted(hits):
+        while record is not None and offset >= record.offset + record.size:
+            record = next(current, None)
+        if record is not None and record.offset + 40 <= offset and offset + 72 <= record.offset + record.size:
+            yield record.offset, offset, identifier

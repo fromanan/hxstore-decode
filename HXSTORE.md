@@ -2155,3 +2155,14 @@ A third identical ID after the path carries an explicit little-endian
 72-byte length immediately before it. The parser bounds this search
 to the local descriptor and requires all three copies. Verified
 message ownership and competing-path checks still apply in the cache.
+
+### Attachment IDs inside HFL records
+
+All 2,981 sampled sync attachment IDs contain their 51-byte item
+ID as a prefix, followed by `01 12 00 10 00` and 16 more bytes.
+An item-prefix hit inside an attachment ID is consequently not
+independent ownership evidence. The HFL reader counts exact
+72-byte matches to known sync descriptors only when contained
+entirely in a verified inner record. The sampled records carried no
+local attachment path marker, so the observation alone supplies
+no path link.

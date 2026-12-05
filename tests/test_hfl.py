@@ -75,3 +75,17 @@ def test_hfl_record_exposes_raw_header_and_bounded_body():
     assert record.header(payload) == HflRecordHeader(identifier, 12000, 7, 11, 13)
     assert record.body(payload) == b"12345678"
     assert repr(identifier) not in repr(record.header(payload))
+
+
+def test_hfl_attachment_hits_must_stay_inside_validated_record():
+    from hxdecode.hfl import iter_hfl_attachment_id_hits, iter_hfl_records
+
+    token = bytes(range(1, 73))
+    other = token[:-1] + b"x"
+
+    def record(payload):
+        return bytes(32) + struct.pack("<HHI", 40 + len(payload), 40, 0) + payload
+
+    payload = record(token + other) + record(token[:32]) + record(token[32:])
+    records = list(iter_hfl_records(payload))
+    assert list(iter_hfl_attachment_id_hits(payload, records, {token}, {token[:16]})) == [(0, 40, token)]
