@@ -3462,3 +3462,10 @@ decoded length exceeded the header-declared size by eight bytes for
 entry counts were two, five, two, and one for types `0x02a4`, `0x02a5`,
 `0x02a8`, and `0x02a9`, respectively. The variant inventory now
 validates these fields before counting copies.
+
+The variable-offset four-field pattern corroborates 123 reciprocal
+links across 118 physical `0x02a8` records. The other eight `0x02a9`
+IDs were absent after byte 64 in all 48 copies of their immediate
+targets, 14 copies at the next chain level, and seven terminal copies.
+One of the eight had an address-, size-, and ID-verified index entry.
+Seven had no fully marked span in either candidate bitmap bit order.
