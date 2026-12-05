@@ -3252,3 +3252,10 @@ The sole unorganized message was a declared-length `0x10013` slot
 with an IPM.Note marker. It had no typed message ID, duplicate local
 record ID, local folder reference, or observed sync folder ID.
 The folder catalog had 52 named entries and three without names.
+
+A follow-up checked whether physical folder listings supplied missing
+labels. Two unnamed folders had 34 exact-ID payload occurrences and
+known parents. Neither had a tagged display name or a nonempty
+listing label corroborated by immutable ID or by account root and
+local folder ID. The third had no sync catalog entry, verified label,
+or parent.
