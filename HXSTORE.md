@@ -3120,3 +3120,13 @@ One newly eligible body also shared the primary ID, sent time, and
 verified folder with a search-only header. Its display and receipt
 times differed, and the search item lacked the independent evidence
 needed to assign its remote item identity.
+
+After the previous import, two complete mail blobs remained
+unassigned. The prefix-two blob's anchored primary Message-ID
+appeared in one competing slot. That slot had a different
+confirmed sync Message-ID, subject, sent time, received time, and
+display time. The importer can now use this verified difference
+for prefix-two bodies with an exact metadata reference and a
+corroborated folder. Sender and subject are left unassigned for
+this body layout. The remaining prefix-three blob has a competing
+preview record without an independently confirmed identity.
