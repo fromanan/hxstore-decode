@@ -531,3 +531,19 @@ def test_mixed_016a_attachment_reference_requires_repeated_self_id():
         assert header.account_root_id == root
     payload[87] = 0
     assert decode_mixed_chain_header(member, payload, source_kind="record_slot") is None
+
+
+
+def test_016a_reference_copy_preserves_the_opaque_word_and_common_core():
+    from hxdecode.mixed import decode_016a_attachment_reference
+
+    payload = bytearray(142)
+    member, root, opaque = 101, 201, 301
+    struct.pack_into("<IIHHI", payload, 8, 1, 134, 6, 0x0570, member)
+    for offset, value in ((36, member), (48, root), (87, member), (132, opaque)):
+        struct.pack_into("<I", payload, offset, value)
+    struct.pack_into("<H", payload, 44, 0x016A)
+    expected = (root, opaque, bytes(payload))
+    assert decode_016a_attachment_reference(member, bytes(payload), source_kind="record_slot") == expected
+    assert decode_016a_attachment_reference(member, bytes(payload) + bytes(8), source_kind="blob") == expected
+    assert decode_016a_attachment_reference(member, bytes(payload) + b"\x01" + bytes(7), source_kind="blob") is None

@@ -73,6 +73,17 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     return header
 
 
+def decode_016a_attachment_reference(record_id: int, data: bytes, *, source_kind: str):
+    """Return the root, opaque word and common core of a validated reference copy."""
+    header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
+    if header is None or header.object_type != 0x016A:
+        return None
+    core_end = header.declared_size + 8
+    if any(data[core_end:]):
+        return None
+    return header.account_root_id, struct.unpack_from("<I", data, 132)[0], data[:core_end]
+
+
 def decode_0049_alternate_reference(record_id: int, data: bytes, *, source_kind: str):
     """Return the root and alternate ID from a complete typed 0x0049 record."""
     header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)

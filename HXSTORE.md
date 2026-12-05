@@ -4086,3 +4086,15 @@ The standalone records did not contain the verified attachment
 descriptor ID or file-size fields. The decoder identifies the
 standalone type as an attachment reference, and the cache requires
 the repeated-ID envelope before accepting links from this layout.
+
+The standalone layout exposes the unresolved word at byte 132 and
+the 142-byte common core. All six blob copies have an eight-byte
+zero trailer. A read-only SQLite audit found no exact match for the
+word among indexed target addresses, indexed target IDs, index IDs,
+index node addresses, or recorded physical slot and blob addresses.
+The cache preserves eight physical observations in
+`hxstore_016a_reference_copies`. Four slot-to-blob pairs across two
+member IDs have byte-identical common cores and appear in
+`hxstore_016a_slot_blob_copies`. The third member has two blob copies
+and no observed slot. These pairs establish equivalent core content
+without determining which offset Outlook currently uses.
