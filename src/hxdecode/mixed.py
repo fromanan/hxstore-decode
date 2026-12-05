@@ -133,15 +133,18 @@ def iter_unclassified_folder_references(record_id, data):
                 yield MixedFolderReference(section.offset, folder_id, first, repeat, guid, guid_offset)
 
 
+REPEATED_METADATA_ID_FORMATS = frozenset({0x0150, 0x0160, 0x0190, 0x0191, 0x01B0})
+
+
 def has_small_metadata_slot_identity(record_id: int, payload: bytes) -> bool:
-    """Recognize repeated self-ID fields in the observed 0x0150 layout."""
+    """Recognize repeated self-ID fields in the observed metadata layouts."""
     if not 0 < record_id <= 0xffffffff or len(payload) < 71 or payload[:4] != b"\x01\0\0\0":
         return False
     return all(struct.unpack_from("<I", payload, offset)[0] == record_id for offset in (39, 59, 67))
 
 
 def decode_small_metadata_reference(record_id: int, payload: bytes) -> int | None:
-    """Read an observed repeated non-self identifier from a 0x0150 slot."""
+    """Read an observed repeated non-self identifier from an observed metadata slot layout."""
     if len(payload) < 119 or not has_small_metadata_slot_identity(record_id, payload):
         return None
     candidate = struct.unpack_from("<I", payload, 87)[0]

@@ -1376,3 +1376,12 @@ matched. None of the 36 linked fixed-length records had such a body
 match. These checks support a body-text relationship for the
 variable-length subtype. They do not establish the semantic type of
 each string or show category membership.
+
+The same repeated self-ID layout also verified 1,686 length-valid
+`0x0190` slots, five `0x0160` slots, two `0x0191` slots, and two
+`0x01B0` slots in the tested snapshot. The repeated non-self field
+was present in 1,371, five, one, and zero slots of those formats,
+respectively. The largest solved group was 296 `0x0190` records
+whose reference matched a unique length-valid `0x02B0` slot. The
+shared offsets establish a common structural layout while the
+semantic relationships remain unverified.
