@@ -1455,3 +1455,25 @@ token. Neither token occurred in a redacted From address that
 could independently be paired with a recovered sender address
 in GetMessage. The copy and sender checks provided no additional
 recipient addresses.
+
+### Mail cache coverage snapshot
+
+The local Outlook integration's read-only SQLite audit reported
+5,561 slots across 36 format values, with 35 length mismatches.
+It recorded 12,203 blob candidates, of which 12,187 passed the
+decoded-length check. These counts describe structural coverage
+in one profile.
+
+The same cache contained 4,352 logical messages. Of those, 4,351
+had a folder assignment, 4,174 had a recovered outer HTML closing
+tag, 176 were preview-only, one contained partial HTML, and one
+referenced an unavailable external body file. The cache retained
+1,375 additional, independently folder-listed sync headers
+without corresponding imported messages, and 41 message-linked
+attachment paths lacked a local file.
+
+The category audit verified six local catalog definitions against
+a decoded HxStore blob. The two corroborated category update
+links apply to calendar items. Verified email category
+assignments, remaining format semantics, and full local message
+and attachment coverage remain open.
