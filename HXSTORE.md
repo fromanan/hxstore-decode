@@ -2462,3 +2462,10 @@ The cache can retain the byte-corroborated image independently of the
 Outlook file. The fallback requires the same account, immutable sync
 item, Internet Message-ID, content ID, and digest of the complete
 cached HTML. A changed body invalidates the retained-image link.
+
+The same exact-body retention rule also covers already linked inline
+files when the message identity is verified but the usual sync
+attachment or body-hash evidence is unavailable. Nine additional
+files met that rule in the read-only cache audit. The 20 inline
+references whose local files were missing had no available verified
+same-CID file in the cache.
