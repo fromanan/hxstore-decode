@@ -3659,3 +3659,11 @@ Each reverse group repeats the `0x0288` ID at relative offsets
 0, 20, 112 and 140. Additional copies varied in placement. The
 four-field matcher is specific to the `0x0288` target so the
 `0x02bd` path continues to require its eight observed fields.
+
+Seven `0x033c` records have one entry and the mixed envelope length
+adjustment. All point at the same local ID through byte 48. Four
+distinct, completely decoded `0x811f3` slots have that owning ID
+and a 224,142-byte payload. Each contains four copies of all seven
+`0x033c` IDs at relative offsets 0, 20, 120 and 148. This supplies
+28 reciprocal physical observations. The container and member object
+semantics remain unverified.

@@ -53,7 +53,7 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
     adjustment = {"record_slot": 8, "blob": 16}.get(source_kind)
     if header is None or adjustment is None:
         return None
-    counts = {0x0288: 1, 0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3}
+    counts = {0x0288: 1, 0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1}
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
         return None
     if header.object_type == 0x0288 and header.declared_size != 134:
@@ -90,6 +90,21 @@ def iter_mixed_chain_repeated_ids(
     if distances is None or len(data) < 64 + distances[-1] + 4:
         return
     for candidate in sorted(set(candidate_ids) - {0, record_id, header.account_root_id}):
+        encoded = struct.pack("<I", candidate)
+        start = 64
+        while (offset := data.find(encoded, start, len(data) - distances[-1])) >= 0:
+            if all(data[offset + delta:offset + delta + 4] == encoded for delta in distances):
+                yield candidate, offset
+                break
+            start = offset + 1
+
+
+def iter_033c_container_members(record_format: int, data: bytes, candidate_ids):
+    """Find four-copy membership fields for independently typed 0x033c records."""
+    if record_format != 0x811F3 or len(data) != 224_142:
+        return
+    distances = (20, 120, 148)
+    for candidate in sorted(set(candidate_ids) - {0}):
         encoded = struct.pack("<I", candidate)
         start = 64
         while (offset := data.find(encoded, start, len(data) - distances[-1])) >= 0:

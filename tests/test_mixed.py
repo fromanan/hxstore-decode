@@ -1,7 +1,8 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_mixed_chain_repeated_ids,
+    decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members,
+    iter_mixed_chain_repeated_ids,
 )
 
 
@@ -251,3 +252,14 @@ def test_mixed_chain_0288_envelope_and_reciprocal_fields():
     assert list(iter_mixed_chain_repeated_ids(17, source, {57}, **options)) == [(57, 144)]
     struct.pack_into("<I", source, 284, 58)
     assert list(iter_mixed_chain_repeated_ids(17, source, {57}, **options)) == []
+
+
+def test_033c_container_requires_observed_format_size_and_all_four_fields():
+    slot = bytearray(224_142)
+    for delta in (0, 20, 120, 148):
+        struct.pack_into("<I", slot, 128 + delta, 57)
+    for delta in (0, 20, 120):
+        struct.pack_into("<I", slot, 700 + delta, 58)
+    assert list(iter_033c_container_members(0x811F3, slot, {57, 58})) == [(57, 128)]
+    assert list(iter_033c_container_members(0x811F3, slot[:-1], {57})) == []
+    assert list(iter_033c_container_members(0x811F4, slot, {57})) == []
