@@ -780,6 +780,10 @@ class SearchMessageObservation:
     replied: bool | None = None
     forwarded: bool | None = None
     preview_state: str = "unavailable"
+    thread_id: str | None = None
+    unread_count: int | None = None
+    read_receipt_requested: bool | None = None
+    read_receipt_pending: bool | None = None
 
 
 def iter_search_message_observations(profile: Path):
@@ -808,6 +812,7 @@ def iter_search_message_observations(profile: Path):
                 sent = sync_timestamp(header.get("SentTime", ""))
                 received = sync_timestamp(header.get("ReceivedOrRenewTime", ""))
                 size = header.get("Size", "")
+                unread = header.get("UnReadCount", "")
                 preview = header.get("Preview", "")
                 preview_state = "redacted" if is_diagnostic_token(preview) else "visible" if preview else "unavailable"
                 yield SearchMessageObservation(
@@ -818,4 +823,7 @@ def iter_search_message_observations(profile: Path):
                     visible_value(header.get("ItemClass_Substrate")),
                     int(size) if size.isascii() and size.isdecimal() and len(size) <= 18 else None,
                     boolean(header.get("IsRepliedMail")), boolean(header.get("IsForwardedMail")), preview_state,
+                    visible_value(header.get("ImmThreadId")),
+                    int(unread) if unread.isascii() and unread.isdecimal() and len(unread) <= 18 else None,
+                    boolean(header.get("IsReadReceiptRequested")), boolean(header.get("IsReadReceiptPending")),
                 )

@@ -546,6 +546,8 @@ def test_search_message_observation_preserves_typed_metadata(tmp_path):
         "</MessageHeader>",
         "<SentTime>2026-10-01T03:00:00Z</SentTime>"
         "<ImmConversationId>conversation-1</ImmConversationId>"
+        "<ImmThreadId>thread-1</ImmThreadId><UnReadCount>2</UnReadCount>"
+        "<IsReadReceiptRequested>1</IsReadReceiptRequested><IsReadReceiptPending>0</IsReadReceiptPending>"
         "<HasAttachment>1</HasAttachment><ReceivedOrRenewTime>2026-10-01T03:01:00Z</ReceivedOrRenewTime>"
         "<ItemClass_Substrate>IPM.Note</ItemClass_Substrate><Size>1234</Size>"
         "<IsRepliedMail>1</IsRepliedMail><IsForwardedMail>0</IsForwardedMail>"
@@ -562,6 +564,9 @@ def test_search_message_observation_preserves_typed_metadata(tmp_path):
     assert observation.reported_size_bytes == 1234
     assert observation.replied is True and observation.forwarded is False
     assert observation.preview_state == "redacted"
+    assert observation.thread_id == "thread-1"
+    assert observation.unread_count == 2
+    assert observation.read_receipt_requested is True and observation.read_receipt_pending is False
     assert "PII:fixture" not in repr(observation)
 
 
