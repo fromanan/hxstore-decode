@@ -3037,3 +3037,12 @@ agreed with one observed sync item. The binary folder reference
 also agreed with the independently corroborated folder bridge.
 This supplies an import path when the display timestamp and
 folder-page list entry are absent.
+
+A subsequent audit found 18 unowned prefix-three mail blobs with
+closed HTML, a typed folder, an anchored primary Message-ID, and
+a metadata reference. Each primary ID was mentioned by at least
+one already imported record. Two passed a stronger ownership
+check. The competing mention belonged to a different envelope
+whose independently recovered body had a different anchored
+primary ID and no occurrence of the disputed ID. This allowed the
+importer to distinguish those primary IDs from incidental mentions.
