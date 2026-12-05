@@ -2813,3 +2813,11 @@ Message-ID, a recoverable send time, or a folder pointer. One shared
 its local record ID with a cached slot, whose sanitized body did not
 contain the fragment. These prefixes remain physical evidence and do
 not establish another complete body or message.
+
+Comparing every failed blob with a recognized record ID against the
+decoded slot inventory yielded one same-ID slot. The failed blob and
+the complete format `0x02b0` slot shared their first 1,928 decoded
+bytes. All 30 remaining bytes of the failed prefix differed. A
+local metadata reference already resolves to the complete slot.
+The shared prefix corroborates related physical records, while the
+divergent tail leaves their exact copy relationship unresolved.
