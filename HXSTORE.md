@@ -3408,3 +3408,8 @@ A response-value audit decoded 128,061 base64-shaped values up to
 known OMC category ID, contained an encoded textual catalog ID, or
 contained an observed category word repeated 44 bytes apart. The
 same tests found no matches in 760,722 other decoded values.
+
+An exact decoded-copy audit revalidated all 28 physical sources with
+category-pair evidence. No source had a byte-identical decoded copy at
+a distinct mail-linked location, including indexed slots and blobs,
+verified body locations, and independently linked mixed headers.
