@@ -1426,3 +1426,11 @@ scan found no little-endian typed folder ID within 1,000 bytes of
 any of the three GUID fields in that tail. A separate scan of
 9,067 bounded local sync responses found none of the three GUIDs
 as literal text.
+
+A bounded tail audit of 34 length-mismatched slots tested up to
+16 additional bytes, staying within the last occupied slot. None
+produced a complete decode with the declared payload length. A
+subset of `0x0190` slots stops with the input exhausted and a
+four-byte gap. The cache retains a repeated metadata reference
+from that prefix only when the self-ID and reference layouts
+both validate. The slot retains its length-mismatch status.
