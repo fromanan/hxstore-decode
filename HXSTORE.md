@@ -3276,3 +3276,11 @@ a structurally verified folder object. Its decoded payload contained a
 mail marker and three pointers to known folders, but it was not itself
 a message header. The importer filters typed non-mail containers out
 of canonical mail after recording their physical object metadata.
+
+Two canonical rows still lacked one To address each. The preview slot
+contained only its sender address in decoded UTF-16LE fields and had
+no token witness. The blob contained two distinct non-sender addresses
+for one expected To recipient and had one token witness. Neither row
+had an explicit visible recipient history, a quoted recipient role,
+or a typed blob recipient list. These sources do not uniquely verify
+the missing addresses.
