@@ -229,3 +229,27 @@ def test_rich_blob_record_id_requires_matching_prefix_for_mail_subtypes():
         assert decode_rich_blob_record_id(candidate) == 123456
         struct.pack_into("<I", payload, 0, 3)
         assert decode_rich_blob_record_id(replace(candidate, payload=bytes(payload))) is None
+
+
+def test_network_body_without_display_time_requires_unique_index_target(monkeypatch):
+    from datetime import timedelta
+    from hxdecode.extract import MessageTimes
+
+    network = "12345678-1234-4abc-8def-1234567890ab"
+    sent, received = WHEN - timedelta(seconds=1), WHEN
+    monkeypatch.setattr(
+        "hxdecode.blob_body.decode_rich_message_times", lambda *_: MessageTimes(sent, received),
+    )
+    strings = f"IPM.Note\0{MSG_ID}\0{network}\0".encode("utf-16-le")
+    material = bytearray((struct.pack("<I", 2) + strings).ljust(1700, b"\0"))
+    struct.pack_into("<ii", material, 1671, 42, 42)
+    material.extend(b"<html><body>Fixture</body></html>")
+    index = BlobBodyIndex()
+    index.add(BlobDecode(512, 20, len(material), "decoded", bytes(material)))
+    args = MSG_ID, network, "42", WHEN, sent, received
+    assert index.resolve_network_body(*args) is None
+    assert index.resolve_network_body(*args, indexed_offsets={512, 1024}) is None
+    assert index.resolve_network_body(*args, indexed_offsets={512}).offset == 512
+    assert index.resolve_network_body(MSG_ID, network, "42", None, sent, received, indexed_offsets={512}).offset == 512
+    assert index.resolve_network_body(MSG_ID, network, "42", None, sent, received) is None
+    assert index.resolve_network_body(MSG_ID, network, "43", WHEN, sent, received, indexed_offsets={512}) is None

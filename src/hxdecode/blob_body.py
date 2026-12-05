@@ -192,10 +192,14 @@ class BlobBodyIndex:
 
     def resolve_network_body(
         self, message_id: str, network_id: str, observed_key: str,
-        display_at: datetime, sent_at: datetime, received_at: datetime,
+        display_at: datetime | None, sent_at: datetime, received_at: datetime,
         *, indexed_offsets: set[int] | None = None, message_class: str | None = None,
     ) -> BlobBody | None:
-        """Require exact IDs, timestamps, and a hash for one complete body."""
+        """Require exact IDs, send and receive times, and a hash for one complete body.
+
+        A uniquely corroborated index target can supply the additional
+        reference for an ordinary mail blob that lacks a display timestamp.
+        """
         if not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
             return None
         key = int(observed_key)
@@ -215,7 +219,9 @@ class BlobBodyIndex:
             if offset not in paired and (indexed_offsets is not None or key not in self._secondary_hashes_by_offset.get(offset, ())):
                 continue
             body, _, when = self._by_offset[offset]
-            if when == display_at:
+            if (when is not None and when == display_at) or (
+                when is None and indexed_offsets is not None and offset not in self._network_only_offsets
+            ):
                 candidates.setdefault(body.html, body)
         return next(iter(candidates.values())) if len(candidates) == 1 else None
 

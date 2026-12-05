@@ -1826,3 +1826,13 @@ at offsets 2344 and 2348. The body index now checks this layout
 under the same network and meeting class requirements as the
 other meeting hash position. The ordinary body hash search
 continues to exclude these subtype-only candidates.
+
+One preview-only message has an explicit body record reference
+to a unique Cola target verified by address, size, and repeated
+record ID. The complete body agrees on Internet Message-ID,
+network message ID, send time, receive time, and repeated body
+hash. Its display timestamp is absent. The network body lookup
+now accepts an absent display timestamp for an ordinary mail
+blob only with this unique indexed target and the existing
+identity and hash checks. A conflicting display timestamp
+still prevents recovery.
