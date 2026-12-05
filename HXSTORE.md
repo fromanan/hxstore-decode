@@ -4256,3 +4256,18 @@ alone in 265. The remaining 33 lack a corroborated complete
 message. The `explorer_compact_entry_message_links` view retains
 which references matched without turning the enclosing record
 into a copy of any one message.
+
+For 16 of the 33 entries without direct canonical links, both
+repeated references resolve to unique decoded blobs with no slot
+claiming either ID. The first blob is a typed message header.
+The second repeats its local body ID and contains complete HTML.
+Both blobs carry the same independently decoded primary Internet
+Message-ID and exactly the compact entry timestamp. The complete
+body's sanitized HTML and the primary ID match one canonical
+message in the same root and folder at that timestamp. One
+timestamp and folder had an additional body candidate that did
+not match the ID or HTML. The cache preserves the alternate
+physical offsets in `explorer_compact_entry_blob_copy_links`
+and combines the direct and alternate evidence in
+`explorer_compact_entry_all_message_links`. The other 17 entries
+have no observed slot or decoded blob with either local ID.
