@@ -3937,3 +3937,12 @@ same prefix-eight header. Each target repeats the referring
 object's ID at relative offsets 0, 263, 375 and 403. These
 reciprocal fields establish four links without determining
 their mailbox function.
+
+The three shorter prefix-eight blobs linked through `0x01ad` each
+contain one complete, null-terminated UTF-16LE search-refiner
+JSON object. All three have ten typed refiners, including folder,
+received date, sender, recipient, and attachment facets. They
+contain 6, 9, and 5 refining-query objects, respectively. The
+objects describe result facets. No category refiner or evidence
+of an applied category filter was found. The fourth linked root,
+an `0x08b0` slot, contains no such document.

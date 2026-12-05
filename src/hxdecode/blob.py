@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
 import struct
 from typing import Iterator
 
@@ -10,6 +11,7 @@ from lz4.block import LZ4BlockError, decompress
 
 from hxdecode.constants import DATA_PAGE_TYPE, PAGE_SIZE, SLOT_SIZE
 from hxdecode.decompress import _lz4_block_decompress_lenient
+from hxdecode.extract import extract_utf16le_strings
 from hxdecode.mixed import decode_small_metadata_reference
 from hxdecode.parser import HxStoreFile, PageType
 
@@ -160,6 +162,33 @@ def decode_prefix_eight_header_id(payload: bytes) -> int | None:
     if candidate and all(struct.unpack_from("<I", payload, p)[0] == candidate for p in (59, 67)):
         return candidate
     return None
+
+
+def iter_prefix_eight_refiner_documents(payload: bytes, root_id: int):
+    """Read complete UTF-16LE search-refiner objects from an identified root."""
+    if not root_id or decode_prefix_eight_header_id(payload) != root_id:
+        return
+    for text in extract_utf16le_strings(payload):
+        start = text.find("{")
+        if start < 0 or len(text) > 16_384:
+            continue
+        raw = text[start:]
+        try:
+            document = json.loads(raw)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(document, dict) or not {"FolderRefiner", "DateTimeReceivedRefiner"} <= document.keys():
+            continue
+        if any(
+            not key.endswith("Refiner") or not isinstance(value, dict)
+            or not isinstance(value.get("Field"), str) or not isinstance(value.get("FieldName"), str)
+            for key, value in document.items()
+        ):
+            continue
+        token = raw.encode("utf-16-le") + bytes(2)
+        offset = payload.find(token, 71)
+        if offset >= 0:
+            yield offset, document
 
 
 def corroborate_prefix_eight_member(payload: bytes, root_id: int, member_id: int) -> int | None:

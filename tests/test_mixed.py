@@ -490,3 +490,18 @@ def test_prefix_eight_member_checks_root_and_complete_repeated_field_group():
     assert corroborate_prefix_eight_member(payload, 43, 57) is None
     payload[503] = 58
     assert corroborate_prefix_eight_member(payload, 42, 57) is None
+
+
+def test_prefix_eight_refiner_documents_require_typed_shape_and_termination():
+    from hxdecode.blob import iter_prefix_eight_refiner_documents
+
+    blob = bytearray(200)
+    blob[0] = 8
+    for offset in (39, 59, 67):
+        struct.pack_into("<I", blob, offset, 42)
+    refiner = '{"FolderRefiner":{"Field":"folder","FieldName":"Folder"},' \
+              '"DateTimeReceivedRefiner":{"Field":"received","FieldName":"Received"}}'
+    blob.extend(refiner.encode("utf-16-le") + b"\0\0")
+    assert [offset for offset, _ in iter_prefix_eight_refiner_documents(blob, 42)] == [200]
+    assert list(iter_prefix_eight_refiner_documents(blob[:-2], 42)) == []
+    assert list(iter_prefix_eight_refiner_documents(blob, 43)) == []
