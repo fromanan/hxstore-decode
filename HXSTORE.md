@@ -1672,3 +1672,21 @@ Its body hash appeared in the known secondary field at offset 1675,
 and the payload contained no recognized competing network message
 ID. The alternate corroboration path requires all three timestamps
 and does not extend to the secondary field at offset 2445.
+
+### Standalone legacy category definitions
+
+The observed `.olk15Category` files carry a fixed 12-byte signature,
+the same record ID at offsets 12 and 108, six raw color bytes at
+112, and a UTF-16LE name at 118. The length field at offset 72
+counts name bytes, and the observed trailer is 68 bytes.
+`decode_legacy_category` validates the layout without inferring
+the color encoding or category membership.
+
+All eight files matched their legacy SQLite definitions on record
+ID, name, and raw color. The legacy mail category join remains
+empty. The one legacy contact-category row did not join to a
+catalog definition by category record ID. The two ancillary SQLite
+files held lock and settings tables. An additional literal scan of
+the profile's legacy records, root logs, telemetry and configuration
+companions produced no New Outlook master catalog IDs and found
+local category names only in the known OMC category catalog.
