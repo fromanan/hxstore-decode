@@ -1,7 +1,7 @@
 """Index rich HxStore blob bodies by exact message identity and timestamp."""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from html import unescape
 from pathlib import Path
 import re
@@ -14,6 +14,7 @@ from hxdecode.body import (
     message_id_candidates, read_efm_body,
 )
 from hxdecode.files import resolve_profile_file
+from hxdecode.mail_scan import iter_mail_url_scan_metadata, parse_url_write_time
 from hxdecode.mixed import decode_mixed_header
 from hxdecode.extract import decode_rich_message_times, extract_dotnet_timestamp, extract_utf16le_strings
 
@@ -50,6 +51,27 @@ def decode_rich_blob_record_id(blob: BlobDecode) -> int | None:
     if not ident or any(struct.unpack_from("<I", data, offset)[0] != ident for offset in (59, 67, 87, 107)):
         return None
     return ident if rich_blob_message_class(prefix, extract_utf16le_strings(data)) else None
+
+
+def corroborate_rich_blob_envelope(payload, strings, message_id, received_at):
+    """Check the ID position and the separate URL-scan clock in rich mail."""
+    ids = message_id_candidates(strings)
+    matches = 0
+    for index, token in enumerate(strings):
+        if token != "IPM.Note":
+            continue
+        for candidate in strings[index + 1:index + 3]:
+            if candidate not in ids:
+                break
+            if candidate == message_id:
+                matches += 1
+    if matches != 1:
+        return False
+    observations = list(iter_mail_url_scan_metadata(payload))
+    if len(observations) != 1:
+        return False
+    clock = parse_url_write_time(observations[0].url_write_time)
+    return clock is not None and abs((clock.replace(tzinfo=timezone.utc) - received_at).total_seconds()) < 60
 
 
 def decode_blob_body_reference(record_id: int, payload: bytes) -> int | None:

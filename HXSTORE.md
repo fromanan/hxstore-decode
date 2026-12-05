@@ -2012,3 +2012,13 @@ binary send, receive, or display timestamp matched the same
 second in 1,080 physical records. The parser preserves the
 normalized clock time without attaching a timezone or treating
 it as a message timestamp.
+
+An unindexed complete mail blob can corroborate its envelope
+when the confirmed Internet Message-ID occurs once among the
+first two identifier fields after an `IPM.Note` marker. The
+URL-scan clock, interpreted as UTC for comparison, must also
+fall within 60 seconds of the independently observed receive
+time. The importer combines this with exact send, receive and
+display timestamps, a unique repeated local record ID, folder
+membership and absence of conflicting index or item identities.
+The scan clock does not replace the verified message timestamps.

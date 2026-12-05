@@ -273,3 +273,22 @@ def test_referenced_meeting_requires_class_times_and_full_preview_phrase(monkeyp
     assert lookup(item.offset, "IPM.Note", MSG_ID, WHEN, sent, WHEN, phrase) is None
     assert lookup(item.offset, marker, MSG_ID, WHEN + timedelta(seconds=1), sent, WHEN, phrase) is None
     assert lookup(item.offset, marker, MSG_ID, WHEN, sent, WHEN, phrase + " Changed.") is None
+
+
+def test_rich_envelope_requires_adjacent_message_id_and_close_scan_clock():
+    import base64
+    import json
+    from datetime import datetime, timezone
+    from hxdecode.blob_body import corroborate_rich_blob_envelope
+
+    fields = {
+        "IsUrlBeingScanned": "", "UrlWriteTime": "12/4/2026 1:02:03 PM",
+        "ASDirectionality": "1", "PhishEdu": "0", "MsgScanSuspicionLevel": "0",
+    }
+    token = base64.b64encode(json.dumps(fields, separators=(",", ":")).encode()).decode()
+    mid = "<mail@example.test>"
+    receive = datetime(2026, 12, 4, 13, 2, tzinfo=timezone.utc)
+    payload = token.encode("utf-16-le")
+    assert corroborate_rich_blob_envelope(payload, ["IPM.Note", "<related@example.test>", mid], mid, receive)
+    assert not corroborate_rich_blob_envelope(payload, ["IPM.Note", "other", mid], mid, receive)
+    assert not corroborate_rich_blob_envelope(payload, ["IPM.Note", mid], mid, receive.replace(minute=0))
