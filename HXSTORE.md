@@ -4241,3 +4241,18 @@ The other eight use a different pair. The integration preserves
 the verified fields in `hxstore_compact_folder_time_entries`
 without substituting their timestamps for message send time or
 treating each occurrence as a distinct mail item.
+
+The compact entries also contain two repeat-validated local IDs.
+The first occurs at offsets 211, 231, 611, and 639 after the
+mail class. The second occurs at 323, 343, 371, 391, 419, 439,
+515, and 535. The first agrees with an independently recovered
+mail record ID. The second agrees with a body-source record ID
+or with the primary local record ID of an independently recovered
+mail item. Agreement also requires the same root and folder and
+an exact recovered timestamp. The importer exposes a link only
+when these checks select one canonical message. Both references
+matched in 111 entries, the first alone in 823, and the second
+alone in 265. The remaining 33 lack a corroborated complete
+message. The `explorer_compact_entry_message_links` view retains
+which references matched without turning the enclosing record
+into a copy of any one message.

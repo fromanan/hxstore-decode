@@ -300,8 +300,15 @@ def test_compact_folder_time_entry_requires_repeated_clock_and_folder_root():
     for at in (anchor - 24, anchor - 8):
         struct.pack_into("<I", payload, at, root)
     struct.pack_into("<IIII", payload, anchor + 316, folder, 0, 2, root)
+    for offsets, value in (((211, 231, 611, 639), 301), ((323, 343, 371, 391, 419, 439, 515, 535), 401)):
+        for offset in offsets:
+            struct.pack_into("<I", payload, marker + offset, value)
     assert list(iter_compact_folder_time_entries(0x108F1, payload)) == [
-        (marker, decode_datetime_ticks(ticks), root, folder)
+        (marker, decode_datetime_ticks(ticks), root, folder, 301, 401)
+    ]
+    payload[marker + 639] = 0
+    assert list(iter_compact_folder_time_entries(0x108F1, payload)) == [
+        (marker, decode_datetime_ticks(ticks), root, folder, None, 401)
     ]
     payload[anchor - 8] = 0
     assert list(iter_compact_folder_time_entries(0x108F1, payload)) == []

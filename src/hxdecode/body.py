@@ -514,7 +514,7 @@ def iter_batch_mail_previews(record_format: int, payload: bytes) -> Iterator[Bat
 
 
 def iter_compact_folder_time_entries(record_format: int, payload: bytes):
-    """Read bounded class, repeated clock and folder fields in compact slot entries."""
+    """Read repeated clock, folder and local reference fields in compact slot entries."""
     if record_format not in (0x104F5, 0x108F1) or payload[:4] != b"\x01\0\0\0":
         return
     for match in re.finditer(re.escape("IPM.Note".encode("utf-16-le")), payload):
@@ -531,7 +531,12 @@ def iter_compact_folder_time_entries(record_format: int, payload: bytes):
                 or payload[anchor - 24:anchor - 20] != payload[anchor + 328:anchor + 332]
                 or payload[anchor - 8:anchor - 4] != payload[anchor + 328:anchor + 332]):
             continue
-        yield match.start(), timestamp, root, folder
+        ids = []
+        for offsets in ((211, 231, 611, 639), (323, 343, 371, 391, 419, 439, 515, 535)):
+            fields = {struct.unpack_from("<I", payload, match.start() + at)[0] for at in offsets}
+            value = next(iter(fields)) if len(fields) == 1 and not fields.intersection({0, root, folder}) else None
+            ids.append(value)
+        yield match.start(), timestamp, root, folder, *ids
 
 
 OPEN_BODY_FRAGMENT_END = 0xFFFFFFFF
