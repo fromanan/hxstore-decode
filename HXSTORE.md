@@ -3205,3 +3205,10 @@ failure, and missing decoded bytes. In the refreshed store, six were
 format `0x02b0` and two were `0x03b0`. Seven lacked 9–68 decoded
 bytes. The remaining `0x02b0` slot stopped at a zero back-reference
 and lacked 15,959 bytes.
+
+A follow-up checked all eight mail-marked mismatches against intact
+slot and blob payloads in the same profile. None matched both the
+entire decoded prefix and declared output length, even when the slot
+record ID requirement was relaxed. Feeding successive prefixes of
+physical padding through the end of the final occupied slot also
+produced zero complete, exact-length decodes.
