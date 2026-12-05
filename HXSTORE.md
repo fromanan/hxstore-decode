@@ -2960,3 +2960,18 @@ gap throughout the recovered sequence. The remaining 14 dates fell
 on two weekdays with mixed gaps. Only the 22-date group had a
 matching clean ID in sync. The available sync logs contained no
 non-weekly recurrence patterns that could corroborate these dates.
+
+A later snapshot contained 62 recognized category ID pair candidates.
+Seven coincided with catalog blobs. None coincided with a cached
+message, a verified metadata-to-body link, a calendar event link, or
+a physical GlobalObjectId source.
+
+A separate textual audit verified all 449 decoded payloads containing
+a dated GlobalObjectId. Every payload contained an ASCII or UTF-16LE
+substring matching at least one of the six numeric OMC category IDs.
+None contained one as a standalone hexadecimal token. In 448 payloads
+all such matches fell inside validated GlobalObjectId text spans.
+In the remaining payload, the extra UTF-16LE substring was also part of
+a longer hexadecimal sequence. Unbounded string searches can therefore
+produce apparent category matches on calendar records with no
+independent category field.
