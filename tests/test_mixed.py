@@ -65,6 +65,16 @@ def test_mixed_chain_repeated_ids_find_complete_groups_at_variable_offsets():
     ]
 
 
+def test_mixed_chain_02a5_requires_all_eight_repeated_fields():
+    slot = header(0x02A5) + bytes(320)
+    struct.pack_into("<II", slot, 8, 5, len(slot) - 8)
+    for delta in (0, 20, 112, 140, 160, 188, 208, 236):
+        struct.pack_into("<I", slot, 144 + delta, 57)
+    assert list(iter_mixed_chain_repeated_ids(17, slot, {57}, source_kind="record_slot")) == [(57, 144)]
+    struct.pack_into("<I", slot, 380, 58)
+    assert list(iter_mixed_chain_repeated_ids(17, slot, {57}, source_kind="record_slot")) == []
+
+
 def test_section_headers_require_validated_envelope_and_bounded_matching_lengths():
     import struct
     from hxdecode.mixed import MixedSectionHeader, iter_mixed_section_headers

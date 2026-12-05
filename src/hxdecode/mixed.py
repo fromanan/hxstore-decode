@@ -71,15 +71,21 @@ def decode_mixed_chain_repeated_id(record_id: int, data: bytes, *, source_kind: 
 
 
 def iter_mixed_chain_repeated_ids(record_id: int, data: bytes, candidate_ids, *, source_kind: str):
-    """Find the first four-field group for each independently known candidate ID."""
+    """Find the first complete repeated field group for each known candidate ID."""
     header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)
-    if header is None or header.object_type != 0x02A8 or len(data) < 208:
+    if header is None:
+        return
+    distances = {
+        0x02A8: (20, 112, 140),
+        0x02A5: (20, 112, 140, 160, 188, 208, 236),
+    }.get(header.object_type)
+    if distances is None or len(data) < 64 + distances[-1] + 4:
         return
     for candidate in sorted(set(candidate_ids) - {0, record_id, header.account_root_id}):
         encoded = struct.pack("<I", candidate)
         start = 64
-        while (offset := data.find(encoded, start, len(data) - 140)) >= 0:
-            if all(data[offset + delta:offset + delta + 4] == encoded for delta in (20, 112, 140)):
+        while (offset := data.find(encoded, start, len(data) - distances[-1])) >= 0:
+            if all(data[offset + delta:offset + delta + 4] == encoded for delta in distances):
                 yield candidate, offset
                 break
             start = offset + 1
