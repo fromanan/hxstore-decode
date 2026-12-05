@@ -3109,3 +3109,14 @@ time differed in all three cases, and the search records did not
 supply comparable thread IDs. None had a verified message-copy link
 or a retained body for the exact item. They remain candidate links
 rather than recovered search-header bodies.
+
+A second pass found preview-linked competing records whose cached
+rows lacked the body record ID. Their exact blob addresses had
+repeated body IDs independently corroborated by metadata references.
+Using that evidence to revalidate the competing bodies made 15
+additional local mail bodies eligible for import. Their competing
+record had a different anchored primary ID and different envelope.
+One newly eligible body also shared the primary ID, sent time, and
+verified folder with a search-only header. Its display and receipt
+times differed, and the search item lacked the independent evidence
+needed to assign its remote item identity.
