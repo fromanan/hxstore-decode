@@ -2797,3 +2797,19 @@ sanitized HTML, meeting class, and folder matched one cached record.
 Its sent and received times differed, and the cached record supplied
 no matching message ID. The importer leaves all three ownership
 relationships unresolved.
+
+### Invalid-LZ4 blob prefixes
+
+A read-only audit examined six blob candidates rejected by strict LZ4
+decoding. Three stopped at a bad offset and three at a zero offset.
+Their decoded prefixes spanned 976 to 1,958 bytes. Four retained a
+recognized record ID, but none had a verified index link at its
+physical address.
+
+Two zero-offset candidates retained an `IPM.Note` marker and the first
+34 characters of an HTML fragment. Both had a repeated record ID
+referenced by local metadata. Neither contained closed HTML, a
+Message-ID, a recoverable send time, or a folder pointer. One shared
+its local record ID with a cached slot, whose sanitized body did not
+contain the fragment. These prefixes remain physical evidence and do
+not establish another complete body or message.
