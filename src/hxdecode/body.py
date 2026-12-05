@@ -12,6 +12,7 @@ import re
 import struct
 import zlib
 from dataclasses import dataclass
+from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterator
@@ -19,7 +20,7 @@ from urllib.parse import unquote
 
 from hxdecode.constants import MSG_DATA_ID_OFFSETS
 from hxdecode.decompress import decode_store_record
-from hxdecode.extract import extract_utf16le_strings
+from hxdecode.extract import DOTNET_SENTINEL, decode_datetime_ticks, decode_rich_message_times, extract_utf16le_strings
 from hxdecode.files import resolve_profile_file
 from hxdecode.parser import HxStoreFile
 
@@ -449,6 +450,10 @@ class BatchMailPreview:
     subject: str
     sender_address: str
     sender_name: str
+    bracketed_time_offset: int | None = None
+    bracketed_at: datetime | None = None
+    earlier_at: datetime | None = None
+    adjacent_at: datetime | None = None
 
 
 _BATCH_SENDER = re.compile(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+")
@@ -475,4 +480,13 @@ def iter_batch_mail_previews(record_format: int, payload: bytes) -> Iterator[Bat
             offset = match.start()
             if offset not in seen_offsets and payload.startswith(sender, match.end() + _BATCH_ENVELOPE_PADDING):
                 seen_offsets.add(offset)
-                yield BatchMailPreview(offset, mid, preview, subject, address, name)
+                anchor = match.end() + 319
+                times = None
+                if payload.startswith(DOTNET_SENTINEL, anchor):
+                    times = decode_rich_message_times(record_format, payload[anchor:anchor + 560])
+                if times and times.received_at and times.sent_at and times.sent_at <= times.received_at:
+                    adjacent = decode_datetime_ticks(struct.unpack_from("<Q", payload, anchor + 96)[0])
+                    yield BatchMailPreview(offset, mid, preview, subject, address, name,
+                                           anchor + 8, times.received_at, times.sent_at, adjacent)
+                else:
+                    yield BatchMailPreview(offset, mid, preview, subject, address, name)

@@ -219,3 +219,32 @@ def test_batch_preview_requires_repeated_subject_and_framed_sender():
     assert [row.offset for row in body.iter_batch_mail_previews(0x106F0, payload * 2)] == [0, len(payload)]
     assert list(body.iter_batch_mail_previews(0x106F0, envelope + bytes(1742) + sender)) == []
     assert list(body.iter_batch_mail_previews(0x02B0, payload)) == []
+
+
+def test_batch_preview_timestamps_require_bracketing_and_repeated_value():
+    from datetime import datetime, timezone
+    from hxdecode.extract import DOTNET_SENTINEL
+
+    envelope = utf16_strings("IPM.Note", "<fixture@example.test>", "Preview", "Subject", "Subject")[:-2]
+    sender = utf16_strings("sender@example.test", "Sender")
+    padding = bytearray(1740)
+    anchor = 319
+    display = datetime(2026, 12, 4, 13, 10, tzinfo=timezone.utc)
+    earlier = display.replace(minute=9)
+    epoch = datetime(1, 1, 1, tzinfo=timezone.utc)
+
+    def ticks(time):
+        elapsed = time - epoch
+        return (elapsed.days * 86400 + elapsed.seconds) * 10000000
+
+    padding[anchor:anchor + 8] = DOTNET_SENTINEL
+    padding[anchor + 16:anchor + 24] = DOTNET_SENTINEL
+    for offset, time in ((8, display), (96, display), (448, earlier), (552, display)):
+        struct.pack_into("<Q", padding, anchor + offset, ticks(time))
+    preview, = body.iter_batch_mail_previews(0x106F0, envelope + padding + sender)
+    assert preview.bracketed_time_offset == len(envelope) + anchor + 8
+    assert (preview.bracketed_at, preview.earlier_at, preview.adjacent_at) == (display, earlier, display)
+
+    struct.pack_into("<Q", padding, anchor + 552, ticks(earlier))
+    preview, = body.iter_batch_mail_previews(0x106F0, envelope + padding + sender)
+    assert preview.bracketed_at is None and preview.earlier_at is None

@@ -2041,3 +2041,13 @@ and records the offset of each entry. Multiple entries can belong
 to the same physical slot. Where one matched a separate typed
 header, its preview, subject, address and name agreed exactly.
 The remaining entries do not establish complete-body provenance.
+
+The batched preview's 1,740-byte block also carries the observed
+.NET sentinel at offset 319, repeated at 335. The value between
+them at 327 is repeated at 871, and the timestamp at 767 is
+earlier or equal. Offset 415 carries another timestamp. The
+bracket and repeat check passed on 673 of 679 decoded entries in
+one snapshot. Among the linked messages, the bracketed timestamp
+followed the cached receipt order but often differed from the
+receipt timestamp. The decoder preserves the batch fields as
+separate observations.
