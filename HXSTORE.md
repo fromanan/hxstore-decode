@@ -1506,3 +1506,18 @@ substring of a `CalendarItemReferenceId` value. None was a full
 field value or attribute. These checks rule out those apparent
 text matches as email category evidence in this snapshot. Encoded
 membership and other binary representations remain open.
+
+### Local attachment coverage by message
+
+The cache's per-message audit found 1,803 available path references
+and 41 missing path references across 39 messages. Another 43 messages
+had sync descriptors without decoded paths. Of 1,902 sync descriptors
+on logical messages, 1,737 linked to local files through the corroborated
+attachment identity view. The file inventory also contained 153 files
+without a decoded attachment reference.
+
+An exact case-insensitive filename comparison used the decoded section
+name when available and otherwise the path basename. None of the missing
+references matched a filename in the inventoried files. This comparison
+does not establish whether renamed files or other storage locations hold
+the same attachment bytes.
