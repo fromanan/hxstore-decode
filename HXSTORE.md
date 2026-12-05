@@ -3367,3 +3367,9 @@ Message-ID, Received, MIME-Version, Return-Path, or
 Authentication-Results marker in ASCII or UTF-16LE in the complete
 decoded slots and blobs. It also found no Message-ID/From/Date
 envelope block in those representations.
+
+The refreshed canonical cache preserved sent and received timestamps
+for 4,483 of 4,563 messages. All 4,084 messages with both local and
+sync values agreed exactly on both timestamps. The remaining 80 mail
+slots had display-time anchors but none passed the corroborated
+send/receive layout, even when the format restriction was relaxed.
