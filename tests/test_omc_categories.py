@@ -65,3 +65,28 @@ def test_id_pair_locator_requires_both_words_and_exact_spacing():
     assert list(iter_omc_category_id_pairs(b"x" + paired + malformed, [category])) == [
         (category.category_id, 1),
     ]
+
+
+def test_decodes_length_framed_hxstore_category_without_companion_catalog():
+    from hxdecode.omc_categories import HxStoreCategoryCatalogEntry, iter_hxstore_category_catalog_entries
+
+    name = "Fixture category"
+    label = name.encode("utf-16-le")
+    size = len(label)
+    entry = bytearray(57 + size)
+    entry[:8] = (0x12).to_bytes(8, "little")
+    entry[12:16] = (size + 5).to_bytes(4, "little")
+    entry[16:19] = (size + 2).to_bytes(3, "little")
+    entry[19:24] = bytes.fromhex("8000000000")
+    entry[24:26] = (size + 5).to_bytes(2, "little")
+    entry[26:33] = bytes.fromhex("00800000000008")
+    entry[44:52] = (0x12).to_bytes(8, "big")
+    # Also verify the repeated marker doesn't create a second entry.
+    prefix = b"\x06\x00\x00\x00"
+    framed = prefix + entry + label + b"\0\0"
+    assert list(iter_hxstore_category_catalog_entries(framed)) == [
+        HxStoreCategoryCatalogEntry("0000000000000012", name, len(prefix), len(prefix) + len(entry))
+    ]
+    assert list(iter_hxstore_category_catalog_entries(framed[:-2])) == []
+    entry[51] = 0x13
+    assert list(iter_hxstore_category_catalog_entries(prefix + entry + label + b"\0\0")) == []

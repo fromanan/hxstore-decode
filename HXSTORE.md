@@ -1942,3 +1942,14 @@ none also carried a typed mail header or body element. The
 categories linked to calendar items remain the positive evidence
 for category assignments in this snapshot. New Outlook mail
 category assignments remain unverified.
+
+The prefix-six catalog blob can also be decoded without
+`category.cfg`. From the beginning of each entry, a 32-bit
+length at offset 12 and a 16-bit length at offset 24 hold the
+UTF-16LE label byte count plus five. The three bytes at offset
+16 hold the label byte count plus two. The decoder checks the
+surrounding markers, both category ID words, and the terminating
+null. It recovers all six labels and IDs at the same offsets as
+the independent companion-catalog comparison. The observed OMC
+color code equals the numeric category ID in all six entries,
+so these samples do not establish a separate color field.

@@ -108,3 +108,49 @@ def iter_omc_category_id_pairs(payload: bytes, categories):
             if payload[offset + 44:offset + 52] == second:
                 yield ident, offset
             cursor = offset + 1
+
+
+@dataclass(frozen=True, slots=True)
+class HxStoreCategoryCatalogEntry:
+    category_id: str
+    name: str
+    entry_offset: int
+    label_offset: int
+
+
+_HXSTORE_CATALOG_PREFIX = b"\x06\x00\x00\x00"
+_HXSTORE_LENGTH_MARKER = bytes.fromhex("8000000000")
+_HXSTORE_ENTRY_TAIL = bytes.fromhex("00800000000008")
+
+
+def iter_hxstore_category_catalog_entries(payload: bytes):
+    """Decode length-framed catalog entries from the observed prefix-six layout."""
+    if not payload.startswith(_HXSTORE_CATALOG_PREFIX):
+        return
+    cursor = 23
+    while (marker := payload.find(_HXSTORE_LENGTH_MARKER, cursor)) >= 0:
+        cursor = marker + 1
+        entry = marker - 19
+        name_size = int.from_bytes(payload[entry + 16:marker], "little") - 2
+        if name_size < 2 or name_size % 2 or name_size > 4096:
+            continue
+        if (
+            payload[entry + 12:entry + 16] != (name_size + 5).to_bytes(4, "little")
+            or payload[entry + 24:entry + 26] != (name_size + 5).to_bytes(2, "little")
+            or payload[entry + 26:entry + 33] != _HXSTORE_ENTRY_TAIL
+        ):
+            continue
+        identifier = int.from_bytes(payload[entry:entry + 8], "little")
+        category_id = f"{identifier:016x}"
+        if not category_id.isdecimal() or payload[entry + 44:entry + 52] != identifier.to_bytes(8, "big"):
+            continue
+        label = entry + 57 + name_size
+        end = label + name_size
+        if payload[end:end + 2] != b"\0\0":
+            continue
+        try:
+            name = payload[label:end].decode("utf-16-le")
+        except UnicodeError:
+            continue
+        if name and name.isprintable() and name.strip() == name:
+            yield HxStoreCategoryCatalogEntry(category_id, name, entry, label)
