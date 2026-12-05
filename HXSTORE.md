@@ -2374,3 +2374,16 @@ body. A read-only scan of those records found zero corroborated
 category ID pairs, including in the three overlapping spans. Another
 24 metadata records resolved to physical body locations shared by
 several cached messages, leaving their message links ambiguous.
+
+### Invalid sequential blob prefixes
+
+Six blob candidates fail strict raw LZ4 decoding. A bounded prefix
+diagnostic found three zero offsets and three back-references beyond
+the available output. Four prefixes retain a recognized embedded
+record ID, but none provides closed HTML or a complete typed metadata
+reference. Two same-ID copies were found in sequentially decoded blobs.
+Neither agreed on both the declared size and the decoded prefix. Trying
+the available trailing bytes within the last occupied slot did not
+produce a complete decode for any of the six. The original candidates
+remain invalid, with the stop reason and prefix evidence available for
+future comparisons.

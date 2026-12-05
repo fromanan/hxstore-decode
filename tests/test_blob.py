@@ -54,6 +54,19 @@ def test_invalid_header_does_not_hide_next_slot(tmp_path):
     assert [item.status for item in result] == ["invalid_lz4", "decoded"]
 
 
+def test_invalid_blob_exports_prefix_diagnostics_without_payload(tmp_path):
+    prefix = bytearray(71)
+    struct.pack_into("<I", prefix, 0, 1)
+    for offset in (39, 59, 67):
+        struct.pack_into("<I", prefix, offset, 123)
+    compressed = b"\xf0" + bytes([len(prefix) - 15]) + prefix + b"\0\0trailer"
+    with store_with(tmp_path, header(len(compressed), 200) + compressed) as store:
+        [result] = iter_blob_decodes(store)
+    assert result.status == "invalid_lz4" and result.payload is None
+    assert (result.decoded_prefix_bytes, result.failure_reason, result.prefix_record_id) == (71, "zero_offset", 123)
+    assert result.compressed_bytes_remaining == len(b"trailer")
+
+
 def test_rejects_short_output_and_bounded_sizes(tmp_path):
     payload = b"Short fixture payload"
     encoded = compress(payload, store_size=False)

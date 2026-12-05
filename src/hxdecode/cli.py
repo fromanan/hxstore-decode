@@ -405,6 +405,10 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
         if objects:
             for blob in iter_blob_decodes(store):
                 object_counts[f"blob_status_{blob.status}"] += 1
+                if blob.failure_reason:
+                    object_counts[f"blob_failure_{blob.failure_reason}"] += 1
+                if blob.prefix_record_id is not None:
+                    object_counts["blob_failure_with_prefix_record_id"] += 1
                 if blob.status == "decoded" and blob.payload and decode_folder_guid_tail(blob.payload):
                     object_counts["blob_folder_guid_tail_layout"] += 1
                 parsed = decode_blob_header(blob)

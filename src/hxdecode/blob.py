@@ -9,6 +9,7 @@ from typing import Iterator
 from lz4.block import LZ4BlockError, decompress
 
 from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
+from hxdecode.decompress import _lz4_block_decompress_lenient
 from hxdecode.mixed import decode_small_metadata_reference
 from hxdecode.parser import HxStoreFile, PageType
 
@@ -30,6 +31,10 @@ class BlobDecode:
     payload: bytes | None = field(default=None, repr=False)
     first_non_blob_page: int | None = None
     overlap_has_declared_length: bool | None = None
+    decoded_prefix_bytes: int | None = None
+    failure_reason: str | None = None
+    compressed_bytes_remaining: int | None = None
+    prefix_record_id: int | None = None
 
 
 def iter_blob_decodes(
@@ -98,7 +103,16 @@ def iter_blob_decodes(
                 )
                 continue
             if payload is None:
-                yield BlobDecode(offset, compressed_size, declared_size, "invalid_lz4")
+                prefix, consumed, error = _lz4_block_decompress_lenient(compressed, declared_size)
+                reason = error.partition(":")[0] if error else (
+                    "input_exhausted" if len(prefix) < declared_size else "strict_decode_rejected"
+                )
+                yield BlobDecode(
+                    offset, compressed_size, declared_size, "invalid_lz4",
+                    decoded_prefix_bytes=len(prefix), failure_reason=reason,
+                    compressed_bytes_remaining=compressed_size - consumed,
+                    prefix_record_id=decode_prefix_one_record_id(prefix) or decode_repeated_blob_record_id(prefix),
+                )
                 continue
             if len(payload) != declared_size:
                 yield BlobDecode(offset, compressed_size, declared_size, "length_mismatch")
