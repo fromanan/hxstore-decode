@@ -2755,3 +2755,18 @@ file. It had a confirmed Internet Message-ID and non-truncated sync
 hash. The typed sources containing that ID yielded one external path,
 which was absent from the EFMData inventory. No complete cached
 message in the account had the same non-truncated hash.
+
+### Unowned attachment file evidence
+
+A read-only local inventory found 189 files without a decoded cached
+message owner. Of these, 36 had a decoded path reference and 153 had
+no reference. None had a typed section attachment ID or an established
+exact or timestamp-based attachment identity.
+
+Comparing these files with unlinked header-only attachment downloads
+produced 2,989 equal-size pairs across 136 paths and 339 attachment
+IDs. No pair had both file timestamps within one second of the
+acknowledged download. No header-only descriptor shared its exact
+account and attachment ID with a downloadable cached descriptor, and
+no verified message-copy link connected it to a downloadable descriptor.
+File length alone leaves ownership unresolved.
