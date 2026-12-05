@@ -3561,3 +3561,18 @@ distinct directed pairs. No source had conflicting values across
 copies, and no pair pointed back. The field is recoverable as a local
 folder-record relationship. Its role in mailbox identity and folder
 hierarchy remains unverified.
+
+The 90 alternate-ID pairs form a one-to-one mapping with disjoint
+source and target sets. Every source copy had one header entry.
+Every target copy had four and repeated its own ID at byte 36.
+None of the target copies contained the source ID, and no source
+and target payload matched in size or in the bytes after the mixed
+header. This distinguishes the two physical record layouts.
+
+Of the 90 targets, 45 matched a mailbox catalog entry and its sync
+bridge, 16 matched a canonical message's folder pointer, and 35
+matched the reconstructed root membership inventory. None of the
+90 sources matched any of those inventories. The byte-36 link
+therefore points toward the record used for folder identity in
+these verified controls. It supplies neither a new sync ID nor a
+parent edge for the uncataloged targets.
