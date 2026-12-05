@@ -1580,3 +1580,17 @@ A counts-only scan of the expanded payloads found the literal
 `Categories`, `CategoryName`, nor `Keywords` appeared in ASCII
 or UTF-16LE. These token counts do not establish message ownership
 or rule out structurally encoded category fields.
+
+The expanded-payload scan for the six verified local OMC catalog
+labels found zero ASCII or UTF-16LE matches in the original 6,240
+frames. A control using immutable, network, and Internet Message-ID
+representations for 24 cached messages also returned zero matches.
+This was a sampled identity check and does not rule out identities
+encoded differently.
+
+The decoder can also validate a frame starting at the end of a
+corroborated frame when the successor marker is unavailable. It
+requires the full declared frame to fit in the gap and the LZ4
+block to consume the declared bytes and expand to the exact
+length. This recovered two additional frames in each companion,
+bringing decoded coverage to 3,319 and 2,925 frames.

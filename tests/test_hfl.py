@@ -32,3 +32,23 @@ def test_hfl_payload_validates_repeated_length_and_complete_lz4():
     assert decode_hfl_payload(data, frame) == payload
     assert decode_hfl_payload(data[:-1], frame) is None
     assert decode_hfl_payload(data[:20] + bytes(4) + data[24:], frame) is None
+
+
+def test_hfl_decoded_iterator_checks_tail_at_a_verified_boundary():
+    from hxdecode.hfl import iter_decoded_hfl_frames
+
+    payload = b"fixture"
+    expanded = 40 + len(payload)
+    size = expanded + 1
+    frame = (
+        struct.pack("<7I", size, expanded, 0, 0, 2, expanded, 2)
+        + b"\xde\xad\xbe\xef" + struct.pack("<2I", 0, 40)
+        + bytes([len(payload) << 4]) + payload
+    )
+    assert list(iter_decoded_hfl_frames(frame * 2 + b"trailer")) == [
+        (HflFrame(0, size), payload),
+        (HflFrame(size, size), payload),
+    ]
+    assert list(iter_decoded_hfl_frames(frame + frame[:-1])) == [
+        (HflFrame(0, size), payload),
+    ]

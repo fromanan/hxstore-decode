@@ -57,3 +57,29 @@ def decode_hfl_payload(data: bytes, frame: HflFrame) -> bytes | None:
     if error is None and consumed == len(compressed) and len(decoded) == expected:
         return decoded
     return None
+
+
+def iter_decoded_hfl_frames(data: bytes) -> Iterator[tuple[HflFrame, bytes]]:
+    """Yield validated payloads, including complete frames after verified boundaries."""
+    following = None
+    for frame in iter_hfl_frames(data):
+        if following is not None and following < frame.offset:
+            yield from _decode_hfl_frame_at(data, following, frame.offset)
+        payload = decode_hfl_payload(data, frame)
+        if payload is not None:
+            yield frame, payload
+        following = frame.offset + frame.size
+    if following is not None:
+        yield from _decode_hfl_frame_at(data, following, len(data))
+
+
+def _decode_hfl_frame_at(data: bytes, start: int, limit: int) -> Iterator[tuple[HflFrame, bytes]]:
+    if start + 40 >= limit:
+        return
+    size = struct.unpack_from("<I", data, start)[0]
+    if start + size > limit:
+        return
+    frame = HflFrame(start, size)
+    payload = decode_hfl_payload(data, frame)
+    if payload is not None:
+        yield frame, payload
