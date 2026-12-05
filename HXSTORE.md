@@ -3177,3 +3177,11 @@ role. The unresolved CC token appeared in a different recipient
 role on 22 items. None appeared in another item's Reply-To field.
 These occurrences identify additional records to investigate without
 supplying complete independently decoded address lists.
+
+A complete prefix-four meeting body with one redacted CC token
+retained three copies of its sender address and one distinct
+address/name pair after the second meeting class marker. The same
+account token independently mapped to that address on another
+message. The importer contributes the bounded meeting pair as a
+second witness, leaving role and conflict handling to the existing
+multi-item token resolver.
