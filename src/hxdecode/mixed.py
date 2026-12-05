@@ -138,3 +138,15 @@ def has_small_metadata_slot_identity(record_id: int, payload: bytes) -> bool:
     if not 0 < record_id <= 0xffffffff or len(payload) < 71 or payload[:4] != b"\x01\0\0\0":
         return False
     return all(struct.unpack_from("<I", payload, offset)[0] == record_id for offset in (39, 59, 67))
+
+
+def decode_small_metadata_reference(record_id: int, payload: bytes) -> int | None:
+    """Read an observed repeated non-self identifier from a 0x0150 slot."""
+    if len(payload) < 119 or not has_small_metadata_slot_identity(record_id, payload):
+        return None
+    candidate = struct.unpack_from("<I", payload, 87)[0]
+    if candidate in (0, record_id):
+        return None
+    return candidate if all(
+        struct.unpack_from("<I", payload, offset)[0] == candidate for offset in (107, 115)
+    ) else None

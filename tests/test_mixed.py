@@ -129,3 +129,18 @@ def test_small_metadata_slot_requires_three_self_id_witnesses():
     assert not has_small_metadata_slot_identity(record_id, payload[:-1])
     payload[59] ^= 1
     assert not has_small_metadata_slot_identity(record_id, payload)
+
+
+def test_small_metadata_reference_requires_separate_repeated_identifier():
+    from hxdecode.mixed import decode_small_metadata_reference
+
+    payload = bytearray(119)
+    payload[0] = 1
+    for offset in (39, 59, 67):
+        payload[offset:offset + 4] = (123).to_bytes(4, "little")
+    for offset in (87, 107, 115):
+        payload[offset:offset + 4] = (456).to_bytes(4, "little")
+    assert decode_small_metadata_reference(123, payload) == 456
+    assert decode_small_metadata_reference(124, payload) is None
+    payload[107] ^= 1
+    assert decode_small_metadata_reference(123, payload) is None

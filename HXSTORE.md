@@ -1347,3 +1347,13 @@ marker. No surrounding byte position was constant across the
 markers within either file. Marker hits therefore do not establish
 record boundaries. HFL framing and field semantics remain
 unsupported.
+
+### Small metadata slot reference
+
+Of 332 format `0x0150` slots with a verified repeated self-ID,
+323 carried the same nonzero, non-self 32-bit identifier at
+offsets 87, 107, and 115. In this snapshot 92 of those references
+matched a unique length-valid `0x02B0` slot with that ID. Of those
+92 targets, 22 were also corroborated by the Cola index. The
+reference establishes a candidate relationship to a rich slot.
+The purpose of the referencing metadata remains unverified.
