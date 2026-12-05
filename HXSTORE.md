@@ -2357,3 +2357,12 @@ as metadata evidence and retains the original overlap status.
 Separate body provenance links three overlapping spans to cached bodies.
 One link came from an exact index span and two from corroborated sync
 envelopes. Sequential decoding still reports these spans as overlaps.
+
+A follow-up collected embedded IDs from sequentially decoded blobs,
+including those absent from the index. Each of the three overlapping
+metadata references resolved to one such blob. None of those three
+destinations had independent index corroboration. Across supported
+slot and blob layouts, 4,488 of 4,625 repeated references resolved to one
+physical location, including 1,089 with independent index corroboration.
+These are record relationships. Mail ownership still requires a separate
+identity check.
