@@ -905,16 +905,22 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 
 ### What Does Not Work (Yet)
 
-**Body resolution** now works for **59% of emails** via 5 tiers (inline record, blob page, object stream, EFMData .dat file, and heuristic HTML scan). The remaining ~40% are **un-synced bodies** (confirmed by the `_bodyDownloadStatus` property indicating the body was never downloaded from the server). **Timestamps** are now fully decoded (.NET ticks in a 48-byte sentinel block — see [Section 12](#12-data-encoding-details)).
+The original sample recovered 59% of bodies through five resolver paths.
+That rate applies to that sample. An unresolved body in another snapshot
+may reflect a missing download, unavailable local bytes, or an unverified
+format or ownership link. The Outlook integration reports these states
+separately in its current body coverage views. Sentinel blocks provide
+display timestamps. Verified send and received times require additional
+layout or sync evidence.
 
 | Gap | Description |
 |-----|-------------|
 | Structured property decoding | The property format within decompressed records is not decoded as structured TLV. Relies on heuristic regex extraction. |
 | Folder and category membership across profiles | Folder definitions are recoverable in some layouts. The fixed message offset is sample-specific, and category assignments require a separate decoder. |
 | Attachment-to-message association | Explicit cache paths are tied to the source record. A non-mail reference can be linked when exactly one validated MessageHeader names the identical cached path. Remaining links require structural evidence. |
-| Index page traversal | B-tree index pages are identified but not parsed; lookups require full sequential scan. |
-| Calendar event fields | Start/end times, location, attendees are not mapped. |
-| Recipient differentiation | To/CC/BCC classification is heuristic only. |
+| Index page traversal | The Cola decoder validates index nodes and the integration corroborates specific index targets. Complete traversal and current-record selection across layouts remain unverified. |
+| Calendar event fields | Typed sync observations recover event fields and participants. Complete coverage of the physical calendar layouts remains unverified. |
+| Recipient differentiation | Typed metadata and corroborated local layouts recover roles for some records. Redacted, missing, and conflicting recipient evidence remain open. |
 
 ---
 
