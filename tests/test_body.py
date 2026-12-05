@@ -279,3 +279,29 @@ def test_subject_placeholder_is_not_body_preview_in_compact_slot_formats():
     assert extract_body_preview(strings, 0x104F5) == ""
     assert extract_body_preview(strings, 0x108F1) == ""
     assert extract_body_preview(strings, 0x10013) == "Example subject"
+
+
+def test_compact_folder_time_entry_requires_repeated_clock_and_folder_root():
+    import struct
+
+    from hxdecode.body import iter_compact_folder_time_entries
+    from hxdecode.extract import DOTNET_SENTINEL, decode_datetime_ticks
+
+    payload = bytearray(800)
+    payload[0] = 1
+    marker, ticks, root, folder = 64, 638400000000000000, 101, 201
+    anchor = marker + 247
+    tag = "IPM.Note".encode("utf-16-le")
+    payload[marker:marker + len(tag)] = tag
+    for at in (anchor, anchor + 16):
+        payload[at:at + 8] = DOTNET_SENTINEL
+    for at in (anchor + 8, anchor + 456):
+        struct.pack_into("<Q", payload, at, ticks)
+    for at in (anchor - 24, anchor - 8):
+        struct.pack_into("<I", payload, at, root)
+    struct.pack_into("<IIII", payload, anchor + 316, folder, 0, 2, root)
+    assert list(iter_compact_folder_time_entries(0x108F1, payload)) == [
+        (marker, decode_datetime_ticks(ticks), root, folder)
+    ]
+    payload[anchor - 8] = 0
+    assert list(iter_compact_folder_time_entries(0x108F1, payload)) == []

@@ -513,6 +513,27 @@ def iter_batch_mail_previews(record_format: int, payload: bytes) -> Iterator[Bat
                     yield BatchMailPreview(offset, mid, preview, subject, address, name)
 
 
+def iter_compact_folder_time_entries(record_format: int, payload: bytes):
+    """Read bounded class, repeated clock and folder fields in compact slot entries."""
+    if record_format not in (0x104F5, 0x108F1) or payload[:4] != b"\x01\0\0\0":
+        return
+    for match in re.finditer(re.escape("IPM.Note".encode("utf-16-le")), payload):
+        anchor = match.start() + 247
+        if (anchor + 464 > len(payload) or payload[anchor:anchor + 8] != DOTNET_SENTINEL
+                or payload[anchor + 16:anchor + 24] != DOTNET_SENTINEL):
+            continue
+        ticks, = struct.unpack_from("<Q", payload, anchor + 8)
+        if payload[anchor + 8:anchor + 16] != payload[anchor + 456:anchor + 464]:
+            continue
+        timestamp = decode_datetime_ticks(ticks)
+        folder, zero, tag, root = struct.unpack_from("<IIII", payload, anchor + 316)
+        if (timestamp is None or zero or tag != 2 or not folder or not root or folder == root
+                or payload[anchor - 24:anchor - 20] != payload[anchor + 328:anchor + 332]
+                or payload[anchor - 8:anchor - 4] != payload[anchor + 328:anchor + 332]):
+            continue
+        yield match.start(), timestamp, root, folder
+
+
 OPEN_BODY_FRAGMENT_END = 0xFFFFFFFF
 
 

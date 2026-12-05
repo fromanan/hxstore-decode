@@ -4222,3 +4222,22 @@ literal or XML-escaped opening HTML document marker in ASCII
 or UTF-16LE. The outstanding external body file had no exact
 path or same-basename file under the active profile, and no
 other cached message in the account shared the known body hash.
+
+### Compact slot entries with independent folder and clock fields
+
+The 76 compact slot rows whose body is unavailable contain 1,205
+UTF-16LE IPM.Note markers and no exact binary match among 5,749
+observed immutable mail item IDs. A read-only comparison also found
+no exact subject, sender, folder, and display timestamp match to
+a complete cached message.
+
+At 1,182 markers, the timestamp starts at a bracketed sentinel
+247 bytes after the mail class and repeats 456 bytes after that
+sentinel. The local folder field at sentinel +316 is followed
+by a zero word, tag 2, and a nonzero root ID that also appears
+24 and eight bytes before the sentinel. In 1,174 observations
+the root and folder match the parent slot's cached folder.
+The other eight use a different pair. The integration preserves
+the verified fields in `hxstore_compact_folder_time_entries`
+without substituting their timestamps for message send time or
+treating each occurrence as a distinct mail item.
