@@ -112,3 +112,10 @@ def test_body_hash_offset_requires_supported_format_and_unique_match():
     assert body.corroborate_body_hash_offset(0x02B0, data, "2147483648") is None
     data[1671:1679] = value * 2
     assert body.corroborate_body_hash_offset(0x02B0, data, key) is None
+
+
+def test_single_secondary_hash_requires_matching_network_id():
+    payload = bytearray(2449)
+    payload[2445:2449] = (-417831).to_bytes(4, "little", signed=True)
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "-417831") is None
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "-417831", network_id_matches=True) == 2445
