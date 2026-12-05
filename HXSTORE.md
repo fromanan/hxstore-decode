@@ -1966,6 +1966,12 @@ importer retains a byte-verified payload for each attachment ID without
 selecting a physical path. Overlapping but different candidate sets
 or candidates owned by another message are excluded.
 
+The SQLite coverage view separates verified path availability from
+download availability. In the refreshed snapshot it reported 1,797
+linked local files, two downloadable retained equivalents, and 48
+unavailable descriptors. A simulated conflicting download size removed
+both retained equivalents from the downloadable count.
+
 The Outlook cache found four messages whose calendar ID matched two
 observed intervals. Verified physical header or body references selected
 one interval for two messages. The other two remain ambiguous and their
