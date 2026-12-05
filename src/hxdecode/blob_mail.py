@@ -151,12 +151,16 @@ def _meeting_sender_after_class(strings, position):
             or strings[position + 16] != sender or strings[position + 10] != strings[position + 13]
             or not name.isprintable() or name == label):
         return None
-    matches = sum(
-        strings[index:index + 2] == [sender, label]
-        and name in (strings[index - 2], strings[index - 4])
+    matches = [
+        index
         for index in range(position + 18, len(strings) - 1)
-    )
-    return MeetingSenderWitness(sender, name, label) if matches == 1 else None
+        if strings[index:index + 2] == [sender, label]
+    ]
+    if len(matches) != 1:
+        return None
+    index, = matches
+    verified_name = name if name in (strings[index - 2], strings[index - 4]) else ""
+    return MeetingSenderWitness(sender, verified_name, label)
 
 
 def is_rich_meeting_slot(record_format, payload, strings):

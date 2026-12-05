@@ -216,6 +216,8 @@ def test_meeting_sender_after_class_requires_matching_name_and_label():
                              "recipient@example.test", name, "padding", sender, label]
     assert blob_mail._meeting_sender_after_class(strings, 0) == blob_mail.MeetingSenderWitness(sender, name, label)
     strings[-4] = "Conflicting name"
+    assert blob_mail._meeting_sender_after_class(strings, 0) == blob_mail.MeetingSenderWitness(sender, "", label)
+    strings[-1] = "Conflicting label"
     assert blob_mail._meeting_sender_after_class(strings, 0) is None
 
 
