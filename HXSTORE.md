@@ -2443,3 +2443,11 @@ name in its sender region. The cache requires agreement on all three
 values before taking the display name. The adjacent label is also
 repeated in the two records. Its field semantics remain unverified,
 and the recovered message has no subject value.
+
+A second prefix-five meeting body has a unique repeated metadata
+reference and matches a sync header by Internet Message-ID and all
+three timestamps. Its embedded folder reference agrees with the
+verified folder bridge and a dated folder membership response for
+the same item. The cache uses the meeting body with this combined
+evidence. The source also contains one inline content reference,
+which requires separate attachment evidence before display.
