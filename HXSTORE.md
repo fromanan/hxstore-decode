@@ -3092,3 +3092,12 @@ named folders. The three unnamed folders had no imported messages.
 One search-only folder had three additional headers and no sync
 catalog entry. The other two unnamed folders had exact binary ID
 occurrences, but none contained a validated tagged display name.
+
+The unnamed search-only folder has the expected 89-byte immutable
+ID, but a scan of decoded sequential blobs and inventoried slots
+found no exact binary occurrence or tagged display name. Its three
+search headers carry three distinct conversation IDs. Each links
+to a cached conversation through account and conversation evidence,
+but none appears in sync folder-page membership observations.
+The viewer exposes all three conversation links. The folder's name
+and parent remain unverified.
