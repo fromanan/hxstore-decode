@@ -55,12 +55,13 @@ def decode_mixed_chain_header(record_id: int, data: bytes, *, source_kind: str) 
         return None
     counts = {
         0x0049: 1, 0x00AA: 1, 0x00E8: 1, 0x0120: 1, 0x016A: 1, 0x01AE: 1,
-        0x0172: 8, 0x01B0: 2, 0x0219: 1, 0x0288: 1,
+        0x0172: 8, 0x01AD: 1, 0x01B0: 2, 0x0219: 1, 0x0288: 1, 0x8008: 1,
         0x02A4: 2, 0x02A5: 5, 0x02A8: 2, 0x02A9: 1, 0x02BD: 3, 0x033C: 1,
     }
     if header.entry_count != counts.get(header.object_type) or len(data) != header.declared_size + adjustment:
         return None
-    if header.object_type == 0x0288 and header.declared_size != 134:
+    observed_size = {0x01AD: 148, 0x0288: 134, 0x8008: 340}.get(header.object_type)
+    if observed_size is not None and header.declared_size != observed_size:
         return None
     return header
 

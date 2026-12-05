@@ -394,3 +394,14 @@ def test_calendar_0172_reference_requires_expected_envelope_and_repeated_id():
     assert decode_calendar_0172_reference(17, slot[:-1]) is None
     struct.pack_into("<I", slot, 653, 58)
     assert decode_calendar_0172_reference(17, slot) is None
+
+
+def test_fixed_size_unclassified_mixed_envelopes():
+    for object_type, declared in ((0x01AD, 148), (0x8008, 340)):
+        blob = header(object_type)
+        blob.extend(bytes(declared + 16 - len(blob)))
+        struct.pack_into("<II", blob, 8, 1, declared)
+        assert decode_mixed_chain_header(17, blob, source_kind="blob")
+        assert decode_mixed_chain_header(17, blob[:-8], source_kind="record_slot")
+        struct.pack_into("<I", blob, 12, declared - 1)
+        assert decode_mixed_chain_header(17, blob[:-1], source_kind="blob") is None

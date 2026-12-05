@@ -3870,3 +3870,15 @@ member ID at bytes 56 and 653 and at four additional positions.
 The `0x0172` targets are independently verified members of the
 same `0x811f3` root, but do not repeat the calendar object IDs.
 These references do not identify calendar events.
+
+Four `0x01ad` records have one entry and a declared length of 148.
+The one observed `0x8008` blob has one entry and a declared length
+of 340. Both have the established slot or blob envelope adjustment.
+One `0x01ad` record also has an independently verified index
+address. The `0x01ad` word at byte 48 has three distinct values.
+None resolves through the slot, blob, prefix-one, or level-zero
+index inventories. A raw co-occurrence scan did not establish an
+owning record from those words. The `0x8008` word at byte 48
+matches one complete `0x0150` slot, which does not contain the
+`0x8008` ID. The envelope validation leaves object semantics and
+ownership unverified.
