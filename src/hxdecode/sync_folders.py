@@ -125,6 +125,24 @@ class MessageDataObservation:
 
 
 @dataclass(frozen=True)
+class MessageProperties:
+    account_id: str
+    item_id: str
+    observed_at: str
+    created_at: datetime | None
+    last_modified_at: datetime | None
+    is_draft: bool | None
+    is_signed_clear_text: bool | None
+    is_opaque_signed_or_encrypted: bool | None
+    is_sender_unverified: bool | None
+    has_quoted_text: bool | None
+    is_quoted_text_changed: bool | None
+    unsubscribe_enabled: bool | None
+    safe_links_wrapped: bool | None
+    safe_links_intra_org: bool | None
+
+
+@dataclass(frozen=True)
 class ObservedRecipient:
     kind: str
     name: str
@@ -220,6 +238,7 @@ class SyncFolderIndex:
         self._attachments = {}
         self._meeting_references = {}
         self._message_data = {}
+        self._message_properties = {}
         log_root = profile / "Osa"
         files = []
         for path in log_root.rglob("*.res.xmlgz"):
@@ -302,6 +321,25 @@ class SyncFolderIndex:
             if not item or item != data_fields.get("ImmId"):
                 continue
             key = (account, item)
+            property_time = utc_time(stamp)
+            if property_time is not None and context.get("StatusCode") in (None, "Success", "Ok"):
+                properties = MessageProperties(
+                    account, item, property_time.isoformat(),
+                    sync_timestamp(data_fields.get("CreatedTime", "")),
+                    sync_timestamp(data_fields.get("LastModifiedTime", "")),
+                    boolean(data_fields.get("Draft")), boolean(data_fields.get("IsSignedClearText")),
+                    boolean(data_fields.get("IsOpaqueSignedOrEncrypted")),
+                    boolean(data_fields.get("IsSenderUnverified_Substrate")),
+                    boolean(data_fields.get("HasQuotedText")), boolean(data_fields.get("IsQuotedTextChanged")),
+                    boolean(data_fields.get("UnsubscribeFromMailingListEnabled")),
+                    boolean(data_fields.get("AntispamSafeLinksWrappedUrls_Substrate")),
+                    boolean(data_fields.get("AntispamSafelinksIsIntraOrgEmail_Substrate")),
+                )
+                previous = self._message_properties.get(key)
+                if previous is None or property_time > previous[0]:
+                    self._message_properties[key] = property_time, properties
+                elif property_time == previous[0] and properties != previous[1]:
+                    self._message_properties[key] = property_time, None
             parents = [visible_value(fields(node).get("Id")) for node in data if tag(node) == "InReplyToId"]
             in_reply_to = parents[0] if len(parents) == 1 and parents[0] != item else None
             reply_to = []
@@ -598,6 +636,12 @@ class SyncFolderIndex:
     def recipient_redactions(self, observation):
         """Count placeholder entries by role without retaining the tokens."""
         return self._redacted_recipients.get((observation.account_id, observation.item_id), (None, ()))
+
+    def message_properties(self):
+        """Yield the latest agreeing typed message properties for each account and item."""
+        for _, properties in self._message_properties.values():
+            if properties is not None:
+                yield properties
 
     def data_observation(self, observation):
         """Return read and body-state metadata for the corroborated immutable item."""

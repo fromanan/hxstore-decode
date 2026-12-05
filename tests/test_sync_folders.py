@@ -640,3 +640,22 @@ def test_search_person_address_audit_uses_typed_fields(tmp_path):
     assert list(iter_search_person_address_states(tmp_path)) == [
         ("account", "PeopleSuggestion", "redacted"), ("account", "PeopleSuggestion", "visible"),
     ]
+
+
+def test_message_properties_require_a_matching_item_and_withhold_conflicts(tmp_path):
+    header = message("item-1")
+    data = (
+        "<CreatedTime>2026-10-01T03:00:00Z</CreatedTime><Draft>0</Draft>"
+        "<HasQuotedText>1</HasQuotedText><IsSenderUnverified_Substrate>1</IsSenderUnverified_Substrate>"
+    )
+    write_log(tmp_path, "GetMessage", 1,
+              f"<FlattenedMessage>{header}<MessageData><ImmId>different</ImmId>{data}</MessageData></FlattenedMessage>"
+              f"<FlattenedMessage>{header}<MessageData><ImmId>item-1</ImmId>{data}</MessageData></FlattenedMessage>")
+    properties, = SyncFolderIndex(tmp_path).message_properties()
+    assert properties.created_at == datetime(2026, 10, 1, 3, tzinfo=timezone.utc)
+    assert properties.is_draft is False and properties.has_quoted_text is True
+    assert properties.is_sender_unverified is True and properties.last_modified_at is None
+    disagreeing = data.replace("<Draft>0</Draft>", "<Draft>1</Draft>")
+    write_log(tmp_path, "GetMessage", 2,
+              f"<FlattenedMessage>{header}<MessageData><ImmId>item-1</ImmId>{disagreeing}</MessageData></FlattenedMessage>")
+    assert list(SyncFolderIndex(tmp_path).message_properties()) == []
