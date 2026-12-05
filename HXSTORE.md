@@ -1594,3 +1594,18 @@ requires the full declared frame to fit in the gap and the LZ4
 block to consume the declared bytes and expand to the exact
 length. This recovered two additional frames in each companion,
 bringing decoded coverage to 3,319 and 2,925 frames.
+
+Run `hxdecode audit-hfl PATH [PATH ...]` to count verified frames,
+decoded frames, and byte coverage without displaying their contents.
+The two local companions yielded 6,244 decoded frames covering
+104,820,749 stored bytes and 408,429,976 expanded payload bytes.
+
+A scan of those payloads found no candidate meeting the verified
+HxStore mixed header layout. The 211 frames containing the literal
+`IPM.Note` yielded no Internet Message-ID candidates through the
+existing UTF-16LE extraction and message-ID validation path.
+
+No master catalog IDs occurred literally. Sixteen-digit account
+catalog IDs had substring hits in 4,064 frames, but none matched
+with alphanumeric token boundaries in ASCII or UTF-16LE. These
+partial matches supply no verified category link.

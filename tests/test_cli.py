@@ -351,3 +351,23 @@ class TestExtractEmailFields:
     def test_empty_strings_list(self) -> None:
         result = extract_email_fields([], 0x03B0)
         assert result == ("", "", "")
+
+
+def test_audit_hfl_prints_counts_without_payload(tmp_path):
+    import struct
+
+    payload = b"private sample"
+    expanded = 40 + len(payload)
+    size = expanded + 1
+    frame = (
+        struct.pack("<7I", size, expanded, 0, 0, 2, expanded, 2)
+        + b"\xde\xad\xbe\xef" + struct.pack("<2I", 0, 40)
+        + bytes([len(payload) << 4]) + payload
+    )
+    path = tmp_path / "fixture.hfl"
+    path.write_bytes(frame * 2)
+    result = click.testing.CliRunner().invoke(cli, ["audit-hfl", str(path)])
+    assert result.exit_code == 0, result.output
+    assert "successor_verified_frames: 1" in result.output
+    assert "decoded_frames: 2" in result.output
+    assert payload.decode() not in result.output
