@@ -2860,3 +2860,12 @@ apart. Each contained the index ID at relative offsets 0, 16, 36,
 and 64. These structures accounted for 396 of the 420 occurrences
 in that blob. The repeated value establishes a fixed-stride region,
 while the role of its entries and other fields remains unverified.
+
+Of the 99 fixed-stride entries, 91 matched a typed folder object
+using the repeated ID at bytes 88 and 108. For 75 of those, byte
+128 repeated the same folder ID and both values at bytes 120 and
+136 matched the account root independently decoded from the folder
+header. Forty-five of the 75 already appear in the mailbox catalog.
+The other 30 have corroborated local folder identity. In the 45
+catalog matches, neither value at 120 or 136 matched the catalog
+parent's local folder ID.
