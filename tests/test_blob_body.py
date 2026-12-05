@@ -189,7 +189,7 @@ def test_body_hash_recovery_requires_confirmed_identity_preview_and_unique_body(
 
     def candidate(offset, text):
         item = blob(offset, text)
-        payload = item.payload.ljust(1671, b"\0") + struct.pack("<i", key)
+        payload = item.payload.ljust(1671, b"\0") + struct.pack("<ii", key, key)
         return replace(item, payload=payload, declared_size=len(payload))
 
     index.add(candidate(512, prefix + " First body."))

@@ -51,6 +51,15 @@ def message_id_candidate(strings: list[str]) -> str | None:
     return next(iter(candidates)) if len(candidates) == 1 else None
 
 
+def iter_repeated_body_hash_fields(payload: bytes):
+    """Yield offsets and signed keys from duplicated hash fields in rich layouts."""
+    for offset in (1671, 2441, 2449, 2457):
+        if offset + 8 <= len(payload):
+            first, second = struct.unpack_from("<ii", payload, offset)
+            if first and first == second:
+                yield offset, first
+
+
 def corroborate_body_hash_offset(record_format: int, payload: bytes, observed_key: str | None) -> int | None:
     """Return a unique matching field in the observed 0x02B0 layouts."""
     if record_format != 0x02B0 or not observed_key or not re.fullmatch(r"-?[0-9]{1,10}", observed_key):
@@ -58,8 +67,7 @@ def corroborate_body_hash_offset(record_format: int, payload: bytes, observed_ke
     value = int(observed_key)
     if not -(2**31) <= value < 2**31:
         return None
-    expected = struct.pack("<i", value)
-    offsets = [offset for offset in (1671, 2441) if payload[offset:offset + 4] == expected]
+    offsets = [offset for offset, key in iter_repeated_body_hash_fields(payload) if key == value]
     return offsets[0] if len(offsets) == 1 else None
 
 

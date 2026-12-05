@@ -8,7 +8,9 @@ import re
 import struct
 
 from hxdecode.blob import BlobDecode
-from hxdecode.body import extract_html_body, has_closed_html, html_to_text, message_id_candidates, read_efm_body
+from hxdecode.body import (
+    extract_html_body, has_closed_html, html_to_text, iter_repeated_body_hash_fields, message_id_candidates, read_efm_body,
+)
 from hxdecode.files import resolve_profile_file
 from hxdecode.mixed import decode_mixed_header
 from hxdecode.extract import decode_rich_message_times, extract_dotnet_timestamp, extract_utf16le_strings
@@ -77,12 +79,10 @@ class BlobBodyIndex:
                 self._offsets_by_times.setdefault((message_id, times.sent_at, times.received_at), set()).add(blob.offset)
         if len(message_ids) == 1 and has_closed_html(html):
             message_id = next(iter(message_ids))
-            words = [struct.unpack_from("<i", payload, offset)[0]
-                     for offset in (1671, 1675, 2441, 2445, 2449, 2457)
-                     if offset + 4 <= len(payload)]
-            for word in words:
-                if word and words.count(word) == 1:
-                    self._offsets_by_hash.setdefault((message_id, word), set()).add(blob.offset)
+            keys = [key for _, key in iter_repeated_body_hash_fields(payload)]
+            for key in keys:
+                if keys.count(key) == 1:
+                    self._offsets_by_hash.setdefault((message_id, key), set()).add(blob.offset)
         if when is None:
             return
         for message_id in message_ids:

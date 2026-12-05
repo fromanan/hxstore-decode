@@ -102,13 +102,13 @@ def test_conflicting_external_bodies_are_not_selected_by_path_order(tmp_path, mo
 
 
 def test_body_hash_offset_requires_supported_format_and_unique_match():
-    data = bytearray(2445)
+    data = bytearray(2449)
     key = "-1234567"
     value = int(key).to_bytes(4, "little", signed=True)
-    data[2441:2445] = value
+    data[2441:2449] = value * 2
     assert body.corroborate_body_hash_offset(0x02B0, data, key) == 2441
     assert body.corroborate_body_hash_offset(0x02B1, data, key) is None
     assert body.corroborate_body_hash_offset(0x02B0, data[:-1], key) is None
     assert body.corroborate_body_hash_offset(0x02B0, data, "2147483648") is None
-    data[1671:1675] = value
+    data[1671:1679] = value * 2
     assert body.corroborate_body_hash_offset(0x02B0, data, key) is None
