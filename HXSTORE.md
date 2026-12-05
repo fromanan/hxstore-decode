@@ -1418,3 +1418,11 @@ verified body link. Eighteen untyped blobs carried all three GUIDs
 at stable positions 18,811, 9,985, and 4,345 bytes before the end
 of the decoded payload. These recurring positions describe a
 shared layout. They do not establish message ownership.
+
+All 18 three-GUID blobs shared the same byte-for-byte 18,811-byte
+tail, while their preceding bytes formed 14 distinct groups. The
+GUID occurrences therefore reflect one repeated tail layout. A
+scan found no little-endian typed folder ID within 1,000 bytes of
+any of the three GUID fields in that tail. A separate scan of
+9,067 bounded local sync responses found none of the three GUIDs
+as literal text.
