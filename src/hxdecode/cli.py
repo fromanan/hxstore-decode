@@ -394,6 +394,8 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
             if "IPM.Note" in extract_utf16le_strings(decoded):
                 totals["mail_marker_records"] += 1
                 totals["mail_" + status] += 1
+                if objects and status == "length_mismatch" and len(record.raw_data) >= 12:
+                    object_counts[f"mail_slot_format_0x{record_format:08x}_failure_{reason}_gap_{gap}"] += 1
         for label in (
             "record_slots", "declared_length", "recovered_slot_tail", "length_mismatch",
             "mail_marker_records", "mail_declared_length", "mail_recovered_slot_tail",

@@ -3199,3 +3199,9 @@ mail-action context carried a category field. Calendar contexts carried
 category fields in two requests and 38 responses. All 13 observed master
 category entries had redacted IDs. The accompanying slot audit found 37
 remaining length mismatches, eight with mail markers.
+
+The object audit now groups mail-marked slot mismatches by format,
+failure, and missing decoded bytes. In the refreshed store, six were
+format `0x02b0` and two were `0x03b0`. Seven lacked 9–68 decoded
+bytes. The remaining `0x02b0` slot stopped at a zero back-reference
+and lacked 15,959 bytes.
