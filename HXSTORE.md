@@ -1924,6 +1924,12 @@ the binary ID and both interval timestamps must agree for linking.
 A read-only scan of the current decoded slots and blobs found no
 binary matches among the 21 validated observed event intervals.
 
+The Outlook cache found four messages whose calendar ID matched two
+observed intervals. Verified physical header or body references selected
+one interval for two messages. The other two remain ambiguous and their
+candidate intervals are retained for investigation without confirming
+an event link.
+
 A preview-only meeting request had a complete prefix-4 blob
 with matching Internet and network message IDs, all three
 times, and the recovered preview. The signed body hash repeated
