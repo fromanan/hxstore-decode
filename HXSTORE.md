@@ -1665,3 +1665,10 @@ a known network identity, three used the existing offset 1671 and
 one used offset 2350. The additional offset is accepted only for
 a validated meeting blob with an exact network ID. Multiple
 matching hash locations remain ambiguous.
+
+A further complete prefix-2 body for a folder-listed sync item
+matched the Internet Message-ID and all three observed timestamps.
+Its body hash appeared in the known secondary field at offset 1675,
+and the payload contained no recognized competing network message
+ID. The alternate corroboration path requires all three timestamps
+and does not extend to the secondary field at offset 2445.

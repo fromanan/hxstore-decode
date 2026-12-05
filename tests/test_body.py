@@ -134,3 +134,14 @@ def test_meeting_blob_hash_requires_repeated_words_and_exact_network_identity():
     assert body.corroborate_body_hash_offset(
         0x02B0, payload, "-42", network_id_matches=True, meeting_blob=True,
     ) is None
+
+
+def test_exact_message_times_only_corroborate_secondary_hash_for_prefix_two():
+    payload = bytearray(2460)
+    struct.pack_into("<I", payload, 0, 2)
+    struct.pack_into("<i", payload, 1675, 42)
+    struct.pack_into("<i", payload, 2445, 42)
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "42") is None
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "42", exact_message_times=True) == 1675
+    struct.pack_into("<I", payload, 0, 3)
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "42", exact_message_times=True) is None
