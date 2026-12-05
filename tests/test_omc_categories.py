@@ -103,3 +103,21 @@ def test_category_pair_mailbox_guid_requires_framed_adjacent_value():
     assert decode_hxstore_category_pair_mailbox_guid(payload, 6) == guid.decode()
     assert decode_hxstore_category_pair_mailbox_guid(payload, 5) is None
     assert decode_hxstore_category_pair_mailbox_guid(payload[:-1], 6) is None
+
+
+def test_repeated_category_regions_require_both_complete_identical_windows():
+    from hxdecode.omc_categories import _HXSTORE_MAILBOX_PAIR_FIELDS, iter_repeated_category_pair_regions
+
+    guid = b"01234567-89ab-cdef-0123-456789abcdef"
+    category_id = "0000000000000001"
+    value = (1).to_bytes(8, "little")
+    pair = value + _HXSTORE_MAILBOX_PAIR_FIELDS + value[::-1] + b"\x00\x03\x24\x00" + guid
+    block = b"x" * 1196 + pair + b"y" * 104
+    payload = block + b"z" + block
+    pairs = [(category_id, 1196), (category_id, 2589)]
+    assert list(iter_repeated_category_pair_regions(payload, pairs)) == [
+        (category_id, guid.decode(), 1196, 2589, 0, 1392),
+    ]
+    assert not list(iter_repeated_category_pair_regions(payload[:-1], pairs))
+    assert not list(iter_repeated_category_pair_regions(payload, pairs[:1]))
+    assert not list(iter_repeated_category_pair_regions(payload[:-1] + b"x", pairs))

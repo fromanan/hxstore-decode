@@ -177,3 +177,19 @@ def decode_hxstore_category_pair_mailbox_guid(payload: bytes, pair_offset: int) 
         return None
     guid = payload[start + 56:start + 92]
     return guid.decode("ascii").lower() if _MAILBOX_GUID.fullmatch(guid) else None
+
+
+def iter_repeated_category_pair_regions(payload, category_pairs):
+    """Yield repeated mailbox category regions in the observed 1,393-byte layout."""
+    category_pairs = set(category_pairs)
+    for category_id, first in sorted(category_pairs, key=lambda pair: (pair[1], pair[0])):
+        second = first + 1393
+        start = first - 1196
+        end = second + 196
+        if start < 0 or end > len(payload):
+            continue
+        mailbox = decode_hxstore_category_pair_mailbox_guid(payload, first)
+        if mailbox is None or (category_id, second) not in category_pairs:
+            continue
+        if payload[start:first + 196] == payload[start + 1393:end]:
+            yield category_id, mailbox, first, second, start, 1392
