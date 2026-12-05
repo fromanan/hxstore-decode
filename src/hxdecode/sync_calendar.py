@@ -381,3 +381,29 @@ def decode_global_object_id(value: str) -> tuple[str, date | None] | None:
         except ValueError:
             return None
     return (payload[:16] + bytes(4) + payload[20:]).hex(), exception
+
+
+def iter_embedded_global_object_ids(payload: bytes) -> Iterator[tuple[int, str, str]]:
+    """Yield validated local GlobalObjectIds without requiring sync observations."""
+    prefix = _GLOBAL_OBJECT_ID_PREFIX.hex()
+    for encoding, unit in (("binary", 1), ("ascii", 2), ("utf-16-le", 4)):
+        marker = _GLOBAL_OBJECT_ID_PREFIX if encoding == "binary" else prefix.encode(encoding)
+        flags = 0 if encoding == "binary" else re.IGNORECASE
+        for match in re.finditer(re.escape(marker), payload, flags):
+            start = match.start()
+            header_end = start + 40 * unit
+            if header_end > len(payload):
+                continue
+            try:
+                header = (payload[start:header_end] if encoding == "binary"
+                          else bytes.fromhex(payload[start:header_end].decode(encoding)))
+                length = int.from_bytes(header[36:40], "little")
+                end = header_end + length * unit
+                if len(header) != 40 or end > len(payload):
+                    continue
+                value = (payload[start:end].hex() if encoding == "binary"
+                         else payload[start:end].decode(encoding).lower())
+            except ValueError:
+                continue
+            if decode_global_object_id(value) is not None:
+                yield start, encoding, value

@@ -196,3 +196,15 @@ def test_typed_exception_properties_preserve_repeated_fields(tmp_path):
     first, second = iter_appointment_observations(tmp_path)
     assert first.exceptional_properties == ((1, "Title"), (16, "ResponseTime"))
     assert second.exceptional_properties == ()
+
+
+def test_embedded_global_object_ids_require_complete_valid_records():
+    from hxdecode.sync_calendar import iter_embedded_global_object_ids
+
+    raw = bytes.fromhex("040000008200e00074c5b7101a82e008") + bytes(20) + b"\x03\0\0\0xyz"
+    for encoding, encoded in (
+        ("binary", raw), ("ascii", raw.hex().upper().encode()),
+        ("utf-16-le", raw.hex().upper().encode("utf-16-le")),
+    ):
+        assert list(iter_embedded_global_object_ids(b"\xff" + encoded + b"\xff")) == [(1, encoding, raw.hex())]
+        assert not list(iter_embedded_global_object_ids(encoded[:-1]))
