@@ -3402,3 +3402,9 @@ keywords URI, and textual or binary forms of the public-strings GUID.
 None of those markers occurred in the mail-linked payloads. Two of
 9,806 other payloads contained the literal Keywords. This scan does
 not rule out numeric properties or other encodings.
+
+A response-value audit decoded 128,061 base64-shaped values up to
+4,096 characters under typed mail contexts. None decoded to a whole
+known OMC category ID, contained an encoded textual catalog ID, or
+contained an observed category word repeated 44 bytes apart. The
+same tests found no matches in 760,722 other decoded values.
