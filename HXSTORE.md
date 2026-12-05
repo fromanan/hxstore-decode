@@ -2770,3 +2770,13 @@ acknowledged download. No header-only descriptor shared its exact
 account and attachment ID with a downloadable cached descriptor, and
 no verified message-copy link connected it to a downloadable descriptor.
 File length alone leaves ownership unresolved.
+
+### Remaining recipient-address gaps
+
+The local cache had 4,009 logical messages with a redacted recipient
+count. Four lacked one expected address each. Three unresolved tokens
+had one candidate address from a single witness item, and one had no
+witness. The resolver requires independent evidence before promoting a
+candidate. An additional 532 logical messages had neither a recovered
+recipient list nor an observed redacted count. Those records do not
+establish how many addresses are missing.
