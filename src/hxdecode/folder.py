@@ -111,10 +111,14 @@ def iter_listed_folder_identities(record_id, data, remote_ids):
                 yield header.account_root_id, local_id, identity, pointer, pointer + delta
 
 
-def iter_folder_root_member_ids(record_format: int, payload: bytes, candidate_ids):
+def iter_folder_root_member_ids(record_format: int | None, payload: bytes, candidate_ids, *, source_kind="record_slot"):
     """Find complete repeated local folder IDs in the observed root-record layouts."""
     distances = (20, 256, 284, 312, 340, 696, 724, 744, 772)
-    if record_format not in (0x06B0, 0x607F1) or len(payload) < 64 + distances[-1] + 4:
+    if len(payload) < 64 + distances[-1] + 4:
+        return
+    slot = source_kind == "record_slot" and record_format in (0x0190, 0x06B0, 0x607F1)
+    blob = source_kind == "blob" and record_format is None and payload[:4] in (bytes(4), b"\x01\0\0\0")
+    if not (slot or blob):
         return
     for candidate in sorted(set(candidate_ids) - {0}):
         encoded = struct.pack("<I", candidate)

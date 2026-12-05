@@ -10,6 +10,9 @@ def test_folder_root_member_requires_the_complete_repeated_group():
 
     assert list(iter_folder_root_member_ids(0x06B0, data, {91, 92})) == [(91, 64)]
     assert list(iter_folder_root_member_ids(0x607F1, data, {91})) == [(91, 64)]
+    assert list(iter_folder_root_member_ids(0x0190, data, {91})) == [(91, 64)]
+    assert list(iter_folder_root_member_ids(None, data, {91}, source_kind="blob")) == [(91, 64)]
+    assert list(iter_folder_root_member_ids(None, data, {91})) == []
     assert list(iter_folder_root_member_ids(0x02B0, data, {91})) == []
     assert list(iter_folder_root_member_ids(0x06B0, data[:839], {91})) == []
 
