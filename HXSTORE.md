@@ -2623,8 +2623,9 @@ now records that second physical source without adding a mail row.
 One index-addressed `0x02B0` slot stopped 68 bytes short but
 contained the exact closed HTML of an already verified indexed
 body. Its Internet Message-ID, record ID, folder, and three
-timestamps also agreed. The cache links the second body copy
-while preserving its length-mismatch status.
+timestamps also agreed. The slot and blob interpretations begin
+at the same physical address. The cache records the partial decode
+as shared header evidence, with no second body copy.
 
 An index-addressed `0x0190` slot exhausted its input four bytes
 short of the declared length. Its repeated metadata reference
@@ -2655,8 +2656,9 @@ reported separately from the declared index.
 A bounded read at one of the trailing addresses decoded a complete
 `0x02B0` slot on a fallback blob page. It matched the raw closed
 HTML, confirmed Internet Message-ID, folder, and all three envelope
-timestamps of an existing cached message. The cache marks it as
-a second physical body copy linked from a level-zero tail.
+timestamps of an existing cached message. The verified message body
+was a blob at that same address. The cache preserves the level-zero
+address evidence without counting a second body copy.
 
 Each complete 4 KiB page corresponds to one bitmap byte. Its population
 count is independent of bit order. The audit counts marks only when the
