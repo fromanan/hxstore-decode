@@ -2405,3 +2405,9 @@ class and closed HTML before treating a slot as a rich meeting.
 A local recovery additionally requires a unique repeated metadata
 reference and a validated mailbox folder. The metadata source can
 be a fully decoded `0x0190` slot or a decoded prefix-one blob.
+
+A separate `0x05B0` meeting slot has an exact index match by address,
+compressed size, and record ID. It retains the same class, unique
+candidate Message-ID, local timestamps, physical folder reference,
+and complete HTML required for local meeting recovery. Its identity
+comes from the index and local record, with the sync item ID unset.
