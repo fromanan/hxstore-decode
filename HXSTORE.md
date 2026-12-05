@@ -2908,3 +2908,9 @@ a valid mail-style .NET timestamp sentinel block. The 19 observed
 calendar item IDs were also absent as ASCII, UTF-16LE, and decoded
 base64 bytes. The retained local object IDs therefore have no verified
 event or interval link in this snapshot.
+
+A physical-source join associated 27 locally decoded GlobalObjectIds
+with 37 cached messages. Eight messages had an ID seen in calendar
+sync, and 14 agreed with the message's existing calendar reference.
+The other ID occurrences remain possible mentions. A matching ID
+alone does not establish timing, an event owner, or a category.
