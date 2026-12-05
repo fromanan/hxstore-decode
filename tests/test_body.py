@@ -204,3 +204,6 @@ def test_efm_body_references_inventory_keeps_missing_contained_paths(tmp_path):
     traversal = "~/Files/S0/23/EFMData/../../other.dat"
     payload = utf16_strings(candidate, candidate, wrong_section, traversal)
     assert list(body.iter_efm_body_references(tmp_path, payload)) == [tmp_path / candidate[2:]]
+    assert list(body.iter_efm_body_reference_locations(tmp_path, payload)) == [
+        (tmp_path / candidate[2:], 0, len(candidate.encode("utf-16-le")))
+    ]

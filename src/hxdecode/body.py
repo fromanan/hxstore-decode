@@ -413,14 +413,29 @@ def iter_quoted_message_headers(text: str) -> Iterator[QuotedMessageHeader]:
             yield QuotedMessageHeader(**values)
 
 
-def iter_efm_body_references(profile: Path, payload: bytes) -> Iterator[Path]:
-    """Yield contained EFMData paths without assigning them to mail records."""
+def iter_efm_body_reference_locations(profile: Path, payload: bytes) -> Iterator[tuple[Path, int, int]]:
+    """Yield a contained EFMData path and its first literal byte span."""
     if b"E\0F\0M\0D\0a\0t\0a\0" not in payload:
         return
-    references = set()
-    for value in extract_utf16le_strings(payload):
-        if value.endswith(".dat"):
-            path = resolve_profile_file(profile, value, "EFMData")
-            if path is not None and path not in references:
-                references.add(path)
-                yield path
+    references = {}
+    for value in set(extract_utf16le_strings(payload)):
+        if not value.endswith(".dat"):
+            continue
+        path = resolve_profile_file(profile, value, "EFMData")
+        if path is None:
+            continue
+        encoded = value.encode("utf-16-le")
+        offset = payload.find(encoded)
+        if offset < 0:
+            continue
+        span = offset, offset + len(encoded)
+        if path not in references or span < references[path]:
+            references[path] = span
+    for path, (start, end) in sorted(references.items(), key=lambda entry: entry[1]):
+        yield path, start, end
+
+
+def iter_efm_body_references(profile: Path, payload: bytes) -> Iterator[Path]:
+    """Yield contained EFMData paths without assigning them to mail records."""
+    for path, _, _ in iter_efm_body_reference_locations(profile, payload):
+        yield path

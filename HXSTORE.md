@@ -1983,3 +1983,11 @@ A scan found 16 local files with complete HTML and multiple cases
 where the same path occurred in many physical payloads. Only
 independently corroborated body provenance identifies the owning
 message.
+
+In the audited profile, 31 physical records shared a byte-identical
+2,171-byte span from the first through the last of 11 EFMData paths.
+Their whole decoded payloads were frequently different. Four blobs
+also contained a mailbox-scoped category pair. In each, that pair
+was outside the common external-body region. These observations
+corroborate a shared region and its byte offsets. Its relationship
+to individual items remains unverified.
