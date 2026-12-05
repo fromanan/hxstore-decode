@@ -3727,3 +3727,19 @@ The two `0x06b0` copies lack these `0x0049` members. Both member
 types have one header entry and the established slot or blob length
 adjustment. The 28-byte pair can also occur inside a four-field
 group, so the parser requires independently typed candidate IDs.
+
+The `0x0049` word at byte 36 takes two distinct values across seven
+member identities, with no disagreement across physical copies of an
+identity. Four members point to the ID of the `0x811f3` container.
+Its four complete copies contain none of those four member IDs.
+The other three members share a value absent from the decoded slot
+and blob ID inventories.
+
+Both values occur in a separate prefix-one index entry. Each entry
+repeats the target ID at byte 128 and the known `0x0049` root at
+byte 136. The value at byte 120 differs from that root, so the
+entries do not meet the verified folder-reference rule. Every
+`0x0049` root observation also contains its byte-36 target within
+250 bytes of the member's paired field. Together these observations
+corroborate cross-container context and do not establish reciprocal
+membership in the `0x811f3` container.
