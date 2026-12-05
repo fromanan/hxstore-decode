@@ -1409,3 +1409,12 @@ decoded binary folder IDs from the folder, well-known folder, or
 search-folder catalogs. The GUIDs can group local references, but
 their meaning and any connection to email categories remain
 unverified.
+
+A case-insensitive exact scan found the three mixed-section GUIDs
+outside their known sections in 23 untyped blobs and three
+`0x0190` slots. None of the 23 blobs carried an extracted
+Internet Message-ID, an `IPM.Note` marker, an HTML body, or a
+verified body link. Eighteen untyped blobs carried all three GUIDs
+at stable positions 18,811, 9,985, and 4,345 bytes before the end
+of the decoded payload. These recurring positions describe a
+shared layout. They do not establish message ownership.
