@@ -1906,6 +1906,12 @@ each value. A local fixture accepted 90 previously unlinked complete
 messages with unique primary IDs and verified folders. None had an
 identical rendered body in the existing cache.
 
+Eight further prefix-three messages passed the same envelope, folder,
+and body checks but contained 11 inline content IDs without verified
+local image paths. The importer preserves the complete HTML and
+the viewer renders an unavailable-image placeholder for each unresolved
+image. Message ownership does not establish attachment ownership.
+
 The Outlook importer's local metadata rule also recovered 10
 prefix-five meeting records with distinct complete HTML, verified
 folders, and unique local metadata targets. Two additional candidates
