@@ -4413,6 +4413,11 @@ two consecutive UTF-16LE fields. The path basename repeats the
 ID with a bracketed five-hex-digit suffix and the same image
 extension. The decoder validates the observed separator lengths
 and trailing markers, and treats the result as a path candidate
-requiring independent ownership evidence. Three candidates match
-two independently verified local files for the same Content-ID;
-four lack that independent byte evidence.
+requiring independent ownership evidence. Three candidates share
+a Content-ID with two independently linked local files. For two
+of those IDs, the two linked copies have different sizes and
+bytes, so Content-ID equality does not establish image identity.
+The other four candidates have no independently linked file for
+their ID. Where a newly decoded candidate competes with an
+existing byte-verified path, the cache gives priority to the
+unique byte-verified path.
