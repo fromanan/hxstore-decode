@@ -26,6 +26,7 @@ def test_master_categories_use_successful_sync_time_instead_of_file_time(tmp_pat
     os.utime(old, (1000, 1000))
     os.utime(new, (500, 500))
     [category] = iter_master_categories(tmp_path)
+    assert category.id_is_redacted
     assert category.category_id == "pii:0123456789abcdef"
     assert (category.label, category.observed_at) == ("Planning", "2026-10-02T12:00:00+00:00")
 

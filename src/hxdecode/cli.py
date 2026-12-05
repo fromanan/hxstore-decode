@@ -436,9 +436,12 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
                 for metric in ("payloads", "id_word", "id_pair"):
                     click.echo(f"binary_category_{scope}_{metric}: {counts[scope, metric]}")
         if sync_categories:
-            from hxdecode.sync_categories import audit_sync_category_fields
+            from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories
 
             counts = audit_sync_category_fields(store.path.parent)
+            master_entries = list(iter_master_categories(store.path.parent))
+            click.echo(f"sync_master_category_entries: {len(master_entries)}")
+            click.echo(f"sync_master_category_redacted_ids: {sum(entry.id_is_redacted for entry in master_entries)}")
             for direction in ("request", "response"):
                 for scope in (
                     "parsed_documents", "mail_documents", "mail", "mail_action_documents",

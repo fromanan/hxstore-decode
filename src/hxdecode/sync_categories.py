@@ -64,6 +64,10 @@ class MasterCategory:
     color: str | None
     observed_at: str
 
+    @property
+    def id_is_redacted(self) -> bool:
+        return is_diagnostic_token(self.category_id)
+
 
 def iter_master_categories(profile: Path):
     """Yield the latest successful, unambiguous master category snapshot per account."""

@@ -1583,6 +1583,13 @@ All eight legacy SQLite category definitions had an empty Exchange
 GUID field. That field supplies no category key to bridge from
 the legacy catalog to New Outlook messages.
 
+In a later snapshot all 13 master-category entries used diagnostic
+redaction tokens for their IDs. The separate account category list
+had six visible IDs. None of the 37 physical category candidates
+in that cache joined an independently identified mail item.
+The sync audit reports master entry and redacted-ID counts so
+placeholder identifiers remain distinguishable from catalog keys.
+
 ### HFL frame boundaries
 
 A wider structural scan found an unsigned little-endian length
