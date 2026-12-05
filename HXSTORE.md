@@ -1953,6 +1953,16 @@ ID set. Eight pair occurrences had corroborated mailbox context.
 These checks cover those representations for the currently observed
 IDs. An encoded pointer or a different item namespace remains possible.
 
+A Cola index check found one verified direct link across the eight
+physical sources. Its index record ID had no other verified physical
+target. None of the eight sources appeared as an alternate index
+target. The prefix-one and repeated-ID decoders found embedded IDs
+in three blobs and three slots. One blob ID appeared among verified
+index targets. None of the embedded IDs or outer slot IDs matched
+a cached mail record with a known sync item identity. These checks
+rule out a direct join via the observed index and local record IDs
+in this snapshot.
+
 The prefix-six catalog blob can also be decoded without
 `category.cfg`. From the beginning of each entry, a 32-bit
 length at offset 12 and a 16-bit length at offset 24 hold the
