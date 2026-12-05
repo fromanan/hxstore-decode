@@ -121,6 +121,18 @@ def decode_prefix_one_member_reference(record_id: int, data: bytes, *, source_ki
     return parent if parent not in (0, record_id) else None
 
 
+def decode_calendar_0172_reference(record_id: int, data: bytes) -> tuple[int, int] | None:
+    """Read the repeated 0x0172 candidate from the observed long calendar slot."""
+    header = decode_mixed_header(record_id, data)
+    if (header is None or header.object_type != 0x0068 or header.declared_size != 1194
+            or len(data) != header.declared_size + 8 or not header.account_root_id):
+        return None
+    target, = struct.unpack_from("<I", data, 56)
+    if target in (0, record_id, header.account_root_id) or data[56:60] != data[653:657]:
+        return None
+    return header.account_root_id, target
+
+
 def decode_mixed_chain_repeated_id(record_id: int, data: bytes, *, source_kind: str) -> int | None:
     """Return the repeated ID in the observed 0x02A8 envelope."""
     header = decode_mixed_chain_header(record_id, data, source_kind=source_kind)

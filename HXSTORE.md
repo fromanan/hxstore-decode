@@ -3861,3 +3861,12 @@ also agree with the object's typed root, and six occur under
 other roots. Neither local object has a verified event identity
 in the event-link inventory. The length-framed layout therefore
 covers calendar references as well as mail folder references.
+
+The two local calendar objects with verified catalog references have
+1,146 declared bytes and expose no exact sync event item ID or
+calendar name in their own slots. Two different typed calendar
+objects with 1,194 declared bytes repeat a same-root `0x0172`
+member ID at bytes 56 and 653 and at four additional positions.
+The `0x0172` targets are independently verified members of the
+same `0x811f3` root, but do not repeat the calendar object IDs.
+These references do not identify calendar events.

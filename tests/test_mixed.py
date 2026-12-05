@@ -1,7 +1,7 @@
 import struct
 
 from hxdecode.mixed import (
-    decode_prefix_one_member_reference, decode_0049_alternate_reference, decode_00aa_folder_reference, decode_0219_address, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
+    decode_calendar_0172_reference, decode_prefix_one_member_reference, decode_0049_alternate_reference, decode_00aa_folder_reference, decode_0219_address, decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_033c_container_members, iter_811f3_container_members, iter_811f3_repeated_mail_items,
     iter_mixed_chain_repeated_ids, iter_mixed_root_members,
 )
 
@@ -382,3 +382,15 @@ def test_prefix_one_member_pairs_require_the_root_identity_and_both_copies():
     struct.pack_into("<I", payload, 200, 58)
     assert list(iter_prefix_one_member_pairs(payload, 42, {57, 58})) == [(57, 100)]
     assert list(iter_prefix_one_member_pairs(payload, 43, {57, 58})) == []
+
+
+def test_calendar_0172_reference_requires_expected_envelope_and_repeated_id():
+    slot = header(0x68)
+    slot.extend(bytes(1202 - len(slot)))
+    struct.pack_into("<I", slot, 12, 1194)
+    for offset in (56, 653):
+        struct.pack_into("<I", slot, offset, 57)
+    assert decode_calendar_0172_reference(17, slot) == (42, 57)
+    assert decode_calendar_0172_reference(17, slot[:-1]) is None
+    struct.pack_into("<I", slot, 653, 58)
+    assert decode_calendar_0172_reference(17, slot) is None
