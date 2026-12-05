@@ -3495,3 +3495,11 @@ across formats `0x06b0` and `0x607f1`. All 16 full decoded payloads
 are distinct, but the 776-byte span covering the ten repeated ID
 fields is byte-identical across both formats for each target. No
 span contained a known mailbox folder name or immutable folder ID.
+
+All 16 decoded root copies place the expanded 16 local folder IDs
+in the same physical sequence at 1,255-byte intervals. Each of the
+ten newly corroborated IDs had an invariant repeated-field span across
+all copies. Neither the typed targets nor their root groups contained
+a verified mailbox catalog identity or tagged name. The SQLite order
+view represents the shared physical sequence; UI folder order has
+not been independently verified for this root.
