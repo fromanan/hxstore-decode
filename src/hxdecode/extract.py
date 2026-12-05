@@ -806,9 +806,7 @@ def decode_large_rich_cc_recipient_run(
     return _decode_large_recipient_run(data[end.end():anchor[0]], token_multiplicities)
 
 
-def _decode_large_recipient_run(tail, multiplicities):
-    expected_count = sum(multiplicities)
-    multiplicities = sorted(multiplicities)
+def _large_recipient_runs(tail):
     strings = extract_utf16le_strings(tail)
     runs = []
     run = []
@@ -829,13 +827,35 @@ def _decode_large_recipient_run(tail, multiplicities):
         previous_end = cursor = start + len(encoded)
     if run:
         runs.append((run, previous_end))
-    matches = [
+    return [
         tuple(pairs) for pairs, end in runs
+        if tail[end:end + 8] == b"\0\0\0\0\0\0\x02\0"
+    ]
+
+
+def _decode_large_recipient_run(tail, multiplicities):
+    expected_count = sum(multiplicities)
+    multiplicities = sorted(multiplicities)
+    matches = [
+        pairs for pairs in _large_recipient_runs(tail)
         if len(pairs) == expected_count
         and sorted(Counter(address.casefold() for address, _ in pairs).values()) == multiplicities
-        and tail[end:end + 8] == b"\0\0\0\0\0\0\x02\0"
     ]
     return matches[0] if len(matches) == 1 else ()
+
+
+def decode_rich_external_body_recipient_runs(record_format, data, expected_counts):
+    """Return two bounded recipient runs from rich metadata after the time block."""
+    if record_format != 0x02B0 or data[:4] != b"\x02\0\0\0" or len(expected_counts) != 2:
+        return ()
+    anchor = find_rich_time_block(record_format, data)
+    if anchor is None:
+        return ()
+    runs = tuple(run for run in _large_recipient_runs(data[anchor[0]:]) if len(run) >= 2)
+    if sorted(map(len, runs)) != sorted(expected_counts):
+        return ()
+    addresses = {address.casefold() for run in runs for address, _ in run}
+    return runs if len(addresses) == sum(expected_counts) else ()
 
 
 def decode_sender_prefixed_rich_recipient_pairs(

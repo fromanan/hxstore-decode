@@ -105,3 +105,21 @@ def test_large_rich_cc_run_checks_recipient_multiplicities(monkeypatch):
     monkeypatch.setattr(extract, "find_rich_time_block", lambda *_: (len(payload),))
     assert len(extract.decode_large_rich_cc_recipient_run(payload, (2, 1))) == 3
     assert extract.decode_large_rich_cc_recipient_run(payload, (1, 1, 1)) == ()
+
+
+def test_rich_external_body_recipient_runs_are_bounded_and_distinct(monkeypatch):
+    from hxdecode import extract
+
+    monkeypatch.setattr(extract, "find_rich_time_block", lambda *_: (4,))
+    def pair(address, name):
+        return (address + "\0" + name).encode("utf-16-le")
+
+    separator = b"\x11" * 117 + bytes(299) + b"\x11\x11"
+    terminator = b"\0" * 6 + b"\x02\0"
+    first = pair("first@example.test", "First") + separator + pair("second@example.test", "Second")
+    second = pair("third@example.test", "Third") + separator + pair("fourth@example.test", "Fourth")
+    data = b"\x02\0\0\0" + first + terminator + b"\x11" * 64 + second + terminator
+    decode = extract.decode_rich_external_body_recipient_runs
+    assert tuple(map(len, decode(0x02B0, data, (2, 2)))) == (2, 2)
+    assert decode(0x02B0, data[:-1], (2, 2)) == ()
+    assert decode(0x02B0, data, (2, 3)) == ()
