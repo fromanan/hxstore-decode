@@ -3448,3 +3448,10 @@ differed only in terminal zero bytes. Among the 20 IDs with multiple
 index-backed raw payloads, one reduced to a single index-backed payload
 after removing terminal zero bytes. The other 19 still had multiple
 index-backed variants. The comparison does not change stored records.
+
+A read-only identity audit checked 623 decoded physical copies in the
+four-type mixed chain. None contained a known UTF-16LE Internet
+Message-ID, exact binary immutable folder ID, standalone IPM.Note
+marker, decoded attachment path, or recognized calendar GlobalObjectId.
+The chain remains structurally verified without a confirmed mail,
+folder, or calendar meaning.
