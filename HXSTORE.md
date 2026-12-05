@@ -3586,3 +3586,17 @@ None of the 104 alternate source copies contained an exact binary
 immutable folder ID from its root's verified catalog. The alternate
 link provides a local record association, with no corroborated
 display-name field or immutable-ID field on the source side.
+
+A read-only attachment inventory compared unavailable descriptors with
+local files using acknowledged download lengths and decoded section
+filenames. The 48 unavailable descriptors for imported messages
+included 30 with a verified path whose file was missing and 18 without
+a verified path. Thirty-five had at least one same-size local file.
+Fifteen had a same-size file without a cached message link. None
+matched both size and the decoded descriptor filename.
+
+Among 1,134 unavailable header-only descriptors, 969 had a same-size
+local file and 340 had one without a cached message link. None matched
+both size and filename. These comparisons include only exact lengths
+and available decoded filename evidence. Neither branch supplied an
+additional ownership-verified attachment link.
