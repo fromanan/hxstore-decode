@@ -1447,6 +1447,16 @@ supply no verified replacement payloads. The counts-only
 stop reason, and decoded length gap.
 
 
+A later cache audit reconciled 36 incomplete slot decodes and 13
+incomplete sequential blob decodes with independently decoded fields.
+Seven incomplete slots corresponded to a complete cached body, and six
+others had a verified metadata target. One additional slot contained
+closed meeting HTML without a matching message or calendar identity.
+Two overlapping blobs decoded through independently verified index
+spans, one of which linked to a cached body. The physical decode
+failures remain in the inventory when separate evidence supplies some
+of their fields.
+
 ### Recipient directory limits
 
 The local GetContact and GetPdl responses in this profile carried
