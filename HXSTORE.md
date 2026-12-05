@@ -3259,3 +3259,8 @@ known parents. Neither had a tagged display name or a nonempty
 listing label corroborated by immutable ID or by account root and
 local folder ID. The third had no sync catalog entry, verified label,
 or parent.
+
+A wider scan searched for the known display-name marker in the 512
+bytes following each exact immutable ID, stopping at the next known
+folder ID. Both unnamed folders appeared in 17 fully decoded physical
+sources each. No recognized label was found within the extended range.
