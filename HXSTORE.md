@@ -1877,6 +1877,13 @@ length-mismatched slots in the same snapshot, no complete slot
 or blob copy matched the declared length, record ID, and entire
 decoded prefix together.
 
+The unified reference inventory resolved 18 of 19 incomplete
+`0x0190` slots to unique physical targets. The other slot had one
+partial target with closed HTML. Eleven unique blob targets lacked
+index corroboration. Eight of those supplied complete HTML already
+linked to a cached message. This accounts for their reference
+relationships while preserving the original length mismatch.
+
 A preview-only meeting request had a complete prefix-4 blob
 with matching Internet and network message IDs, all three
 times, and the recovered preview. The signed body hash repeated
