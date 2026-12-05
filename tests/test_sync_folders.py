@@ -575,7 +575,9 @@ def test_directory_recipients_require_success_and_direct_typed_entries(tmp_path)
 
     payload = (
         "<SyncRecipients><Recipients><EmailAddress>PII:fixture</EmailAddress>"
-        "<EmailAddressType>Mailbox (2)</EmailAddressType><IsExternal>0</IsExternal></Recipients>"
+        "<EmailAddressType>Mailbox (2)</EmailAddressType><IsExternal>0</IsExternal>"
+        "<RecipientSource>Directory</RecipientSource><PeopleSubtype_Substrate>Person</PeopleSubtype_Substrate>"
+        "<PersonId>PII:person</PersonId><ReferenceId>fixture-ref</ReferenceId></Recipients>"
         "<Recipients><EmailAddress>sample@example.test</EmailAddress></Recipients>"
         "<Recipients><EmailAddress>first@example.test</EmailAddress>"
         "<EmailAddress>other@example.test</EmailAddress></Recipients></SyncRecipients>"
@@ -586,6 +588,11 @@ def test_directory_recipients_require_success_and_direct_typed_entries(tmp_path)
     assert len(rows) == 3
     assert rows[0].address is None and rows[0].address_token == "PII:fixture"
     assert rows[0].recipient_type == "Mailbox (2)" and rows[0].external is False
+    assert rows[0].recipient_source == "Directory" and rows[0].people_subtype == "Person"
+    assert (rows[0].person_id_state, rows[0].reference_id_state, rows[0].mri_state) == (
+        "redacted", "visible", "unavailable",
+    )
+    assert "PII:person" not in repr(rows[0])
     assert rows[1].address == "sample@example.test" and rows[1].address_token is None
     assert rows[2].address is None and rows[2].address_token is None
 
