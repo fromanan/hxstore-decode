@@ -1923,3 +1923,22 @@ The other uses a 97-byte separator with a different internal
 sequence and four terminal descriptor fields. Both require exact
 separator bytes and the same ownership corroboration as the
 variable layouts.
+
+### Category evidence on verified mail sources
+
+A read-only scan examined 2,422 decoded record slots and 4,613
+decoded blobs mapped to observed mail items or their verified
+body sources. None contained an exact UTF-16LE catalog ID or a
+standalone ASCII catalog ID. Ten ASCII ID occurrences were
+embedded in longer alphanumeric values. None of the 80 decoded
+ID-pair candidates joined a verified mail source or its body
+source, and none of the blob candidates joined a mail-mapped
+indexed blob. The audit included the physical sibling body
+offsets now preserved by the cache.
+
+The same profile had 16,660 readable compressed sync documents.
+Of 67 documents with a category-related element or attribute,
+none also carried a typed mail header or body element. The
+categories linked to calendar items remain the positive evidence
+for category assignments in this snapshot. New Outlook mail
+category assignments remain unverified.
