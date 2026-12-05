@@ -3851,3 +3851,13 @@ of its matching sync catalog ID. These records repeat already
 known folders without a verified local folder pointer or decoded
 display-name field. The third sampled `0x01ae` object has no
 matching immutable folder ID.
+
+Scanning length-framed 89-byte values against the catalog's
+immutable ID layout found two values outside the mail folder
+catalog. Both exactly match entries in the sync calendar catalog.
+All 16 physical observations pair those IDs with two typed local
+calendar objects in decoded prefix-one blobs. Ten observations
+also agree with the object's typed root, and six occur under
+other roots. Neither local object has a verified event identity
+in the event-link inventory. The length-framed layout therefore
+covers calendar references as well as mail folder references.
