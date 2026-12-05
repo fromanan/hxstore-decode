@@ -3955,3 +3955,14 @@ The refiner JSON starts 3,079 to 7,810 bytes from the nearest
 validated row. Neither that distance nor the session IDs establish
 which search produced the facet document. No explicit query-text
 or category fields were decoded from the eight prefix-eight blobs.
+
+A search provenance check compared all four `0x01ad` roots with
+20 distinct request GUIDs from parsed local SubstrateSearchQueryV2
+diagnostics. None matched in UTF-8, UTF-16LE, or either binary
+GUID byte order. The three facet-bearing blobs also lacked all
+633 immutable search result IDs (265 outside canonical mail),
+both search-folder IDs, and all 623 Internet Message-IDs from
+typed search results. The facet bucket documents and their nearby
+session rows remain independently recoverable, but these exact
+checks do not associate them with a particular sync request,
+message, or search result set.
