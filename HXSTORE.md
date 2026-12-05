@@ -1961,6 +1961,15 @@ source, and none of the blob candidates joined a mail-mapped
 indexed blob. The audit included the physical sibling body
 offsets now preserved by the cache.
 
+A later read-only `audit --binary-categories` compared isolated
+eight-byte OMC ID words with the observed 44-byte-separated ID
+pair. Of 17,325 fully decoded slot and blob payloads, 17,255
+contained an isolated word and only 13 contained a pair. All
+7,445 independently mapped mail or body payloads contained a
+word, and none contained a pair. The short significant bytes in
+these catalog IDs make an isolated word unsuitable for attributing
+categories to messages.
+
 The same profile had 16,660 readable compressed sync documents.
 Of 67 documents with a category-related element or attribute,
 none also carried a typed mail header or body element. The

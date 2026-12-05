@@ -1,5 +1,6 @@
 """Decode the observed Outlook OMC category.cfg catalog format."""
 
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -109,6 +110,26 @@ def iter_omc_category_id_pairs(payload: bytes, categories):
             if payload[offset + 44:offset + 52] == second:
                 yield ident, offset
             cursor = offset + 1
+
+
+def audit_omc_category_tokens(payloads, categories):
+    """Count isolated catalog words and full catalog pairs by payload scope."""
+    categories = tuple(categories)
+    words = {
+        int(entry.category_id, 16).to_bytes(8, order)
+        for entry in categories
+        if len(entry.category_id) == 16 and entry.category_id.isascii()
+        and entry.category_id.isdecimal() and int(entry.category_id, 16)
+        for order in ("little", "big")
+    }
+    counts = Counter()
+    for scope, payload in payloads:
+        counts[scope, "payloads"] += 1
+        if any(word in payload for word in words):
+            counts[scope, "id_word"] += 1
+            if next(iter_omc_category_id_pairs(payload, categories), None) is not None:
+                counts[scope, "id_pair"] += 1
+    return counts
 
 
 @dataclass(frozen=True, slots=True)

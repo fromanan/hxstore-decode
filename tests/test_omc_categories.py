@@ -121,3 +121,20 @@ def test_repeated_category_regions_require_both_complete_identical_windows():
     assert not list(iter_repeated_category_pair_regions(payload[:-1], pairs))
     assert not list(iter_repeated_category_pair_regions(payload, pairs[:1]))
     assert not list(iter_repeated_category_pair_regions(payload[:-1] + b"x", pairs))
+
+
+def test_category_token_audit_distinguishes_words_from_pairs():
+    from hxdecode.omc_categories import OmcCategory, audit_omc_category_tokens
+
+    category = OmcCategory("0000000000001234", "Fixture", 0)
+    word = int(category.category_id, 16)
+    le, be = word.to_bytes(8, "little"), word.to_bytes(8, "big")
+    paired = le + b"x" * 36 + be
+    counts = audit_omc_category_tokens(
+        [("mail", le), ("mail", b"other"), ("other", le + b"x" * 8 + paired)],
+        [category],
+    )
+    assert counts["mail", "payloads"] == 2
+    assert counts["mail", "id_word"] == 1
+    assert counts["mail", "id_pair"] == 0
+    assert counts["other", "id_pair"] == 1

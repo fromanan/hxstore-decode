@@ -351,7 +351,8 @@ def mail_body(record_id: int, show_html: bool, path: str | None) -> None:
 @click.option("--path", type=click.Path(), default=None, help="Path to HxStore.hxd file.")
 @click.option("--objects", is_flag=True, help="Also count typed slot and blob objects and sections.")
 @click.option("--sync-categories", is_flag=True, help="Count category fields in typed local sync documents.")
-def audit(path: str | None, objects: bool, sync_categories: bool) -> None:
+@click.option("--binary-categories", is_flag=True, help="Count catalog ID words and pairs in decoded records.")
+def audit(path: str | None, objects: bool, sync_categories: bool, binary_categories: bool) -> None:
     """Print aggregate decode counts without displaying mailbox contents."""
     with _open_store(path) as store:
         totals: Counter[str] = Counter()
@@ -412,6 +413,24 @@ def audit(path: str | None, objects: bool, sync_categories: bool) -> None:
                     count_object("blob", record_id, blob.payload, header)
             for label, count in sorted(object_counts.items()):
                 click.echo(f"{label}: {count}")
+        if binary_categories:
+            from hxdecode.omc_categories import audit_omc_category_tokens, read_omc_category_catalogs
+
+            def category_payloads():
+                for record in store.iter_data_records():
+                    _, payload, status = decode_store_record(store, record)
+                    if status in ("declared_length", "recovered_slot_tail"):
+                        yield "slot", payload
+                for blob in iter_blob_decodes(store):
+                    if blob.status == "decoded" and blob.payload is not None:
+                        yield "blob", blob.payload
+
+            counts = audit_omc_category_tokens(
+                category_payloads(), (entry for _, entry in read_omc_category_catalogs(store.path.parent)),
+            )
+            for scope in ("slot", "blob"):
+                for metric in ("payloads", "id_word", "id_pair"):
+                    click.echo(f"binary_category_{scope}_{metric}: {counts[scope, metric]}")
         if sync_categories:
             from hxdecode.sync_categories import audit_sync_category_fields
 
