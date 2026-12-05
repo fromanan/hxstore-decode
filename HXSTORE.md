@@ -1332,3 +1332,9 @@ and immutable item ID repeated the request's opaque owner reaction
 type token. This corroborates the acknowledged operation with a
 subsequent message state observation. The token does not reveal the
 reaction type or identify the separate activity-feed item.
+
+A read-only exact-string check covered two profile HFL files and
+seven other OMC configuration or text files. None contained any of
+the six catalog labels or textual IDs in UTF-8 or UTF-16LE. This
+check covered literal values only. The HFL record layout and possible
+encoded membership data remain unverified.
