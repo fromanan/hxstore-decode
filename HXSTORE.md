@@ -1325,3 +1325,10 @@ The activity ID and 5,604 independently observed sync header IDs all
 decoded to 76 bytes. One header identifier differed by one byte. Its
 exact diagnostic subject token also differed, so the near match was
 insufficient to join the activity to that header.
+
+The paired UpdateReaction logs contained one acknowledged item in
+this profile. Five later GetMessage responses for that exact account
+and immutable item ID repeated the request's opaque owner reaction
+type token. This corroborates the acknowledged operation with a
+subsequent message state observation. The token does not reveal the
+reaction type or identify the separate activity-feed item.
