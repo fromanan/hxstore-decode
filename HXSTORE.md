@@ -3395,3 +3395,10 @@ InReplyToId containers. Every container had an empty Id and Type 0.
 There were no alternate In-Reply-To, InternetReferences, References,
 InternetMessageHeaders, ReplyToId, or ParentMessageId elements in
 these responses. The sync data supplied no explicit parent ID.
+
+An alternate category-field check scanned 7,850 mail-linked decoded
+payloads for textual Keywords, PidNameKeywords, the mail-header
+keywords URI, and textual or binary forms of the public-strings GUID.
+None of those markers occurred in the mail-linked payloads. Two of
+9,806 other payloads contained the literal Keywords. This scan does
+not rule out numeric properties or other encodings.
