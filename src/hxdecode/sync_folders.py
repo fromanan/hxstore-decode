@@ -657,3 +657,49 @@ def iter_search_folder_observations(profile: Path):
             total, unread = map(int, counts)
             if unread <= total:
                 yield SearchFolderObservation(account, ident, kind, total, unread, observed.isoformat())
+
+
+@dataclass(frozen=True, slots=True)
+class FavoriteFolder:
+    account_id: str
+    folder_id: str
+    position: int
+    observed_at: str
+
+
+def iter_favorite_folders(profile: Path):
+    """Yield the latest unambiguous favorites snapshot per account."""
+    latest = {}
+    for path in (profile / "Osa").rglob("*.GetFavoriteItem.*.res.xmlgz"):
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        observed = utc_time(context.get("LogTime", ""))
+        payloads = [node for node in root if tag(node) == "GetFavoriteItem"]
+        if not account or observed is None or context.get("StatusCode") != "Success" or len(payloads) != 1:
+            continue
+        rows = {}
+        positions = set()
+        for node in payloads[0]:
+            if tag(node) != "FavoriteFolder":
+                continue
+            data = fields(node)
+            ident = visible_value(data.get("ImmId"))
+            position = data.get("HeterogeneousFavoriteIndex", "")
+            if not ident or ident in rows or not position.isascii() or not position.isdecimal() or len(position) > 9:
+                break
+            index = int(position)
+            if index in positions:
+                break
+            positions.add(index)
+            rows[ident] = FavoriteFolder(account, ident, index, observed.isoformat())
+        else:
+            previous = latest.get(account)
+            if previous is None or observed > previous[0]:
+                latest[account] = observed, rows
+            elif observed == previous[0] and rows != previous[1]:
+                latest[account] = observed, {}
+    for _, rows in latest.values():
+        yield from sorted(rows.values(), key=lambda row: row.position)
