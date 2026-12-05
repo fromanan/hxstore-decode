@@ -3979,3 +3979,12 @@ root without a verified sync bridge. None of their section GUIDs
 matches a known mailbox GUID. The verified section references
 are cross-root associations without corroborated message identity
 or mailbox folder ownership.
+
+The legacy SQLite catalog had 14 folder rows from one account.
+None of its folder IDs equaled the six cross-root HxStore targets,
+and none of its Exchange ID fields decoded as an exact immutable
+sync folder ID in hex or base64. A case-folded standalone
+UTF-16LE comparison found no exact legacy or modern catalog label
+in the six typed folder payloads or the 96 nearby root spans.
+The legacy catalog supplies no independent name or identity
+witness for these folders.
