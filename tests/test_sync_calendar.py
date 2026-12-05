@@ -124,7 +124,12 @@ def test_preserves_weekly_pattern_and_rejects_invalid_day_masks(tmp_path):
         "<Interval>2</Interval><DaysOfWeek>62 (62)</DaysOfWeek>"
         "<FirstDayOfWeek>Sunday (1)</FirstDayOfWeek></Pattern>"
     )
-    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}{pattern}</Item>")
+    settings = (
+        "<StartTimeZoneId>Eastern Standard Time</StartTimeZoneId><EndTimeZoneId>UTC</EndTimeZoneId>"
+        "<IsOrganizer>1</IsOrganizer><DoNotForwardMeeting>0</DoNotForwardMeeting>"
+        "<CreatedTime>2026-01-24T03:00:00Z</CreatedTime><LastModifiedTime>invalid</LastModifiedTime>"
+    )
+    write_response(tmp_path, "GetAppointmentBody", f"<Item>{event_fields()}{pattern}{settings}</Item>")
     write_response(tmp_path, "GetAppointmentBody",
                    f"<Item>{event_fields()}{pattern.replace('62 (62)', '128 (128)')}</Item>", index=2)
     valid, invalid = iter_appointment_observations(tmp_path)
@@ -132,6 +137,10 @@ def test_preserves_weekly_pattern_and_rejects_invalid_day_masks(tmp_path):
     assert (recurrence.interval_weeks, recurrence.days_mask, recurrence.first_day_bit) == (2, 62, 1)
     assert recurrence.end_date == datetime(2026, 3, 1, tzinfo=timezone.utc)
     assert invalid.weekly_recurrence is None
+    assert (valid.start_time_zone_id, valid.end_time_zone_id) == ("Eastern Standard Time", "UTC")
+    assert valid.is_organizer is True and valid.do_not_forward is False
+    assert valid.created_at == datetime(2026, 1, 24, 3, tzinfo=timezone.utc)
+    assert valid.last_modified_at is None and invalid.start_time_zone_id is None
 
 
 

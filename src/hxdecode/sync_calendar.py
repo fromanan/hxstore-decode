@@ -119,6 +119,18 @@ class AppointmentObservation:
     catalog_category_ids: tuple[str, ...] = ()
     weekly_recurrence: WeeklyRecurrence | None = None
     participants: tuple[AppointmentParticipant, ...] = ()
+    start_time_zone_id: str | None = None
+    end_time_zone_id: str | None = None
+    is_organizer: bool | None = None
+    responses_requested: bool | None = None
+    do_not_forward: bool | None = None
+    disallow_new_time_proposal: bool | None = None
+    hide_attendees: bool | None = None
+    is_online_meeting: bool | None = None
+    online_meeting_provider: str | None = None
+    reminder_is_set: bool | None = None
+    created_at: datetime | None = None
+    last_modified_at: datetime | None = None
 
 
 def iter_appointment_observations(
@@ -196,6 +208,18 @@ def iter_appointment_observations(
                 catalog_category_ids=tuple(sorted(matching_ids)),
                 weekly_recurrence=_weekly_recurrence(node),
                 participants=_appointment_participants(node),
+                start_time_zone_id=visible_value(entry.get("StartTimeZoneId")),
+                end_time_zone_id=visible_value(entry.get("EndTimeZoneId")),
+                is_organizer=boolean(entry.get("IsOrganizer")),
+                responses_requested=boolean(entry.get("ResponsesRequested")),
+                do_not_forward=boolean(entry.get("DoNotForwardMeeting")),
+                disallow_new_time_proposal=boolean(entry.get("DisallowNewTimeProposal")),
+                hide_attendees=boolean(entry.get("HideAttendees_Substrate")),
+                is_online_meeting=boolean(entry.get("IsOnlineMeeting")),
+                online_meeting_provider=visible_value(entry.get("OnlineMeetingProvider")),
+                reminder_is_set=boolean(entry.get("IsReminderSet")),
+                created_at=sync_timestamp(entry.get("CreatedTime", "")),
+                last_modified_at=sync_timestamp(entry.get("LastModifiedTime", "")),
             )
 
 
