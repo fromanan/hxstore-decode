@@ -1799,3 +1799,12 @@ already belongs to the matched message. The header's explicit
 body reference agrees with the imported body's record ID.
 Neither section produced a verified local category label,
 exact catalog ID, or a corroborated category ID pair.
+
+A length-valid slot scan found 23 category ID pairs in ten slots
+across formats `0x0190`, `0x102F0`, and `0x114F1`. Sixteen
+pairs had the exact same 52-byte window as the prefix-one blob
+pattern. The other seven had no exact blob window match.
+None of the ten slots carried a verified category label,
+a direct Cola index link, or a verified mail identity. The
+2,417 slots with a verified mail identity had no pair hits.
+The slot occurrences therefore supply no email category assignment.
