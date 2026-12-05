@@ -87,14 +87,16 @@ def corroborate_mixed_header_rich_times(record_id, payload, candidates, sync_fol
 
 
 
-def select_blob_mail(candidates, existing_record_ids, existing_message_ids):
+def select_blob_mail(candidates, existing_record_ids, existing_message_ids, *, resolved_slot_mentions=frozenset()):
     """Yield one blob-only row per observed remote item, excluding conflicts."""
     grouped = {}
     conflicts = set()
     for candidate in candidates:
         observed = candidate.observation
         key = observed.account_id, observed.item_id
-        if candidate.record_id in existing_record_ids or candidate.message_id in existing_message_ids:
+        if candidate.record_id in existing_record_ids or (
+            candidate.message_id in existing_message_ids and candidate.blob.offset not in resolved_slot_mentions
+        ):
             conflicts.add(key)
             continue
         digest = hashlib.sha256(candidate.blob.payload).digest()

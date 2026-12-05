@@ -43,6 +43,9 @@ def test_selection_avoids_existing_messages_and_conflicting_copies():
     assert list(select_blob_mail([other, first], set(), set())) == [first]
     assert list(select_blob_mail([first], {17}, set())) == []
     assert list(select_blob_mail([first], set(), {first.message_id})) == []
+    resolved = {first.blob.offset}
+    assert list(select_blob_mail([first], set(), {first.message_id}, resolved_slot_mentions=resolved)) == [first]
+    assert list(select_blob_mail([first], {17}, {first.message_id}, resolved_slot_mentions=resolved)) == []
     conflict = corroborate(blob(offset=1536, extra=b"conflicting"))
     assert list(select_blob_mail([first, conflict], set(), set())) == []
 
