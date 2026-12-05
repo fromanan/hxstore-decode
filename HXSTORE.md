@@ -1975,6 +1975,15 @@ a cached mail record with a known sync item identity. These checks
 rule out a direct join via the observed index and local record IDs
 in this snapshot.
 
+A separate scan compared complete XML element and attribute values
+against all 19 known master and account category IDs. Nine of 16,751
+readable Osa request and response documents contained an exact catalog
+ID. None of those nine exposed a message header, message body, or
+get, sync, update, move, or search message operation element. The
+account catalog contained no category-tag values eight characters
+or longer to check independently. This tests literal field equality.
+It leaves encoded category references and other representations open.
+
 The prefix-six catalog blob can also be decoded without
 `category.cfg`. From the beginning of each entry, a 32-bit
 length at offset 12 and a 16-bit length at offset 24 hold the
