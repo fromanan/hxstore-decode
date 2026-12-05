@@ -3373,3 +3373,10 @@ for 4,483 of 4,563 messages. All 4,084 messages with both local and
 sync values agreed exactly on both timestamps. The remaining 80 mail
 slots had display-time anchors but none passed the corroborated
 send/receive layout, even when the format restriction was relaxed.
+
+A bytewise scan of the 640 bytes following the display-time anchor in
+the 71 unresolved `0x108f1` records and nine unresolved `0x104f5` records
+found the display value at offsets +8 and +456 in every record. No
+other offset contained a distinct timestamp within one day of display
+in at least half of either format group. The only same-format sync
+control was one `0x108f1` record with the already supported layout.
