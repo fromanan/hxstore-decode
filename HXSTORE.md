@@ -2276,3 +2276,15 @@ descriptor size or full-download size outside the identifier. The
 most frequent layout places the 72-byte ID at the end of a
 104-byte inner body. An ID match supports attachment identity while
 the size field remains unverified for these layouts.
+
+### Sync body fragment boundaries
+
+The GetMessage fragment lists use an all-ones unsigned 32-bit end for
+the last range. This is an open end, not a body length. In a read-only
+audit, 24 messages with multiple ranges had a complete local HTML
+source that independently reproduced the cached HTML. All 82 finite
+boundaries aligned with HTML tags when read as UTF-16 code-unit offsets.
+Two boundaries failed that check when treated as Unicode character
+offsets. The finite ranges did not overlap. The decoder can resolve
+these ranges against matching original HTML. The offsets do not supply
+the fragment text when the local body is missing.

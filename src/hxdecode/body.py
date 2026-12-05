@@ -490,3 +490,31 @@ def iter_batch_mail_previews(record_format: int, payload: bytes) -> Iterator[Bat
                                            anchor + 8, times.received_at, times.sent_at, adjacent)
                 else:
                     yield BatchMailPreview(offset, mid, preview, subject, address, name)
+
+
+OPEN_BODY_FRAGMENT_END = 0xFFFFFFFF
+
+
+def resolve_body_fragment_bounds(html, bounds):
+    """Resolve observed UTF-16 boundaries against a matching unmodified HTML body."""
+    encoded = html.encode("utf-16-le")
+    resolved = []
+    previous_end = 0
+    for index, (start, end) in enumerate(bounds):
+        if end == OPEN_BODY_FRAGMENT_END:
+            if index != len(bounds) - 1:
+                return None
+            end = len(encoded) // 2
+        if not previous_end <= start <= end <= len(encoded) // 2:
+            return None
+        try:
+            first = len(encoded[:start * 2].decode("utf-16-le"))
+            last = len(encoded[:end * 2].decode("utf-16-le"))
+        except UnicodeDecodeError:
+            return None
+        for offset in (first, last):
+            if offset not in (0, len(html)) and html[offset] != "<" and html[offset - 1] != ">":
+                return None
+        resolved.append((first, last))
+        previous_end = end
+    return tuple(resolved)

@@ -248,3 +248,14 @@ def test_batch_preview_timestamps_require_bracketing_and_repeated_value():
     struct.pack_into("<Q", padding, anchor + 552, ticks(earlier))
     preview, = body.iter_batch_mail_previews(0x106F0, envelope + padding + sender)
     assert preview.bracketed_at is None and preview.earlier_at is None
+
+
+def test_sync_body_fragment_offsets_use_utf16_and_open_end():
+    from hxdecode.body import OPEN_BODY_FRAGMENT_END, resolve_body_fragment_bounds
+
+    first = "<p>😀</p>"
+    html = first + "<p>x</p>"
+    offset = len(first.encode("utf-16-le")) // 2
+    assert resolve_body_fragment_bounds(html, [(offset, OPEN_BODY_FRAGMENT_END)]) == ((len(first), len(html)),)
+    assert resolve_body_fragment_bounds(html, [(4, OPEN_BODY_FRAGMENT_END)]) is None
+    assert resolve_body_fragment_bounds(html, [(0, OPEN_BODY_FRAGMENT_END), (offset, offset)]) is None
