@@ -1399,3 +1399,13 @@ message ID and a corroborated secondary hash word. It carried an
 explicit EFMData path and no inline HTML. The referenced local
 file was absent during the read-only audit, so this body remains
 unavailable.
+
+The current mixed-section audit found 442 GUID-bearing references
+to six typed folder records. Each of the three GUIDs occurred with
+two distinct folder IDs. All six targets had the same local account
+root, and that root had no verified mapping to a sync account.
+None of the GUIDs matched a textual folder ID or appeared in the
+decoded binary folder IDs from the folder, well-known folder, or
+search-folder catalogs. The GUIDs can group local references, but
+their meaning and any connection to email categories remain
+unverified.
