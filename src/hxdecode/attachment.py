@@ -318,16 +318,19 @@ def corroborate_rich_body_attachment_id(payload: bytes, relative_path: str, iden
     for match in re.finditer(re.escape(path), payload):
         start, end = match.span()
         tail = payload[end:end + 4]
-        if tail == b"\x00\x00R\x00":
+        if tail in (b"\x00\x00R\x00", b"\x00\x00T\x00"):
+            is_t_variant = tail[2] == ord("T")
+            minimum_lead = 635 if is_t_variant else 619
+            alignment_base = 155 if is_t_variant else 147
             for first in re.compile(re.escape(bytes(4) + identifier)).finditer(
-                payload, max(0, start - 769), start - 565,
+                payload, max(0, start - 769), start - minimum_lead + 72,
             ):
                 lead = start - first.start() - 4
-                if not 637 <= lead <= 765 or (lead + 147) % 2:
+                if not minimum_lead <= lead <= 765 or (lead + alignment_base) % 2:
                     continue
                 if not payload.startswith(identifier, start - lead + 224):
                     continue
-                following = (lead + 147) // 2
+                following = (lead + alignment_base) // 2
                 alignment = following % 2
                 for offset in range(following - alignment, following + alignment + 1, 2):
                     if payload.startswith(identifier, start + offset):

@@ -2119,13 +2119,14 @@ before linking it to an independently owned path.
 
 Some rich bodies repeat a 72-byte attachment identifier three times around a
 UTF-16LE attachment path. In the longer layout, with the path starting at
-offset zero, the first identifier is at `-lead` for an odd lead from 637 to
-765. A four-byte zero prefix precedes it. The second identifier is 224 bytes
+offset zero, the first identifier is at `-lead` for an odd lead from 619 to
+765 in the R layout, or 635 to 765 in the T layout. A four-byte zero prefix precedes it. The second identifier is 224 bytes
 after the first. The third is at `(lead + 147) / 2` when that yields an
 even offset. An odd result allows either adjacent even offset. Exact
 account and message matches independently corroborated this alignment in
 219 known links. The path ends with a
-UTF-16LE null followed by `R`.
+UTF-16LE null followed by `R`. The equivalent `T` variant uses
+`(lead + 155) / 2` for the third copy, with the same even-offset rule.
 
 The compact layouts place the first two copies at -467 and -353, with the
 same zero prefix. The third is at +390 for a null followed by `K`, or +738
