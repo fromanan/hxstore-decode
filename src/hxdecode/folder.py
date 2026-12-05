@@ -111,6 +111,21 @@ def iter_listed_folder_identities(record_id, data, remote_ids):
                 yield header.account_root_id, local_id, identity, pointer, pointer + delta
 
 
+def iter_folder_root_member_ids(record_format: int, payload: bytes, candidate_ids):
+    """Find complete repeated local folder IDs in the observed root-record layouts."""
+    distances = (20, 256, 284, 312, 340, 696, 724, 744, 772)
+    if record_format not in (0x06B0, 0x607F1) or len(payload) < 64 + distances[-1] + 4:
+        return
+    for candidate in sorted(set(candidate_ids) - {0}):
+        encoded = struct.pack("<I", candidate)
+        start = 64
+        while (offset := payload.find(encoded, start, len(payload) - distances[-1])) >= 0:
+            if all(payload[offset + distance:offset + distance + 4] == encoded for distance in distances):
+                yield candidate, offset
+                break
+            start = offset + 1
+
+
 def decode_rich_message_folder_reference(
     data: bytes, record_format: int | None = None,
 ) -> tuple[int, int, int] | None:

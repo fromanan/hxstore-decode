@@ -1,6 +1,17 @@
 import struct
 
-from hxdecode.folder import decode_message_folder_reference
+from hxdecode.folder import decode_message_folder_reference, iter_folder_root_member_ids
+
+
+def test_folder_root_member_requires_the_complete_repeated_group():
+    data = bytearray(900)
+    for distance in (0, 20, 256, 284, 312, 340, 696, 724, 744, 772):
+        struct.pack_into("<I", data, 64 + distance, 91)
+
+    assert list(iter_folder_root_member_ids(0x06B0, data, {91, 92})) == [(91, 64)]
+    assert list(iter_folder_root_member_ids(0x607F1, data, {91})) == [(91, 64)]
+    assert list(iter_folder_root_member_ids(0x02B0, data, {91})) == []
+    assert list(iter_folder_root_member_ids(0x06B0, data[:839], {91})) == []
 
 
 def header():
