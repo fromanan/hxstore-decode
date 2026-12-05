@@ -2602,6 +2602,12 @@ same-CID file in the cache.
 
 ### Allocation marks outside verified page spans
 
+Raw blob headers can share the primary store ID and both size words
+with a slot header at the same physical address. A read-only check
+of 11,888 populated overlaps found that the slot decoder returned
+a strict prefix of the verified blob payload in every case. This
+rules out interpreting those slot reads as additional records.
+
 A direct slot read at an otherwise rejected Cola index address found
 three payloads with matching compressed lengths and record IDs. One
 slot recovered its declared length using the supported tail variant

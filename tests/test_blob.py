@@ -220,3 +220,14 @@ def test_prefix_one_metadata_ids_require_both_repeated_identifiers():
     assert decode_prefix_one_metadata_ids(payload) is None
     struct.pack_into("<I", payload, 59, 789)
     assert decode_prefix_one_metadata_ids(payload) is None
+def test_shared_slot_header_requires_matching_store_and_both_lengths():
+    from types import SimpleNamespace
+    from hxdecode.blob import shares_slot_header
+
+    header = SimpleNamespace(store_id=b"primary", type=8, size_a=100, size_b=200)
+    store = SimpleNamespace(file_size=4096, primary_store_id=b"primary", read_slot_header=lambda *_: header)
+    assert shares_slot_header(store, 512, 100, 200)
+    assert not shares_slot_header(store, 512, 100, 199)
+    assert not shares_slot_header(store, 4096, 100, 200)
+    header.store_id = b"another"
+    assert not shares_slot_header(store, 512, 100, 200)

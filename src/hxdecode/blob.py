@@ -8,7 +8,7 @@ from typing import Iterator
 
 from lz4.block import LZ4BlockError, decompress
 
-from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
+from hxdecode.constants import DATA_PAGE_TYPE, PAGE_SIZE, SLOT_SIZE
 from hxdecode.decompress import _lz4_block_decompress_lenient
 from hxdecode.mixed import decode_small_metadata_reference
 from hxdecode.parser import HxStoreFile, PageType
@@ -18,6 +18,19 @@ _BLOB_HEADER_SIZE = 0x28
 _BLOB_FLAGS = 8
 _LZ4_TYPE = 4
 DEFAULT_BLOB_LIMIT = 64 * 1024 * 1024
+
+
+def shares_slot_header(store: HxStoreFile, offset: int, compressed_size: int, declared_size: int) -> bool:
+    """Check whether an independently decoded blob also satisfies slot-header geometry."""
+    if (offset < 0 or offset % SLOT_SIZE or compressed_size <= 0 or declared_size <= 0
+            or offset + _BLOB_HEADER_SIZE + compressed_size > store.file_size):
+        return False
+    page, within = divmod(offset, PAGE_SIZE)
+    header = store.read_slot_header(page, within // SLOT_SIZE)
+    return (
+        header.store_id == store.primary_store_id and header.type == DATA_PAGE_TYPE
+        and header.size_a == compressed_size and header.size_b == declared_size
+    )
 
 
 @dataclass(frozen=True, slots=True)
