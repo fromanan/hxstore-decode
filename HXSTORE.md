@@ -2996,3 +2996,13 @@ An exact comparison with all 5,607 observed mail item IDs found
 no ASCII, UTF-16LE, or decoded base64 matches in this payload.
 The verified index record and the category word pair therefore
 leave both mailbox and item ownership uncorroborated.
+
+Across all 30 category-candidate sources, an exact scan of 5,607
+observed mail item IDs found zero ASCII, UTF-16LE, or decoded
+base64 matches. All 42 candidates with a corroborated mailbox GUID
+belonged to 21 repeated regions for a single mailbox and category.
+Of those 21 regions, 20 could be revalidated in the live store at
+their cached locations and represented eight byte-exact variants.
+The importer now retains a snapshot-time digest so subsequent
+analysis can distinguish region variants even as Outlook rewrites
+the store.
