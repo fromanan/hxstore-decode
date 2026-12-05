@@ -1943,6 +1943,16 @@ categories linked to calendar items remain the positive evidence
 for category assignments in this snapshot. New Outlook mail
 category assignments remain unverified.
 
+A follow-up checked the inverse relationship, looking for known sync
+mail item IDs inside the decoded category-pair sources. The current
+snapshot had 23 pair occurrences across four blobs and four record
+slots. None of the eight payloads contained any of the 5,606 known
+sync mail item IDs as a full binary token, ASCII hex, or UTF-16LE hex.
+None contained a final 16-byte binary suffix unique within the known
+ID set. Eight pair occurrences had corroborated mailbox context.
+These checks cover those representations for the currently observed
+IDs. An encoded pointer or a different item namespace remains possible.
+
 The prefix-six catalog blob can also be decoded without
 `category.cfg`. From the beginning of each entry, a 32-bit
 length at offset 12 and a 16-bit length at offset 24 hold the
