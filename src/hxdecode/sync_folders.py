@@ -104,6 +104,17 @@ def sync_timestamp(value):
     return parsed if parsed and 1990 <= parsed.year <= 2100 else None
 
 
+def _body_value_state(nodes):
+    if len(nodes) != 1:
+        return "ambiguous" if nodes else "absent"
+    values = [(node.text or "").strip() for node in nodes[0] if tag(node) == "Value"]
+    if len(values) > 1:
+        return "ambiguous"
+    if not values or not values[0]:
+        return "metadata_only"
+    return "redacted" if is_diagnostic_token(values[0]) else "visible"
+
+
 @dataclass(frozen=True)
 class MessageDataObservation:
     received_at: datetime | None
@@ -140,6 +151,10 @@ class MessageProperties:
     unsubscribe_enabled: bool | None
     safe_links_wrapped: bool | None
     safe_links_intra_org: bool | None
+    unique_body_hash_key: str | None = None
+    unique_body_is_truncated: bool | None = None
+    unique_body_value_state: str = "absent"
+    unique_and_full_body_identical: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -323,6 +338,8 @@ class SyncFolderIndex:
             key = (account, item)
             property_time = utc_time(stamp)
             if property_time is not None and context.get("StatusCode") in (None, "Success", "Ok"):
+                unique_nodes = [node for node in data if tag(node) == "UniqueBody"]
+                unique_body = fields(unique_nodes[0]) if len(unique_nodes) == 1 else {}
                 properties = MessageProperties(
                     account, item, property_time.isoformat(),
                     sync_timestamp(data_fields.get("CreatedTime", "")),
@@ -334,6 +351,10 @@ class SyncFolderIndex:
                     boolean(data_fields.get("UnsubscribeFromMailingListEnabled")),
                     boolean(data_fields.get("AntispamSafeLinksWrappedUrls_Substrate")),
                     boolean(data_fields.get("AntispamSafelinksIsIntraOrgEmail_Substrate")),
+                    visible_value(unique_body.get("BodyHashKey")),
+                    boolean(unique_body.get("IsTruncated")),
+                    _body_value_state(unique_nodes),
+                    boolean(data_fields.get("IsUniqueAndFullBodyIdentical")),
                 )
                 previous = self._message_properties.get(key)
                 if previous is None or property_time > previous[0]:
@@ -356,15 +377,9 @@ class SyncFolderIndex:
                     reply_to.append(ObservedRecipient("reply_to", name, address))
             body_nodes = [node for node in data if tag(node) == "FullBody"]
             full_body = fields(body_nodes[0]) if len(body_nodes) == 1 else {}
-            body_state = "ambiguous" if body_nodes else "absent"
+            body_state = _body_value_state(body_nodes)
             bounds = []
             if len(body_nodes) == 1:
-                values = [(node.text or "").strip() for node in body_nodes[0] if tag(node) == "Value"]
-                body_state = "metadata_only"
-                if len(values) > 1:
-                    body_state = "ambiguous"
-                elif values and values[0]:
-                    body_state = "redacted" if is_diagnostic_token(values[0]) else "visible"
                 for node in body_nodes[0]:
                     if tag(node) != "HeaderBodyFragments":
                         continue

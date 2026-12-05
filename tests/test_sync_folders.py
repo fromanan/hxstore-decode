@@ -647,6 +647,8 @@ def test_message_properties_require_a_matching_item_and_withhold_conflicts(tmp_p
     data = (
         "<CreatedTime>2026-10-01T03:00:00Z</CreatedTime><Draft>0</Draft>"
         "<HasQuotedText>1</HasQuotedText><IsSenderUnverified_Substrate>1</IsSenderUnverified_Substrate>"
+        "<UniqueBody><BodyHashKey>fixture-unique-hash</BodyHashKey><IsTruncated>0</IsTruncated>"
+        "<Value>PII:quoted-fixture</Value></UniqueBody><IsUniqueAndFullBodyIdentical>0</IsUniqueAndFullBodyIdentical>"
     )
     write_log(tmp_path, "GetMessage", 1,
               f"<FlattenedMessage>{header}<MessageData><ImmId>different</ImmId>{data}</MessageData></FlattenedMessage>"
@@ -655,6 +657,10 @@ def test_message_properties_require_a_matching_item_and_withhold_conflicts(tmp_p
     assert properties.created_at == datetime(2026, 10, 1, 3, tzinfo=timezone.utc)
     assert properties.is_draft is False and properties.has_quoted_text is True
     assert properties.is_sender_unverified is True and properties.last_modified_at is None
+    assert properties.unique_body_hash_key == "fixture-unique-hash"
+    assert properties.unique_body_value_state == "redacted"
+    assert properties.unique_body_is_truncated is False and properties.unique_and_full_body_identical is False
+    assert "PII:quoted-fixture" not in repr(properties)
     disagreeing = data.replace("<Draft>0</Draft>", "<Draft>1</Draft>")
     write_log(tmp_path, "GetMessage", 2,
               f"<FlattenedMessage>{header}<MessageData><ImmId>item-1</ImmId>{disagreeing}</MessageData></FlattenedMessage>")
