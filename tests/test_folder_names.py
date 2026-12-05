@@ -41,3 +41,13 @@ def test_rejects_folder_id_shared_by_multiple_accounts():
     for offset in (512, 1024):
         index.add(entry("First"), offset)
     assert index.resolve("account", folder().folder_id) is None
+
+
+def test_folder_name_coverage_counts_physical_sources_not_repeated_labels():
+    index = FolderNameIndex([folder()])
+    index.add(IDENTIFIER, 256)
+    index.add(entry("First") + entry("First"), 512)
+    index.add(entry("Second"), 1024)
+    [coverage] = list(index.coverage())
+    assert (coverage.exact_id_payloads, coverage.tagged_name_payloads, coverage.distinct_tagged_names) == (3, 2, 2)
+    assert index.resolve("account", folder().folder_id) is None
