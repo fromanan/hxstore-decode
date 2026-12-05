@@ -95,6 +95,7 @@ class MessageDataObservation:
     _redacted_reply_to_tokens: tuple[str, ...] = field(default=(), repr=False)
     full_body_hash_key: str | None = None
     full_body_is_truncated: bool | None = None
+    owner_reaction_type_is_redacted: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -290,6 +291,7 @@ class SyncFolderIndex:
                     reply_to.append(ObservedRecipient("reply_to", name, address))
             body_nodes = [node for node in data if tag(node) == "FullBody"]
             full_body = fields(body_nodes[0]) if len(body_nodes) == 1 else {}
+            reaction_type = data_fields.get("OwnerReactionType_Substrate")
             observed = MessageDataObservation(
                 sync_timestamp(data_fields.get("ReceivedTime", "")),
                 boolean(data_fields.get("Read")),
@@ -303,6 +305,7 @@ class SyncFolderIndex:
                 tuple(sorted(redacted_reply_to)),
                 full_body_hash_key=visible_value(full_body.get("BodyHashKey")),
                 full_body_is_truncated=boolean(full_body.get("IsTruncated")),
+                owner_reaction_type_is_redacted=is_diagnostic_token(reaction_type) if reaction_type else None,
             )
             previous_data = self._message_data.get(key)
             if previous_data is None or stamp > previous_data[0]:
