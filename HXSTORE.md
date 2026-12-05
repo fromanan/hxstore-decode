@@ -1780,3 +1780,14 @@ The failure distinguishes absent and conflicting targets,
 compressed-length disagreement, and missing or conflicting
 record IDs. It does not decide whether an unmatched entry is
 live or stale.
+
+An audit of 184 unmatched index addresses found 89 inside already
+decoded blob spans and 35 outside the store or with insufficient
+bytes for a header. Two candidates crossed pages classified as
+non-blob, but had exact indexed compressed lengths and decoded
+to the exact expanded length. Both embedded IDs agreed with the
+index. One also corroborated an imported message through its
+Internet and network message IDs, all three timestamps, and
+repeated body hash. This data is used only in the targeted
+index recovery path. Sequential blob scanning still reports
+the overlapping candidates separately.

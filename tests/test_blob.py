@@ -101,6 +101,8 @@ def test_reads_independent_blobs_in_final_partial_page(tmp_path):
 
 
 def test_exact_lz4_length_does_not_validate_a_cross_page_candidate(tmp_path):
+    from hxdecode.blob import read_indexed_blob_payload
+
     literal_size = PAGE_SIZE
     quotient, remainder = divmod(literal_size - 15, 255)
     compressed = b"\xf0" + b"\xff" * quotient + bytes([remainder]) + bytes(literal_size)
@@ -113,6 +115,8 @@ def test_exact_lz4_length_does_not_validate_a_cross_page_candidate(tmp_path):
         assert item.first_non_blob_page == 3
         assert item.overlap_has_declared_length is True
         assert item.payload is None
+        assert len(read_indexed_blob_payload(store, item.offset, len(candidate))) == literal_size
+        assert read_indexed_blob_payload(store, item.offset, len(candidate) - 1) is None
 
 
 def test_prefix_one_id_requires_both_header_signatures():
@@ -175,3 +179,14 @@ def test_repeated_blob_id_accepts_only_corroborated_layouts():
     assert decode_repeated_blob_record_id(payload[:-1]) is None
     payload[14] = 0
     assert decode_repeated_blob_record_id(payload) is None
+
+
+def test_indexed_read_requires_exact_size_and_bounded_address(tmp_path):
+    from hxdecode.blob import read_indexed_blob_payload
+
+    payload = random.Random(4).randbytes(PAGE_SIZE + 500)
+    encoded = block(payload)
+    with store_with(tmp_path, encoded[:PAGE_SIZE], tail=encoded[PAGE_SIZE:]) as store:
+        assert read_indexed_blob_payload(store, 2 * PAGE_SIZE, len(encoded)) == payload
+        assert read_indexed_blob_payload(store, 2 * PAGE_SIZE, len(encoded) - 1) is None
+        assert read_indexed_blob_payload(store, 2 * PAGE_SIZE + 1, len(encoded)) is None

@@ -136,3 +136,30 @@ def decode_repeated_blob_record_id(payload: bytes) -> int | None:
     if prefix == 2 and len(payload) >= 163 and struct.unpack_from("<I", payload, 159)[0] == record_id:
         return record_id
     return None
+
+
+def read_indexed_blob_payload(store: HxStoreFile, offset: int, indexed_size: int) -> bytes | None:
+    """Read a bounded type-4 candidate at an index entry's exact address and size.
+
+    This is a structural read only. Callers must independently corroborate
+    the index identity before accepting payloads that cross page boundaries.
+    """
+    if offset <= 0 or offset % SLOT_SIZE or not _BLOB_HEADER_SIZE < indexed_size <= DEFAULT_BLOB_LIMIT:
+        return None
+    if offset + indexed_size > store.file_size:
+        return None
+    first, start = divmod(offset, PAGE_SIZE)
+    last = (offset + indexed_size - 1) // PAGE_SIZE
+    header = store.page_data(first)[start:start + _BLOB_HEADER_SIZE]
+    flags, compressed_size, declared_size, mode = struct.unpack_from("<4I", header, 16)
+    if (
+        flags != _BLOB_FLAGS or mode != _LZ4_TYPE or compressed_size + _BLOB_HEADER_SIZE != indexed_size
+        or not 0 < declared_size <= DEFAULT_BLOB_LIMIT
+    ):
+        return None
+    raw = b"".join(store.page_data(page) for page in range(first, last + 1))
+    try:
+        payload = decompress(raw[start + _BLOB_HEADER_SIZE:start + indexed_size], uncompressed_size=declared_size)
+    except LZ4BlockError:
+        return None
+    return payload if len(payload) == declared_size else None
