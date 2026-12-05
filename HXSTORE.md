@@ -2899,3 +2899,12 @@ at byte 128. None of the six had a decoded GlobalObjectId or a
 physical category pair in the cache. The root and record corroboration
 establish local object evidence. Event interval, server item identity,
 and category assignment remain unverified.
+
+All five corroborated calendar object payloads were readable in a
+follow-up audit. None contained either endpoint of the 21 observed
+calendar intervals as .NET ticks, Windows FILETIME, Unix seconds
+or milliseconds, or the observed ISO timestamp string. None contained
+a valid mail-style .NET timestamp sentinel block. The 19 observed
+calendar item IDs were also absent as ASCII, UTF-16LE, and decoded
+base64 bytes. The retained local object IDs therefore have no verified
+event or interval link in this snapshot.
