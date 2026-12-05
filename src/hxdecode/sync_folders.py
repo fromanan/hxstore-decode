@@ -299,6 +299,7 @@ class SyncFolderIndex:
         self._redacted_recipients = {}
         self._recipient_tokens = {}
         self._recipient_history = defaultdict(lambda: defaultdict(set))
+        self._reply_to_history = defaultdict(set)
         self._attachments = {}
         self._meeting_references = {}
         self._message_data = {}
@@ -429,6 +430,10 @@ class SyncFolderIndex:
                 elif address:
                     name = visible_value(person.get("DisplayName")) or ""
                     reply_to.append(ObservedRecipient("reply_to", name, address))
+            if property_time is not None and context.get("StatusCode") in (None, "Success", "Ok"):
+                self._reply_to_history[key].add((
+                    property_time, len({entry.address.casefold() for entry in reply_to}), len(redacted_reply_to),
+                ))
             body_nodes = [node for node in data if tag(node) == "FullBody"]
             full_body = fields(body_nodes[0]) if len(body_nodes) == 1 else {}
             body_state = _body_value_state(body_nodes)
@@ -707,6 +712,14 @@ class SyncFolderIndex:
     def recipient_tokens(self, account_id, item_id):
         """Return exact redaction tokens from an unambiguous sync observation."""
         return self._recipient_tokens.get((account_id, item_id), (None, ()))[1]
+
+    def reply_to_history_coverage(self):
+        """Yield distinct dated Reply-To count observations without addresses or tokens."""
+        for (account, item), snapshots in self._reply_to_history.items():
+            yield (account, item, len(snapshots),
+                   sum(visible > 0 for _, visible, _ in snapshots),
+                   sum(redacted > 0 for _, _, redacted in snapshots),
+                   sum(visible == redacted == 0 for _, visible, redacted in snapshots))
 
     def recipient_history_coverage(self):
         """Count dated recipient-list observations without exposing any list values."""

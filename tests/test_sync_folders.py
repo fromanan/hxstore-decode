@@ -424,6 +424,17 @@ def test_reply_to_is_separate_from_to_and_preserves_redaction_counts(tmp_path):
 
 
 
+def test_reply_to_history_counts_earlier_visible_and_later_redacted_data(tmp_path):
+    for number, address in enumerate(("reply@example.test", "pii:fixture", ""), 1):
+        element = f"<ReplyTo><EmailAddress>{address}</EmailAddress></ReplyTo>" if address else ""
+        data = f"<MessageData><ImmId>item-1</ImmId>{element}</MessageData>"
+        write_log(tmp_path, "GetMessage", number,
+                  f"<FlattenedMessage>{message('item-1')}{data}</FlattenedMessage>",
+                  f"2026-10-0{number}T03:04:05Z")
+    index = SyncFolderIndex(tmp_path)
+    assert list(index.reply_to_history_coverage()) == [("account", "item-1", 3, 1, 1, 1)]
+
+
 def test_reaction_requires_acknowledged_typed_request(tmp_path):
     from hxdecode.sync_actions import iter_message_actions
 

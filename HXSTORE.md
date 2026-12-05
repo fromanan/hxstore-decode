@@ -4360,3 +4360,17 @@ one other unresolved item and no literal Reply-To marker in its
 verified physical sources. These observations do not exhaust
 all recoverable sources. The integration exposes canonical
 Reply-To coverage through `explorer_reply_to_coverage`.
+
+A profile-wide read-only audit parsed 10,105 compressed sync
+responses. The nine unresolved Reply-To items each had exactly
+one matching response with agreeing immutable IDs in its typed
+header and message data. All nine address fields were redacted.
+There were no local .eml, .emlx, .msg, or .mbox files under the
+active profile. Ten decoded slots and eleven decoded blobs tied
+to those nine items had no literal Reply-To field marker in ASCII
+or UTF-16LE. These checks leave opaque binary fields and newly
+available sources open. The cache exposes dated visible, redacted,
+and omitted observations in `explorer_reply_to_history_coverage`.
+Counts can overlap when one observation has both visible and
+redacted entries. Address values and redaction tokens are excluded
+from the history coverage table.
