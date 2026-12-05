@@ -2117,6 +2117,18 @@ categories linked to calendar items remain the positive evidence
 for category assignments in this snapshot. New Outlook mail
 category assignments remain unverified.
 
+A subsequent read-only audit scanned 17,965 Osa XML gzip files for
+`CategoryList`, `Categories`, and category ID or name tags. All files
+were readable within the 32 MiB uncompressed scan limit. Matching
+files comprised 19 `GetAppointmentBody` responses, 19
+`SyncAppointmentHeader` responses, seven `GetMasterCategoryList`
+responses, and two `UpdateEvent` requests. The local SQLite audit
+found 38 physical category-pair candidates and zero same-source mail
+links. Seven candidate rows coincided with catalog records. This audit
+covers the named XML tags and recognized binary pairs in one profile
+snapshot. Other encodings and future sync operations remain open.
+
+
 Run `hxdecode audit --sync-categories --path /path/to/HxStore.hxd`
 to count readable request and response documents and the documents with
 category-like fields inside typed mail, calendar, or other XML contexts.
