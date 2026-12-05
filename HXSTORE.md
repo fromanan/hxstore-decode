@@ -3349,3 +3349,8 @@ had allocation marks. The matches lay in decoded blob spans for 16
 pages, complete slot spans for eight, and the bitmap span for three.
 The comparison identifies repeated bytes without establishing record
 ownership at the unclassified addresses.
+
+Extending all 31 exact page-copy pairs to the maximal contiguous
+byte-identical spans produced 22 distinct runs. Eighteen were one
+page long, with one each at lengths two through five. None contained
+the complete span of a decoded blob or standard data-slot record.
