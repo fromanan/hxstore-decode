@@ -1953,6 +1953,12 @@ the binary ID and both interval timestamps must agree for linking.
 A read-only scan of the current decoded slots and blobs found no
 binary matches among the 21 validated observed event intervals.
 
+An eviction fixture removed both the attachment path reference and
+its file inventory entry from a copy of the Outlook cache. The
+viewer still served byte-identical archived bytes when the exact
+account, item, attachment, and full-download size agreed. A
+conflicting full-download size disabled the fallback.
+
 The Outlook cache found four messages whose calendar ID matched two
 observed intervals. Verified physical header or body references selected
 one interval for two messages. The other two remain ambiguous and their
