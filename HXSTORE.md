@@ -3212,3 +3212,10 @@ entire decoded prefix and declared output length, even when the slot
 record ID requirement was relaxed. Feeding successive prefixes of
 physical padding through the end of the final occupied slot also
 produced zero complete, exact-length decodes.
+
+The integration independently retains closed HTML for seven of the
+eight partial mail slots. The eighth retained 1,958 decoded bytes
+with a single mail-class marker and an unclosed HTML fragment that
+sanitized to empty. No typed message ID, folder reference, or message
+timestamps were decoded from that slot. Its local record ID had no
+other occurrence in the cached slot inventory.
