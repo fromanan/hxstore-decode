@@ -3743,3 +3743,15 @@ entries do not meet the verified folder-reference rule. Every
 250 bytes of the member's paired field. Together these observations
 corroborate cross-container context and do not establish reciprocal
 membership in the `0x811f3` container.
+
+A raw-word audit of the unresolved alternate ID from the
+`0x0049` references covered 5,674 slots and 12,019 decoded blobs.
+The word occurred in 31 slots and 66 blobs. Before byte 64 it
+occurred in three slots at the already verified byte-36 field,
+and in one prefix-six blob at bytes 39 and 59. That 10,989-byte
+blob contains 206 occurrences, but its address and identity lack
+an independent index witness and no other full blob matched it.
+It contains none of the three referring `0x0049` IDs, the verified
+`0x811f3` members, known exact immutable mail or folder IDs, mailbox
+GUIDs, or HTML. It is a concrete physical candidate, with the
+target's owning identity still unverified.
