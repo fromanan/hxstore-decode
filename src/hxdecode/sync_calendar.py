@@ -256,3 +256,51 @@ class CalendarReferenceIndex:
                 tuple((start, end) for start, end, _, _ in matches),
                 tuple(matches),
             )
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarCatalogEntry:
+    account_id: str
+    calendar_id: str
+    name: str | None
+    parent_group_id: str | None
+    is_default: bool | None
+    is_shared: bool | None
+    can_manage_categories: bool | None
+    observed_at: str
+
+
+def iter_calendar_catalog(profile: Path):
+    """Read the latest unambiguous calendar definitions by immutable identity."""
+    current = {}
+    for path in (profile / "Osa").rglob("*.GetCalendarInfo.*.res.xmlgz"):
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        stamp = sync_timestamp(context.get("LogTime", ""))
+        if not account or stamp is None or context.get("StatusCode") != "Success":
+            continue
+        for node in root.iter():
+            if tag(node) != "Calendars_Substrate":
+                continue
+            data = fields(node)
+            ident = visible_value(data.get("ImmId"))
+            if not ident:
+                continue
+            capabilities = [fields(child) for child in node if tag(child) == "CalendarCapabilities"]
+            can_manage = boolean(capabilities[0].get("CanManageCategories_Substrate")) if len(capabilities) == 1 else None
+            entry = CalendarCatalogEntry(
+                account, ident, visible_value(data.get("DisplayName")), visible_value(data.get("ParentGroupId")),
+                boolean(data.get("IsDefault")), boolean(data.get("IsShared")), can_manage, stamp.isoformat(),
+            )
+            key = account, ident
+            previous = current.get(key)
+            if previous is None or stamp > previous[0]:
+                current[key] = stamp, entry
+            elif stamp == previous[0] and entry != previous[1]:
+                current[key] = stamp, None
+    for _, entry in current.values():
+        if entry is not None:
+            yield entry
