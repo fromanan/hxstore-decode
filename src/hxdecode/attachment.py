@@ -325,9 +325,13 @@ def corroborate_rich_body_attachment_id(payload: bytes, relative_path: str, iden
                 lead = start - first.start() - 4
                 if not 637 <= lead <= 765 or (lead + 147) % 2:
                     continue
-                if (payload.startswith(identifier, start - lead + 224)
-                        and payload.startswith(identifier, start + (lead + 147) // 2)):
-                    return "repeated_descriptor"
+                if not payload.startswith(identifier, start - lead + 224):
+                    continue
+                following = (lead + 147) // 2
+                alignment = following % 2
+                for offset in range(following - alignment, following + alignment + 1, 2):
+                    if payload.startswith(identifier, start + offset):
+                        return "repeated_descriptor"
         if tail in (b"\x00\x00K\x00", b"\x00\x00C\x00") and start >= 471:
             following = 390 if tail[2] == ord("K") else 738
             if (payload.startswith(bytes(4) + identifier, start - 471)

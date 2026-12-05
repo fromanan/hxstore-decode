@@ -274,6 +274,8 @@ def test_attachment_section_id_requires_both_exact_72_byte_fields():
 
 @pytest.mark.parametrize("lead,repeat,following,tail,layout", [
     (637, 224, 392, b"\0\0R\0", "repeated_descriptor"),
+    (667, 224, 408, b"\0\0R\0", "repeated_descriptor"),
+    (687, 224, 416, b"\0\0R\0", "repeated_descriptor"),
     (467, 114, 390, b"\0\0K\0", "compact_descriptor"),
     (467, 114, 738, b"\0\0C\0", "compact_descriptor"),
 ])
