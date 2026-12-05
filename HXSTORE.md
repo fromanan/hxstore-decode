@@ -2829,3 +2829,20 @@ metadata payloads also had an index-verified span. Its repeated self
 ID and decoded length agreed with the index evidence, and its
 reference resolved to one physical target and one cached body.
 The importer now retains both forms of evidence for that payload.
+
+### Index blobs verified by address and size only
+
+Nine indexed blob targets decoded to the length expected at their
+addresses but lacked a self ID verified by the current decoder. Eight
+were 2,934-byte prefix-one records sharing one index ID. That value
+occurred exactly once in each payload, at byte 67. Across all eight
+payloads only 22 byte positions differed, in six ranges. Each had 12
+trailing zero bytes. This establishes a repeated layout with several
+variants for the same index ID.
+
+The ninth target was a 25,678-byte prefix-one record. Its index ID
+occurred 420 times, including at bytes 39 and 67. Neither of the two
+index IDs was used as a reference target by the metadata decoded in
+the cache. None of these nine records contained closed HTML or a mail
+class marker. The repeated or fixed-position values remain evidence
+for further format analysis.
