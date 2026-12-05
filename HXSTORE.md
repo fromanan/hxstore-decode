@@ -2938,3 +2938,10 @@ Two candidates have a sync observation for the ID with the same
 duration, but their dates and start times differ. Grouping by the
 ID and both endpoints preserves this variation without selecting an
 occurrence.
+
+Of 339 recovered GlobalObjectIds carrying an exception date, 274
+matched clean IDs for two locally observed weekly patterns. All 274
+dates fell within the pattern range, matched the weekday mask, and
+fell on an eligible week when anchored to the specified first day.
+This corroborates their recurrence dates. The check does not
+establish their event times, individual sync identities, or statuses.
