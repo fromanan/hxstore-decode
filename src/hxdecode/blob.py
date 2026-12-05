@@ -120,3 +120,20 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
         if record_id and all(struct.unpack_from("<I", payload, offset)[0] == record_id for offset in (59, 67)):
             return record_id
     return None
+
+
+def decode_repeated_blob_record_id(payload: bytes) -> int | None:
+    """Verify an embedded ID independently of the blob's object class."""
+    if len(payload) < 111 or payload[10:15] != b"\x00\x00\x00\x00\x01":
+        return None
+    prefix = struct.unpack_from("<I", payload)[0]
+    record_id = struct.unpack_from("<I", payload, 39)[0]
+    if prefix not in (2, 3, 4, 5) or not record_id:
+        return None
+    if any(struct.unpack_from("<I", payload, offset)[0] != record_id for offset in (59, 67)):
+        return None
+    if all(struct.unpack_from("<I", payload, offset)[0] == record_id for offset in (87, 107)):
+        return record_id
+    if prefix == 2 and len(payload) >= 163 and struct.unpack_from("<I", payload, 159)[0] == record_id:
+        return record_id
+    return None

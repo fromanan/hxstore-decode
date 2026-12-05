@@ -151,3 +151,24 @@ def test_prefix_one_record_id_checks_variant_byte_even_when_it_wraps():
     assert decode_prefix_one_record_id(payload) == 42
     payload[15] = 0xf3
     assert decode_prefix_one_record_id(payload) is None
+
+
+def test_repeated_blob_id_accepts_only_corroborated_layouts():
+    import struct
+
+    from hxdecode.blob import decode_repeated_blob_record_id
+
+    payload = bytearray(163)
+    payload[14] = 1
+    struct.pack_into("<I", payload, 0, 5)
+    for offset in (39, 59, 67, 87, 107):
+        struct.pack_into("<I", payload, offset, 42)
+    assert decode_repeated_blob_record_id(payload) == 42
+    struct.pack_into("<I", payload, 107, 99)
+    struct.pack_into("<I", payload, 159, 42)
+    assert decode_repeated_blob_record_id(payload) is None
+    struct.pack_into("<I", payload, 0, 2)
+    assert decode_repeated_blob_record_id(payload) == 42
+    assert decode_repeated_blob_record_id(payload[:-1]) is None
+    payload[14] = 0
+    assert decode_repeated_blob_record_id(payload) is None

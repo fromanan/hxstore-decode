@@ -1745,3 +1745,13 @@ offsets 39, 59, and 67. These checks matched 2,029 length-valid
 outer slots and 965 address-and-size matched Cola entries without
 a contradictory ID witness. Six Cola entries were already
 verified by the specifically recognized variant.
+
+For prefix values 2 through 5, the known repeated ID fields
+at offsets 39, 59, 67, 87, and 107 also corroborate index
+identities on payloads without a recognized mail class. A
+prefix-2 alternative repeats the first three fields at
+offset 159. Both checks require the observed header tag at
+offsets 10 through 14. The address-and-size matched index
+provided ten new witnesses for the first layout and seven
+for the second. Mail classification continues to require
+its own layout and message class evidence.
