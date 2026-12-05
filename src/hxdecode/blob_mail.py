@@ -44,10 +44,18 @@ def meeting_message_class(strings) -> str | None:
 
 
 @dataclass(frozen=True, slots=True)
+class MeetingSenderWitness:
+    address: str
+    name: str
+    repeated_label: str
+
+
+@dataclass(frozen=True, slots=True)
 class LocalMeetingPreview:
     message_id: str
     sender_address: str
     preview: str
+    sender_witness: MeetingSenderWitness | None = None
 
 
 def decode_local_mixed_meeting_preview(record_id, payload):
@@ -67,7 +75,11 @@ def decode_local_mixed_meeting_preview(record_id, payload):
     addresses = {value for value in strings if re.fullmatch(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+", value)}
     if message_id not in ids or addresses != {sender} or len(preview.strip()) < 40:
         return None
-    return LocalMeetingPreview(message_id, sender, preview)
+    name, label = strings[position - 2:position]
+    witness = None
+    if position >= 4 and strings[position - 4] == label and name.isprintable() and name != label:
+        witness = MeetingSenderWitness(sender, name, label)
+    return LocalMeetingPreview(message_id, sender, preview, witness)
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +92,7 @@ class PrefixFiveMeetingBody:
     account_root_id: int
     folder_id: int
     html: str
+    sender_witness: MeetingSenderWitness | None = None
 
 
 def decode_prefix_five_meeting_body(payload, record_id):
@@ -96,8 +109,15 @@ def decode_prefix_five_meeting_body(payload, record_id):
     if (len(ids) != 1 or not message_class or not times or not times.sent_at
             or not times.received_at or not display or not folder or not html):
         return None
+    witness = None
+    position = strings.index(message_class)
+    if position >= 1 and len(strings) > position + 17:
+        sender, label, repeated_sender, name, repeated_label = strings[position + 13:position + 18]
+        if (sender == repeated_sender == strings[position - 1] and label == repeated_label
+                and name == strings[position + 11] and name.isprintable() and name != label):
+            witness = MeetingSenderWitness(sender, name, label)
     return PrefixFiveMeetingBody(
-        next(iter(ids)), message_class, times.sent_at, times.received_at, display, *folder[:2], html,
+        next(iter(ids)), message_class, times.sent_at, times.received_at, display, *folder[:2], html, witness,
     )
 
 

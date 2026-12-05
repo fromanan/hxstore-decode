@@ -2435,3 +2435,11 @@ and display, sent, and received timestamps agreed with the header.
 The complete HTML contained the recorded preview. The cache records
 the physical blob as the body source and retains the original local
 header identity.
+
+The same header and body agree on the sender address and display name.
+The header shows the display name immediately after the sender address.
+The body repeats the address around an adjacent label and repeats the
+name in its sender region. The cache requires agreement on all three
+values before taking the display name. The adjacent label is also
+repeated in the two records. Its field semantics remain unverified,
+and the recovered message has no subject value.

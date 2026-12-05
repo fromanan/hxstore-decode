@@ -169,7 +169,10 @@ def test_prefix_five_meeting_body_requires_matching_repeated_record_id(monkeypat
 
     when = datetime(2026, 12, 5, tzinfo=timezone.utc)
     marker = "IPM.Schedule.Meeting.Request"
-    monkeypatch.setattr(blob_mail, "extract_utf16le_strings", lambda _: [marker, "<fixture@example.test>"])
+    strings = ["sender@example.test", marker, "<fixture@example.test>"] + ["padding"] * 16
+    strings[12] = "Sender Name"
+    strings[14:19] = ["sender@example.test", "Label", "sender@example.test", "Sender Name", "Label"]
+    monkeypatch.setattr(blob_mail, "extract_utf16le_strings", lambda _: strings)
     monkeypatch.setattr(blob_mail, "decode_rich_message_times", lambda *_: SimpleNamespace(sent_at=when, received_at=when))
     monkeypatch.setattr(blob_mail, "extract_dotnet_timestamp", lambda _: when)
     monkeypatch.setattr(blob_mail, "decode_rich_message_folder_reference", lambda *_: (12, 34, 100))
@@ -181,6 +184,25 @@ def test_prefix_five_meeting_body_requires_matching_repeated_record_id(monkeypat
     payload.extend(b"<html><body>fixture</body></html>")
     decoded = blob_mail.decode_prefix_five_meeting_body(payload, 123)
     assert decoded and (decoded.account_root_id, decoded.folder_id) == (12, 34)
+    assert decoded.sender_witness == blob_mail.MeetingSenderWitness("sender@example.test", "Sender Name", "Label")
+    strings[18] = "Conflicting label"
+    assert blob_mail.decode_prefix_five_meeting_body(payload, 123).sender_witness is None
     assert blob_mail.decode_prefix_five_meeting_body(payload, 456) is None
     payload.extend(b"<html>conflicting copy</html>")
     assert blob_mail.decode_prefix_five_meeting_body(payload, 123) is None
+
+
+def test_mixed_meeting_preview_keeps_a_repeated_sender_witness(monkeypatch):
+    from types import SimpleNamespace
+    from hxdecode import blob_mail
+
+    sender = "fixture@example.test"
+    strings = ["Label", sender, "Sender Name", "Label", "IPM.Schedule.Meeting.Request",
+               "A locally stored excerpt long enough to represent the meeting preview.", "<fixture@example.test>"]
+    monkeypatch.setattr(blob_mail, "decode_mixed_header", lambda *_: SimpleNamespace(object_name="message_header"))
+    monkeypatch.setattr(blob_mail, "extract_utf16le_strings", lambda _: strings)
+    assert blob_mail.decode_local_mixed_meeting_preview(1, b"fixture").sender_witness == (
+        blob_mail.MeetingSenderWitness(sender, "Sender Name", "Label")
+    )
+    strings[0] = "Conflicting label"
+    assert blob_mail.decode_local_mixed_meeting_preview(1, b"fixture").sender_witness is None
