@@ -237,3 +237,20 @@ def test_variable_inline_layout_requires_opt_in(separator_hex):
     assert list(references(prefix + separator + suffix, {cid})) == []
     assert list(references(prefix + separator + suffix, {cid}, variable_only=True)) == [(cid, name, path)]
     assert list(references(prefix + b"\x01" + separator[1:] + suffix, {cid}, variable_only=True)) == []
+
+
+def test_inline_image_descriptor_uses_exact_positions_and_requires_ownership():
+    cid, name, path = "inline@fixture.test", "picture.png", "~/Files/S0/1/Attachments/0/picture.png"
+    prefix = cid.encode("utf-16-le") + bytes.fromhex("00000000000000010000000001")
+    media = "image/png".encode("utf-16-le")
+    descriptor = bytearray(94)
+    descriptor[:8] = bytes.fromhex("0000000068010000")
+    signature = bytes.fromhex("1d840311aa6611cd9bc800aa002fc45a0d00aa19290c0290784eb626be2172e1afc70002")
+    descriptor[31:31 + len(signature)] = signature
+    end = (name + "\0" + path).encode("utf-16-le")
+    payload = prefix + bytes(906) + media + descriptor + end
+    extract = attachment.iter_inline_attachment_references
+    assert list(extract(payload, {cid}, variable_only=True)) == [(cid, name, path)]
+    assert list(extract(payload, {cid})) == []
+    shifted = prefix + bytes(907) + media + descriptor + end
+    assert list(extract(shifted, {cid}, variable_only=True)) == []

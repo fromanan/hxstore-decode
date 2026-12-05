@@ -233,6 +233,29 @@ _VARIABLE_INLINE_SEPARATORS = (
 )
 
 
+_INLINE_MEDIA_HEADER = bytes.fromhex("00000000000000010000000001")
+_INLINE_MEDIA_DESCRIPTOR = bytes.fromhex(
+    "1d840311aa6611cd9bc800aa002fc45a0d00aa19290c0290784eb626be2172e1afc70002"
+)
+_INLINE_MEDIA_TYPES = frozenset(("image/png", "image/jpeg", "image/gif", "image/webp"))
+
+
+def _matches_inline_media_sequence(payload, token, media_type, filename, path):
+    start = token.encode("utf-16-le")
+    media = media_type.encode("utf-16-le")
+    end = (filename + "\0" + path).encode("utf-16-le")
+    for match in re.finditer(re.escape(start + _INLINE_MEDIA_HEADER), payload):
+        media_offset = match.start() + len(start) + 919
+        if not payload.startswith(media, media_offset):
+            continue
+        descriptor_offset = media_offset + len(media)
+        if (payload.startswith(bytes.fromhex("0000000068010000"), descriptor_offset)
+                and payload.startswith(_INLINE_MEDIA_DESCRIPTOR, descriptor_offset + 31)
+                and payload.startswith(end, descriptor_offset + 94)):
+            return True
+    return False
+
+
 def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_only=False):
     """Yield CID, filename and path triples from recognized binary sequences.
 
@@ -242,9 +265,18 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
         _INLINE_ATTACHMENT_PREFIX not in payload
         and _INLINE_ATTACHMENT_LONG_SUFFIX not in payload
         and (b"\x82\x12\x00" if variable_only else b"\xff\xf8\x82\x12\x00") not in payload
+        and not (variable_only and _INLINE_MEDIA_DESCRIPTOR in payload)
     ):
         return
     strings = extract_utf16le_strings(payload)
+    if variable_only:
+        for token, media_type, filename, path in zip(strings, strings[1:], strings[2:], strings[3:]):
+            content_id = token.removeprefix("<").removesuffix(">")
+            if (content_id in content_ids and media_type in _INLINE_MEDIA_TYPES
+                    and path.startswith("~/Files/") and "/Attachments/" in path
+                    and _matches_inline_media_sequence(payload, token, media_type, filename, path)):
+                yield content_id, filename, path
+
     for token, filename, path in zip(strings, strings[1:], strings[2:]):
         content_id = token.removeprefix("<").removesuffix(">")
         if content_id not in content_ids or not path.startswith("~/Files/") or "/Attachments/" not in path:

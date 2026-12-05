@@ -1909,3 +1909,10 @@ Identical HTML from distinct sibling record IDs can preserve the
 body while leaving the source offset unset. A physical source
 offset identifies the decoded body payload. Attachment ownership
 still requires separate corroboration.
+
+A record-slot layout stores a CID, a 919-byte gap, an image MIME
+type, a 94-byte descriptor, and a UTF-16LE filename and path
+separated by a null character. Three samples matched attachments
+independently assigned to the same messages. The decoder checks
+the exact distances and recurring header and descriptor signatures.
+The cache applies the ownership checks used for variable layouts.
