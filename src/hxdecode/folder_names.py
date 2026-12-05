@@ -31,29 +31,35 @@ class FolderNameIndex:
         self._raw_ids = {
             raw: next(iter(keys)) for raw, keys in identities.items() if len(keys) == 1
         }
-        self._scan = re.compile(b"|".join(map(re.escape, self._raw_ids))) if self._raw_ids else None
+        self._scan = re.compile(b"|".join(map(re.escape, identities))) if identities else None
         self._names = defaultdict(lambda: defaultdict(set))
         self._locations = defaultdict(set)
 
     def add(self, data: bytes, source_offset: int):
         if self._scan is None:
             return
-        for match in self._scan.finditer(data):
-            key = self._raw_ids[match.group()]
+        matches = list(self._scan.finditer(data))
+        for index, match in enumerate(matches):
+            key = self._raw_ids.get(match.group())
+            if key is None:
+                continue
             self._locations[key].add(source_offset)
-            name = self.label_after_id(data, match.start())
+            next_id = matches[index + 1].start() if index + 1 < len(matches) else len(data)
+            name = self.label_after_id(data, match.start(), limit=next_id)
             if name:
                 self._names[key][name].add(source_offset)
 
     @classmethod
-    def label_after_id(cls, data, id_offset):
+    def label_after_id(cls, data, id_offset, *, limit=None):
         """Decode the bounded label field following an immutable folder ID."""
-        marker = _VIEW_NAME_TAG.search(data, id_offset + _ID_SIZE, id_offset + 165)
-        return cls._read_name(data, marker.end()) if marker else None
+        if limit is None:
+            limit = len(data)
+        marker = _VIEW_NAME_TAG.search(data, id_offset + _ID_SIZE, min(id_offset + 165, limit))
+        return cls._read_name(data, marker.end(), limit) if marker else None
 
     @staticmethod
-    def _read_name(data, start):
-        for end in range(start, min(start + 320, len(data) - 1), 2):
+    def _read_name(data, start, limit):
+        for end in range(start, min(start + 320, limit - 1), 2):
             if data[end:end + 2] != b"\0\0":
                 continue
             try:

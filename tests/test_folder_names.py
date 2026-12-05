@@ -51,3 +51,13 @@ def test_folder_name_coverage_counts_physical_sources_not_repeated_labels():
     [coverage] = list(index.coverage())
     assert (coverage.exact_id_payloads, coverage.tagged_name_payloads, coverage.distinct_tagged_names) == (3, 2, 2)
     assert index.resolve("account", folder().folder_id) is None
+
+
+def test_folder_name_does_not_cross_an_adjacent_folder_id():
+    adjacent_id = entry("Neighbor", identifier=b"").ljust(89, b"\xff")
+    adjacent = SimpleNamespace(account_id="account", folder_id=adjacent_id.hex())
+    index = FolderNameIndex([folder(), adjacent])
+    for offset in (512, 1024):
+        index.add(IDENTIFIER + adjacent_id, offset)
+    assert index.resolve("account", folder().folder_id) is None
+    assert all(row.tagged_name_payloads == 0 for row in index.coverage())
