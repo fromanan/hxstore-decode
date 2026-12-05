@@ -318,6 +318,22 @@ def _matches_inline_media_sequence(payload, token, media_type, filename, path):
     return False
 
 
+def _matches_repeated_inline_content_id(payload, filename, path, image_name, content_id):
+    suffix = Path(image_name).suffix
+    if not re.fullmatch(re.escape(content_id) + r"\[[0-9a-fA-F]{5}\]" + re.escape(suffix), Path(path).name):
+        return False
+    start = (filename + "\0" + path).encode("utf-16-le")
+    end = (image_name + "\0" + content_id + "\0").encode("utf-16-le")
+    for match in re.finditer(re.escape(start), payload):
+        cursor = match.end()
+        for length, ending in ((49, b"\xff\xf8\x82\x12\0"), (71, b"\xff\xf8\x82\x12\0"),
+                               (95, b"\xff\xeb\x82\x12\0")):
+            gap = payload[cursor:cursor + length]
+            if gap.startswith(bytes(2)) and gap.endswith(ending) and payload.startswith(end, cursor + length):
+                return True
+    return False
+
+
 def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_only=False):
     """Yield CID, filename and path triples from recognized binary sequences.
 
@@ -341,7 +357,8 @@ def iter_inline_attachment_references(payload: bytes, content_ids, *, variable_o
                 continue
             start = (filename + "\0" + path).encode("utf-16-le")
             end = image_name.encode("utf-16-le")
-            if any(start + separator + end in payload for separator in _REVERSED_INLINE_SEPARATORS):
+            if (any(start + separator + end in payload for separator in _REVERSED_INLINE_SEPARATORS)
+                    or _matches_repeated_inline_content_id(payload, filename, path, image_name, content_id)):
                 yield content_id, filename, path
 
         for token, media_type, filename, path in zip(strings, strings[1:], strings[2:], strings[3:]):

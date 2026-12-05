@@ -4405,3 +4405,14 @@ least two other messages and two distinct file paths. The
 importer records the verified ownership and byte digest.
 All six image routes returned HTTP 200 after the cache refresh,
 leaving 116 locally available and 32 unresolved Content-IDs.
+
+Seven previously undecoded inline IDs use a reversed attachment
+layout. A contiguous filename and local path are followed by a
+bounded separator, then the image name and exact Content-ID as
+two consecutive UTF-16LE fields. The path basename repeats the
+ID with a bracketed five-hex-digit suffix and the same image
+extension. The decoder validates the observed separator lengths
+and trailing markers, and treats the result as a path candidate
+requiring independent ownership evidence. Three candidates match
+two independently verified local files for the same Content-ID;
+four lack that independent byte evidence.

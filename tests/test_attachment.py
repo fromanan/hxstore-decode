@@ -386,3 +386,19 @@ def test_016a_attachment_path_requires_two_complete_matching_groups():
     assert not corroborate_016a_attachment_path(payload, path, root, member + 1)
     payload[1350 + 132] = 0
     assert not corroborate_016a_attachment_path(payload, path, root, member)
+
+
+def test_reversed_inline_path_with_repeated_content_id_requires_matching_basename():
+    from hxdecode.attachment import iter_inline_attachment_references
+
+    cid = "example-cid"
+    filename = "document-image.png"
+    path = "~/Files/fixture/Attachments/example-cid[1a2b3].png"
+    gap = bytes(44) + b"\xff\xf8\x82\x12\0"
+    payload = (filename + "\0" + path).encode("utf-16-le") + gap
+    payload += (cid + ".png\0" + cid + "\0").encode("utf-16-le")
+    assert list(iter_inline_attachment_references(payload, {cid}, variable_only=True)) == [(cid, filename, path)]
+    assert list(iter_inline_attachment_references(payload, {cid})) == []
+    bad_path = path.replace("example-cid[", "different[")
+    wrong = payload.replace(path.encode("utf-16-le"), bad_path.encode("utf-16-le"))
+    assert list(iter_inline_attachment_references(wrong, {cid}, variable_only=True)) == []
