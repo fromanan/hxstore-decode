@@ -361,13 +361,14 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
         failures: Counter[str] = Counter()
         object_counts: Counter[str] = Counter()
 
-        def count_object(source, record_id, payload, header):
+        def count_object(source, record_id, payload, header, *, include_incomplete=False):
             if header is None:
                 return
             name = header.object_name or "unclassified"
             object_counts[f"{source}_object_0x{header.object_type:04x}_{name}"] += 1
-            for section in iter_mixed_section_headers(record_id, payload):
-                object_counts[f"{source}_section_0x{section.subtype:04x}_0x{section.object_type:04x}"] += 1
+            for section in iter_mixed_section_headers(record_id, payload, include_incomplete=include_incomplete):
+                kind = "partial_section" if len(section.payload(payload)) < section.declared_length else "section"
+                object_counts[f"{source}_{kind}_0x{section.subtype:04x}_0x{section.object_type:04x}"] += 1
 
         for record in store.iter_data_records():
             record_id, decoded, status = decode_store_record(store, record)
@@ -384,7 +385,7 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
                         header = decode_mixed_header(record_id, decoded)
                         if header is None:
                             object_counts[f"slot_mixed_header_unrecognized_{status}"] += 1
-                        count_object("slot", record_id, decoded, header)
+                        count_object("slot", record_id, decoded, header, include_incomplete=status == "length_mismatch")
             totals["record_slots"] += 1
             totals[status] += 1
             if status == "length_mismatch":
