@@ -3064,3 +3064,15 @@ independently corroborated owner. Both files have valid PNG signatures,
 but their SHA-256 digests differ. The second Content-ID has no
 same-source candidate path. Other mail records reuse these
 Content-IDs, so their file mappings cannot supply ownership here.
+
+### Remaining inline-image links
+
+The verified-message inline inventory contained 114 locally readable
+Content-IDs and 32 gaps. Fourteen gaps had an assigned path whose file
+was absent, six had absent candidate files, six had unverified path
+ownership, and six had no decoded path. Eleven assigned paths matched
+an exact sync attachment identity, but none had retained attachment
+bytes. No gap had a matching sync Content-ID field or a readable image
+with the same Content-ID on an independently verified message copy.
+Seven gaps had that ID on other readable messages, which shows why
+Content-ID equality alone cannot supply the missing image.
