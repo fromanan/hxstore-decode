@@ -42,3 +42,30 @@ def iter_directory_recipients(profile: Path):
                 boolean(entry.get("IsExternal")), visible_value(value),
                 value if is_diagnostic_token(value) else None,
             )
+
+
+def iter_search_person_address_states(profile: Path):
+    """Classify typed person address fields in local search suggestions."""
+    address_fields = {
+        "PeopleSuggestion": "EmailAddress",
+        "ModifiedBy_Substrate": "SmtpAddress",
+        "Organizer": "SmtpAddress",
+    }
+    for path in (profile / "Osa").rglob("*.SearchSuggestion.*.res.xmlgz"):
+        root = read_response(path)
+        if root is None:
+            continue
+        context = fields(root)
+        account = visible_value(context.get("AccountId"))
+        if not account or context.get("StatusCode") != "Success":
+            continue
+        for node in root.iter():
+            kind = tag(node)
+            field_name = address_fields.get(kind)
+            if field_name is None:
+                continue
+            for child in node:
+                if tag(child) == field_name:
+                    value = (child.text or "").strip()
+                    state = "redacted" if is_diagnostic_token(value) else "visible" if value else "unavailable"
+                    yield account, kind, state

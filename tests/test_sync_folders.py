@@ -616,3 +616,15 @@ def test_message_data_preserves_body_redaction_and_fragment_bounds(tmp_path):
     assert observation.full_body_value_state == "redacted"
     assert observation.full_body_fragment_bounds == ((0, 42),)
     assert "PII:fixture" not in repr(observation)
+
+
+def test_search_person_address_audit_uses_typed_fields(tmp_path):
+    from hxdecode.sync_recipients import iter_search_person_address_states
+
+    write_log(tmp_path, "SearchSuggestion", 1,
+              "<StatusCode>Success</StatusCode><PeopleSuggestion>"
+              "<EmailAddress>PII:fixture</EmailAddress><EmailAddress>person@example.test</EmailAddress>"
+              "</PeopleSuggestion><Other><EmailAddress>ignored@example.test</EmailAddress></Other>")
+    assert list(iter_search_person_address_states(tmp_path)) == [
+        ("account", "PeopleSuggestion", "redacted"), ("account", "PeopleSuggestion", "visible"),
+    ]
