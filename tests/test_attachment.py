@@ -233,7 +233,11 @@ def test_inline_attachment_accepts_alternate_fixed_layouts(separator_hex):
     "01010101fff28212ffee8212ffea8212ffe6821200",
     "0000abababababab0dababababababababababababababababab0d20abababab0dab0e09abababab0dababab0dababab0dab"
     "abababababab0dababababab0dababab07330e350e7e0e2501010101fff78212fff38212ffef8212ffeb821200",
-], ids=["41-byte", "49-byte", "97-byte", "31-byte-alternate", "97-byte-alternate", "95-byte-variable"])
+    "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e0a0e2c0e21"
+    "0e0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200",
+    "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e9f0e700e0a"
+    "0e2c0e210e0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200",
+], ids=["41-byte", "49-byte", "97-byte", "31-byte-alternate", "97-byte-alternate", "95-byte-variable", "67-byte", "71-byte"])
 def test_variable_inline_layout_requires_opt_in(separator_hex):
     cid, name, path = "part@fixture.test", "fixture.png", "~/Files/S0/2/Attachments/0/fixture.png"
     prefix = cid.encode("utf-16-le")

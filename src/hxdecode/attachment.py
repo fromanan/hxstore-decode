@@ -234,6 +234,14 @@ def _matches_inline_attachment_sequence(payload, start, end):
 # These layouts vary across messages. Use them only when the cache already
 # knows the attachment belongs to the message independently of this sequence.
 _VARIABLE_INLINE_SEPARATORS = (
+    re.escape(bytes.fromhex(
+        "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e0a0e2c0e21"
+        "0e0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200"
+    )),
+    re.escape(bytes.fromhex(
+        "00000e0a0e910e250e320e0a0e7c0e700e990e020e910e360e320e990e210e510e9f0e700e0a"
+        "0e2c0e210e0a0e360e210e1a07330e7e0e700e2501010101fffc8212fff8821200"
+    )),
     rb"\x00\x00.{6}\x0d.{17}\x0d\x20.{4}\x0d.\x0e\x09.{4}\x0d.{3}\x0d.{3}"
     rb"\x0d.{7}\x0d.{5}\x0d.{3}\x07\x33\x0e\x35\x0e\x7e\x0e\x25"
     + re.escape(_INLINE_ATTACHMENT_LONG_SUFFIX),
