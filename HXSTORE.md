@@ -3324,3 +3324,10 @@ files shared its acknowledged download length. Two also matched both
 file timestamps within one second, but both belonged to other verified
 items in the account and lacked a corroborated message-copy relationship.
 Neither file can be attributed to the header-only item.
+
+Two incomplete mixed mail headers retained valid body pointers and
+folder references despite a bad LZ4 offset. Each pointer led to one
+complete decoded blob owned by exactly one canonical message. In both
+cases the folder, sent, received, and display times independently
+matched the canonical message. The integration records these links
+as partial-header evidence without claiming full physical decoding.
