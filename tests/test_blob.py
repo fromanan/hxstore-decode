@@ -190,3 +190,20 @@ def test_indexed_read_requires_exact_size_and_bounded_address(tmp_path):
         assert read_indexed_blob_payload(store, 2 * PAGE_SIZE, len(encoded)) == payload
         assert read_indexed_blob_payload(store, 2 * PAGE_SIZE, len(encoded) - 1) is None
         assert read_indexed_blob_payload(store, 2 * PAGE_SIZE + 1, len(encoded)) is None
+
+
+def test_prefix_one_metadata_ids_require_both_repeated_identifiers():
+    from hxdecode.blob import decode_prefix_one_metadata_ids
+
+    payload = bytearray(119)
+    struct.pack_into("<I", payload, 0, 1)
+    for offset in (39, 59, 67):
+        struct.pack_into("<I", payload, offset, 123)
+    for offset in (87, 107, 115):
+        struct.pack_into("<I", payload, offset, 456)
+    assert decode_prefix_one_metadata_ids(payload) == (123, 456)
+    assert decode_prefix_one_metadata_ids(payload[:-1]) is None
+    struct.pack_into("<I", payload, 107, 789)
+    assert decode_prefix_one_metadata_ids(payload) is None
+    struct.pack_into("<I", payload, 59, 789)
+    assert decode_prefix_one_metadata_ids(payload) is None

@@ -9,6 +9,7 @@ from typing import Iterator
 from lz4.block import LZ4BlockError, decompress
 
 from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
+from hxdecode.mixed import decode_small_metadata_reference
 from hxdecode.parser import HxStoreFile, PageType
 
 
@@ -119,6 +120,15 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
         if record_id and all(struct.unpack_from("<I", payload, offset)[0] == record_id for offset in (59, 67)):
             return record_id
     return None
+
+
+def decode_prefix_one_metadata_ids(payload: bytes) -> tuple[int, int] | None:
+    """Return the independently repeated self ID and reference in prefix-one metadata."""
+    record_id = decode_prefix_one_record_id(payload)
+    if record_id is None:
+        return None
+    reference = decode_small_metadata_reference(record_id, payload)
+    return (record_id, reference) if reference is not None else None
 
 
 def decode_repeated_blob_record_id(payload: bytes) -> int | None:

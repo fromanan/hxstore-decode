@@ -2343,3 +2343,17 @@ ID alone establishes a candidate and requires envelope corroboration.
 
 The audit also checked 48 outstanding body record IDs against the IDs
 decoded from standalone blob layouts. No decoded blob ID matched.
+
+### Prefix-one metadata in overlapping spans
+
+Three additional sequential candidates crossed a non-blob page but
+decoded to the exact declared length when read as bounded spans. Their
+760–771-byte payloads have the prefix-one layout with repeated self IDs
+at offsets 39, 59, and 67 and repeated non-self references at 87, 107,
+and 115. None had an independently verified target slot or index
+entry for the referenced ID. The cache preserves the typed identifiers
+as metadata evidence and retains the original overlap status.
+
+Separate body provenance links three overlapping spans to cached bodies.
+One link came from an exact index span and two from corroborated sync
+envelopes. Sequential decoding still reports these spans as overlaps.
