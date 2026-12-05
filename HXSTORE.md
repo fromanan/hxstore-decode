@@ -2846,3 +2846,17 @@ index IDs was used as a reference target by the metadata decoded in
 the cache. None of these nine records contained closed HTML or a mail
 class marker. The repeated or fixed-position values remain evidence
 for further format analysis.
+
+A size-matched scan found two other 2,934-byte decoded blobs. One
+had a verified prefix-one ID and shared only 183 corresponding bytes
+with each of the eight address-and-size-only variants. The other
+started with prefix zero. In each of the eight variants, the nonzero
+values at bytes 39 and 59 agreed with each other and differed from
+the index ID at byte 67. Applying the verified prefix-one rule to
+this size alone would conflate separate layouts.
+
+In the 25,678-byte blob, 99 consecutive structures began 193 bytes
+apart. Each contained the index ID at relative offsets 0, 16, 36,
+and 64. These structures accounted for 396 of the 420 occurrences
+in that blob. The repeated value establishes a fixed-stride region,
+while the role of its entries and other fields remains unverified.
