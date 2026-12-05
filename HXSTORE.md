@@ -4374,3 +4374,25 @@ and omitted observations in `explorer_reply_to_history_coverage`.
 Counts can overlap when one observation has both visible and
 redacted entries. Address values and redaction tokens are excluded
 from the history coverage table.
+
+### Image resource availability
+
+The read-only audit found 148 distinct Content-IDs referenced by
+canonical cached bodies. Of these, 110 had linked local raster
+files with recognized signatures (90 PNG and 20 JPEG). The
+other 38 break down into 14 linked paths with a missing file,
+seven uncorroborated attachment ownership claims, seven undecoded
+paths, six missing candidate files, and four unmapped body-source
+references. No retained inline image supplies these 38 IDs in
+the audited cache. The per-ID path state is available through
+`explorer_inline_image_coverage`.
+
+The cache also tracks image resources for each rendered message
+body in `explorer_mail_image_resource_counts`: external references,
+embedded rasters, unsupported embedded images, distinct inline IDs,
+and inline IDs with or without a verified serving path. External
+references are counted separately from unavailable local resources.
+The observed 3,084 external references across 438 bodies include
+17 in the message reported by the user. This audit did not fetch
+external images. An unsupported embedded image retains an HTML
+placeholder with safe layout attributes and no original payload.
