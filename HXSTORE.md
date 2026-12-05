@@ -2387,3 +2387,13 @@ the available trailing bytes within the last occupied slot did not
 produce a complete decode for any of the six. The original candidates
 remain invalid, with the stop reason and prefix evidence available for
 future comparisons.
+
+### Locally corroborated meeting mail
+
+One `0x50FF1` slot ended nine decoded bytes short. Its fully decoded
+`0x0190` metadata source uniquely referenced the slot by repeated record
+ID. The meeting slot retained one Internet Message-ID candidate, the
+recognized meeting class, local send, receive and display timestamps,
+a validated folder reference, and closed and consistent HTML. The
+cache imports the meeting with local evidence and preserves the
+length-mismatch status. It leaves the sync item ID unset.
