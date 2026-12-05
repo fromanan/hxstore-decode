@@ -3442,3 +3442,9 @@ orders agreed on one fully marked payload for 12 IDs. A verified index
 also pointed to that same payload in three cases, but pointed to other
 distinct payloads for each of those IDs. No ID had a single variant
 independently selected by both bitmap orders and the index.
+
+Trailing-zero comparison found that six of 77 variant-bearing mixed IDs
+differed only in terminal zero bytes. Among the 20 IDs with multiple
+index-backed raw payloads, one reduced to a single index-backed payload
+after removing terminal zero bytes. The other 19 still had multiple
+index-backed variants. The comparison does not change stored records.
