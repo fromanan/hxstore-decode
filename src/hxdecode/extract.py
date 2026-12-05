@@ -777,3 +777,40 @@ def decode_rich_recipient_candidates(
         seen.add(address.casefold())
         candidates.append((address, name))
     return tuple(candidates)
+
+
+def decode_large_rich_recipient_run(data: bytes, expected_count: int) -> tuple[tuple[str, str], ...]:
+    """Read one structurally bounded address run after the 0x209F0 time block."""
+    if expected_count < 2 or data[:4] != b"\x02\0\0\0":
+        return ()
+    anchor = find_rich_time_block(0x209F0, data)
+    if anchor is None or not re.search(rb"</html\s*>", data[:anchor[0]], re.IGNORECASE):
+        return ()
+    tail = data[anchor[0]:]
+    strings = extract_utf16le_strings(tail)
+    runs = []
+    run = []
+    previous_end = cursor = 0
+    for index, address in enumerate(strings[:-1]):
+        if not _TEXT_EMAIL_RE.fullmatch(address):
+            continue
+        name = strings[index + 1]
+        encoded = (address + "\0" + name).encode("utf-16-le")
+        start = tail.find(encoded, cursor)
+        if start < 0 or not any(ch.isalpha() for ch in name) or _TEXT_EMAIL_RE.fullmatch(name):
+            continue
+        gap = tail[previous_end:start]
+        if run and not (410 <= len(gap) <= 426 and len(gap) % 2 == 0 and gap.count(0) == 299):
+            runs.append((run, previous_end))
+            run = []
+        run.append((address, name))
+        previous_end = cursor = start + len(encoded)
+    if run:
+        runs.append((run, previous_end))
+    matches = [
+        tuple(pairs) for pairs, end in runs
+        if len(pairs) == expected_count
+        and len({address.casefold() for address, _ in pairs}) == expected_count
+        and tail[end:end + 8] == b"\0\0\0\0\0\0\x02\0"
+    ]
+    return matches[0] if len(matches) == 1 else ()

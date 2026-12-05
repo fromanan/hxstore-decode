@@ -2180,3 +2180,12 @@ observed third copies at +2040 and +2576, respectively. Each extended
 copy has an explicit little-endian 72-byte length immediately before
 the ID. The importer corroborates this extension with the independently
 observed download size and both local file timestamps.
+
+A large `0x209F0` recipient run follows the rich time block.
+In the observed example it carried 54 unique UTF-16LE address/name
+pairs. Adjacent pairs were separated by 410 to 426 even bytes
+containing 299 zeros, and the final pair had the trailer
+`0000000000000200`. The cache checks the exact sync To count
+and requires token-backed To addresses inside the recovered run.
+A separate pre-time run contains repeated addresses and does not
+establish the CC list.

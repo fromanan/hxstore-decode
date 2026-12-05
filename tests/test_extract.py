@@ -57,3 +57,17 @@ def test_oof_fields_use_the_typed_envelope_instead_of_neighboring_mail():
     assert decode_out_of_office_fields(strings, 0x108F1, payload[:-1]).display_time is None
     assert decode_out_of_office_fields(strings[:-1], 0x108F1) is None
     assert decode_out_of_office_fields(strings, 0x02B0) is None
+
+
+def test_large_rich_recipient_run_requires_exact_count_and_separator(monkeypatch):
+    from hxdecode import extract
+
+    prefix = b"\x02\0\0\0<html></html>"
+    separator = bytes(299) + b"\xff" * 115
+    start = "one@example.test\0First Name".encode("utf-16-le")
+    end = "two@example.test\0Second Name".encode("utf-16-le")
+    trail = b"\0\0\0\0\0\0\x02\0"
+    monkeypatch.setattr(extract, "find_rich_time_block", lambda *_: (len(prefix),))
+    assert len(extract.decode_large_rich_recipient_run(prefix + start + separator + end + trail, 2)) == 2
+    assert extract.decode_large_rich_recipient_run(prefix + start + separator + end + trail, 3) == ()
+    assert extract.decode_large_rich_recipient_run(prefix + start + separator[:-1] + end + trail, 2) == ()
