@@ -3192,3 +3192,10 @@ category catalog region and zero linked through either the physical mail
 or sync mail indexes exposed by this view. The cache separately held 142
 calendar category links and four explorer-linked calendar category rows.
 The mail candidate audit supplies no message-level category assignment.
+
+A fresh read-only sync audit covered 18,121 parsed documents, including
+6,407 typed mail documents and 550 mail-action documents. No mail or
+mail-action context carried a category field. Calendar contexts carried
+category fields in two requests and 38 responses. All 13 observed master
+category entries had redacted IDs. The accompanying slot audit found 37
+remaining length mismatches, eight with mail markers.
