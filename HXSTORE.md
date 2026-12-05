@@ -2869,3 +2869,15 @@ header. Forty-five of the 75 already appear in the mailbox catalog.
 The other 30 have corroborated local folder identity. In the 45
 catalog matches, neither value at 120 or 136 matched the catalog
 parent's local folder ID.
+
+A follow-up compared all four-byte windows in the 193-byte entries
+with the known parent IDs of the 37 catalog folders whose parents
+also had local IDs. No window matched its known parent. In all 37,
+the account root appeared at bytes 120 and 136.
+
+The 30 corroborated folders outside the mailbox catalog had zero
+cached message references, sync folder bridges, or matching folder
+listing evidence in this snapshot. Eight had a local name candidate.
+The typed object name differed from the mailbox display name for
+all 45 catalog matches, so it does not supply a validated viewer
+label for the remaining folders.
