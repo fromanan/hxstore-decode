@@ -1,6 +1,8 @@
 import struct
 
-from hxdecode.mixed import decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header
+from hxdecode.mixed import (
+    decode_mixed_chain_header, decode_mixed_chain_repeated_id, decode_mixed_header, iter_mixed_chain_repeated_ids,
+)
 
 
 def header(object_type=0x4D):
@@ -46,6 +48,21 @@ def test_mixed_chain_repeated_id_requires_four_agreeing_fields():
     assert decode_mixed_chain_repeated_id(17, slot, source_kind="record_slot") == 57
     struct.pack_into("<I", slot, 284, 58)
     assert decode_mixed_chain_repeated_id(17, slot, source_kind="record_slot") is None
+
+
+def test_mixed_chain_repeated_ids_find_complete_groups_at_variable_offsets():
+    slot = header(0x02A8) + bytes(576)
+    struct.pack_into("<I", slot, 12, len(slot) - 8)
+    for start, record_id, relative_offsets in (
+        (144, 57, (0, 20, 112, 140)),
+        (321, 58, (0, 20, 112, 140)),
+        (480, 59, (0, 20, 112)),
+    ):
+        for delta in relative_offsets:
+            struct.pack_into("<I", slot, start + delta, record_id)
+    assert list(iter_mixed_chain_repeated_ids(17, slot, {57, 58, 59}, source_kind="record_slot")) == [
+        (57, 144), (58, 321),
+    ]
 
 
 def test_section_headers_require_validated_envelope_and_bounded_matching_lengths():
