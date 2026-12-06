@@ -6572,3 +6572,18 @@ the decoded snapshot while leaving implicit layouts open.
 The scanned tags follow Microsoft's specifications for
 [reply recipient entries](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxprops/d20b33fe-4392-4f66-a267-4da3e7198dcb)
 and [reply recipient names](https://learn.microsoft.com/en-us/office/client-developer/outlook/mapi/pidtagreplyrecipientnames-canonical-property).
+
+### Address intersections for repeated redacted Reply-To tokens
+
+The nine gaps include two tokens shared by two messages each
+and five singleton tokens. Across 15 blobs and ten slots
+matched by Internet Message-ID, mailbox, folder, and both
+clocks, each shared-token group has one common address after
+excluding verified sender and recipient addresses. One group's
+address repeats after the Message-ID in both prefix-two blobs,
+but at different positions. The other group mixes a repeated
+post-ID field with the address selected by the generic physical
+sender extractor in a different copy. Neither intersection
+establishes a Reply-To role. The sole recovered Reply-To
+control equals its verified From address, so it cannot
+independently validate a field position for Reply-To.
