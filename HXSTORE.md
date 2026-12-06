@@ -5696,3 +5696,11 @@ two interval-bearing records has three physical witnesses across
 slots and blobs. For each record the three candidate intervals
 share a duration but begin on different dates. They cannot
 supply a unique event instance under the current evidence.
+
+Neither interval-bearing record has an exception date on the
+exact ID used by its clock witnesses. Conversely, the two
+unresolved dated exception IDs have zero exact interval witnesses.
+One dated exception has three candidate intervals on a different
+full ID with the same clean ID. None starts on its exception
+date. The clean-ID relationship therefore cannot select an
+interval for either dated exception.
