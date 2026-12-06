@@ -5704,3 +5704,16 @@ One dated exception has three candidate intervals on a different
 full ID with the same clean ID. None starts on its exception
 date. The clean-ID relationship therefore cannot select an
 interval for either dated exception.
+
+### Blob peers of the remaining 0x0190 back-references
+
+All 23 remaining peer IDs resolve through the repeated-ID
+blob decoder. Each has one distinct decoded prefix-two blob
+and repeats its referring 0x0190 ID. All 23 blobs contain
+closed HTML, yielding 21 distinct sanitized bodies. Two
+physical copies share HTML values already preserved in the
+cache. None is a canonical mail body source or exposes a
+standalone Internet Message-ID. The metadata side contains
+a recognized GlobalObjectId for every pair and verified
+calendar event links for two. These records extend the
+calendar HTML group beyond the slot-backed bodies.
