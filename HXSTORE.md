@@ -6208,3 +6208,12 @@ One navigable sync folder references a parent missing from the
 folder table, and it contains zero canonical messages. These
 counts distinguish complete canonical folder placement in the
 current snapshot from the remaining folder catalog gaps.
+
+The missing parent has no exact account-and-folder match in
+the catalog, well-known folder observations, search folder
+observations, local folder bridge, message headers, or search
+message observations. Its supplied immutable ID also occurs
+zero times as ASCII, UTF-16LE, or decoded binary in 12,019
+decoded blobs and 5,674 decoded slots. The child retains its
+observed parent reference while the parent name and placement
+remain unverified.
