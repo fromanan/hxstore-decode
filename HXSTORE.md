@@ -5221,3 +5221,17 @@ in sync headers, all with matching accounts and all without sender
 addresses. Zero exact IDs occur in sync search. The item-ID join
 also matches three gaps without sender addresses, and the
 account-scoped network-message-ID join matches zero.
+
+### Physical peers for sender gaps
+
+A read-only comparison of corroborated Internet Message-IDs against
+physical candidate lists found 15 address-bearing peers in the same
+mailbox root. Two agree on both local clocks and on the folder. One
+is a compact batch whose matching ID is candidate 13 of 13 and
+whose text differs. The other is a noncanonical 0x10013 slot with
+an independently verified pointer to the sender-gap 0x03b0 slot.
+This peer agrees on message class, all three clocks, HTML, plain
+text, and body-record ID. Its subject differs, and it has no
+independently observed From address. The body association is
+verified. The role of the address from the noncanonical slot still
+requires validation before it can fill the sender field.
