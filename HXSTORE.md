@@ -5872,3 +5872,13 @@ inventory. None also agrees with a visible subject or
 sender address. Six bodies reference inline images by
 Content-ID. The quoted envelopes and inline references
 provide no verified ownership for the external bodies.
+
+Six unassigned external bodies reference 29 distinct Content-IDs
+across 31 body-and-ID pairs. Five pairs have same-ID candidate
+paths elsewhere in the mail inventory, and none has a same-ID
+retained image. Two pairs match unique live paths in descriptors
+for other external messages. A direct scan checked 30 physical
+source-and-body-path pairs. One source repeats a literal
+Content-ID from the external HTML, but none decodes a typed local
+image path for that body and ID. The cross-message candidates
+cannot establish which image bytes belong to the unassigned HTML.
