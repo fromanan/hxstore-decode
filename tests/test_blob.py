@@ -341,3 +341,20 @@ def test_folder_reference_section_requires_all_three_framed_fields():
     assert decode_011a_folder_reference_section(bytes(payload), root + 1) is None
     payload[152] ^= 1
     assert decode_011a_folder_reference_section(bytes(payload), root) is None
+
+
+def test_prefix_one_0190_back_reference_requires_the_self_id_and_all_peer_words():
+    from hxdecode.blob import decode_prefix_one_0190_back_reference
+
+    payload = bytearray(463)
+    payload[0] = 1
+    for offset in (39, 59, 67):
+        payload[offset:offset + 4] = (42).to_bytes(4, "little")
+    for offset in (199, 219, 227, 431, 451, 459):
+        payload[offset:offset + 4] = (123).to_bytes(4, "little")
+
+    assert decode_prefix_one_0190_back_reference(bytes(payload), 42) == 123
+    assert decode_prefix_one_0190_back_reference(bytes(payload), 43) is None
+    assert decode_prefix_one_0190_back_reference(bytes(payload[:-1]), 42) is None
+    payload[431] ^= 1
+    assert decode_prefix_one_0190_back_reference(bytes(payload), 42) is None

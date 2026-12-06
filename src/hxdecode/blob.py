@@ -153,6 +153,19 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
     return None
 
 
+def decode_prefix_one_0190_back_reference(payload: bytes, record_id: int) -> int | None:
+    """Read the repeated peer ID from the reciprocal 0x0190 slot layout."""
+    offsets = (199, 219, 227, 431, 451, 459)
+    if len(payload) < offsets[-1] + 4 or decode_prefix_one_record_id(payload) != record_id:
+        return None
+    peer_id, = struct.unpack_from("<I", payload, offsets[0])
+    if peer_id in (0, record_id):
+        return None
+    if any(struct.unpack_from("<I", payload, offset)[0] != peer_id for offset in offsets[1:]):
+        return None
+    return peer_id
+
+
 def decode_prefix_one_102f0_reference(payload: bytes, record_id: int, account_root_id: int) -> int | None:
     """Read the repeated reference in a 0x102F0 record with a corroborated account root."""
     if len(payload) < 135 or not record_id or not account_root_id or record_id == account_root_id:
