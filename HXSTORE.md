@@ -5590,3 +5590,17 @@ the control address differs from its verified To address. The
 other two gap addresses have no exact control. Partial boundary
 matches also identified only non-To addresses in the tested
 controls. The post-clock fields supply no verified To role here.
+
+### Literal transport headers in incomplete and overlapping payloads
+
+A case-insensitive byte scan required no line boundary around
+Received, MIME-Version, Return-Path, Authentication-Results,
+Reply-To, or Message-ID. It found none of those field markers
+in ASCII or UTF-16LE across 17,656 complete sources, including
+4,983 represented by physical mail rows. A second scan covered
+37 short slots, six readable incomplete blob prefixes, and seven
+exact-length overlapping blobs. It also checked UTF-16BE and
+the Content-Transfer-Encoding, DKIM-Signature, and X-MS-Exchange
+markers. All counts were zero. These checks cover literal
+headers in the decoded bytes and leave structured properties
+and other encodings open.
