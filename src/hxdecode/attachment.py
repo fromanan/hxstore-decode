@@ -499,3 +499,24 @@ def corroborate_short_attachment_id(payload: bytes, relative_path: str, identifi
                     and payload.startswith(identifier, start - second)):
                 return True
     return False
+
+
+def corroborate_rich_slot_attachment_media_type(
+    payload: bytes, relative_path: str, identifier: bytes, download_size: int,
+) -> str | None:
+    """Validate the rich-slot octet-stream descriptor against a sync ID and length."""
+    if (payload[:4] != b"\x02\0\0\0" or len(identifier) != 72 or not any(identifier)
+            or not 0 < download_size < 2**32):
+        return None
+    media_type = "application/octet-stream"
+    media = (media_type + "\0").encode("utf-16le")
+    path = ("~/" + relative_path + "\0").encode("utf-16le")
+    matches = [
+        match.start() for match in re.finditer(re.escape(media), payload)
+        if match.start() >= 302
+        and payload[match.start() - 72:match.start()] == identifier
+        and payload.startswith(identifier, match.start() + 70)
+        and payload.startswith(path, match.start() + 425)
+        and struct.unpack_from("<I", payload, match.start() - 302)[0] == download_size
+    ]
+    return media_type if len(matches) == 1 else None

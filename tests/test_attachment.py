@@ -420,3 +420,28 @@ def test_prefix_one_inline_owner_requires_all_six_repetitions_near_the_path():
     assert decode_prefix_one_inline_owner(payload, 101, path) == at
     payload[at + 554] = 0
     assert decode_prefix_one_inline_owner(payload, 101, path) is None
+
+
+def test_rich_slot_media_descriptor_requires_both_ids_exact_size_and_path():
+    from hxdecode.attachment import corroborate_rich_slot_attachment_media_type
+
+    identifier = bytes(range(1, 73))
+    relative_path = "Files/00/01/Attachments/example.bin"
+    media = "application/octet-stream"
+    size = 4132
+    marker = 400
+    payload = bytearray(1000)
+    payload[:4] = b"\x02\0\0\0"
+    payload[marker - 302:marker - 298] = size.to_bytes(4, "little")
+    payload[marker - 72:marker] = identifier
+    encoded = (media + "\0").encode("utf-16le")
+    payload[marker:marker + len(encoded)] = encoded
+    payload[marker + 70:marker + 142] = identifier
+    path = ("~/" + relative_path + "\0").encode("utf-16le")
+    payload[marker + 425:marker + 425 + len(path)] = path
+
+    assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path, identifier, size) == media
+    assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path, identifier, size + 1) is None
+    assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path + ".bak", identifier, size) is None
+    payload[marker + 70] = 0
+    assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path, identifier, size) is None
