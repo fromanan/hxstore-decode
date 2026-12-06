@@ -6139,3 +6139,9 @@ checked 6,957 mail and mail-action request or response documents
 and reports zero category fields and zero named-property fields.
 Mailbox context and catalog membership therefore remain separate
 from verified message assignment.
+
+An exact binary comparison decoded 5,749 distinct immutable item
+IDs from sync and search observations. None occurs in the 28
+decoded payloads that contain structured category-pair candidates
+(15 blobs and 13 slots). This rules out a direct join through
+complete binary item IDs in the candidate-bearing records.
