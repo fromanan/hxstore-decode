@@ -6340,3 +6340,17 @@ verified ID and clock tuple, and rejects conflicting title values
 across eligible blobs. All 18 gaps passed the conflict check.
 The separate cache records their source offsets and witness
 counts in `explorer_prefix_two_subject_recovery`.
+
+### Prefix-zero subjects outside inline 0x02b0 slots
+
+A current read-only replay matched contiguous prefix-zero
+mail envelopes by verified Internet Message-ID, mailbox root,
+folder, and both local clocks. Requiring an email address
+three string fields before the ID admits 1,908 known subjects
+with zero disagreements outside the inline 0x02b0 slot group.
+There are 22 remaining gaps in that scope with one distinct
+title each: 15 0x02b0 blobs, three 0x0260 slots, three
+0x02b1 slots, and one 0x210f4 slot. The same address boundary
+inside inline 0x02b0 slots admits seven known disagreements
+and 514 gaps, so that physical source group still requires a
+different discriminator.
