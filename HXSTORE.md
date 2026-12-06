@@ -5905,3 +5905,14 @@ The search rows have no comparable receive time. The sync action
 inventory contains no action for either item ID in any of the
 three pairs, including no recorded move connecting their different
 folders. These checks add no verified body-copy relationship.
+
+### Envelope coverage of unresolved sync-only hash candidates
+
+After excluding the one verified cross-item body copy, 14
+sync-only headers have 26 same-account, non-truncated body-hash
+candidates. All 26 share a folder. None agrees on Internet
+Message-ID, send or receive time, conversation ID, thread ID,
+or a visible sender address. One agrees on reported size.
+No retained move action connects either item in any pair.
+The hash matches therefore remain body-content evidence
+without a verified identity for these 14 headers.
