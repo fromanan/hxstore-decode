@@ -4670,3 +4670,18 @@ this field were withdrawn. The integration retains the decoded text
 and physical provenance as evidence for future conversation research.
 Independently corroborated batch and quoted subjects remain part of
 the message cache.
+
+### Category candidate audit across linked mail records
+
+The decoded category-pair inventory contains 56 candidates. A read-only
+join on physical source kind and offset found no candidate on either
+endpoint of the 4,345 canonical mail metadata-to-body links. It also
+found none on linked meeting-header copies, partial slot-to-blob
+copies, or the 18 compact-entry header/body copy links. Separately,
+none of the 95 batch preview source slots or 81 compact-entry source
+slots overlapped a category candidate. The batch and compact-entry
+checks are source-level only because those slots can contain multiple
+items. The cache currently has 142 calendar category links, which
+provide positive evidence for calendar decoding. Message category
+assignment remains unverified, including the possibility that mail
+uses a different field encoding.
