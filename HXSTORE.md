@@ -5732,3 +5732,11 @@ end-boundary signatures. A single fixed offset and exact
 boundary pattern cannot cover this group. The wider layout
 warrants a bounded decoder only after testing its distinguishing
 fields against unrelated records.
+
+Across all 1,703 format 0x0190 slots, the common start and
+end boundary bytes from the six wide interval controls match
+exactly six ordered pairs at the two observed offsets from a
+validated UTF-16LE GlobalObjectId. All six reproduce the
+known event clocks and none belongs to an unlinked recovered
+body. This layout explains the wide intervals already verified
+in the cache and supplies no interval for the remaining gaps.
