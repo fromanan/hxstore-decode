@@ -903,6 +903,25 @@ FORMAT_METADATA     = 0x0150           # 336: Small metadata records
 - **ObjectType classification** -- uint16 at offset 44 in 0x10013 records distinguishes emails (0xBF), folders (0x4D), contacts (0xE0), calendar items (0x68), and search sessions (0x120)
 - **Incoming/outgoing mail filtering** -- folder membership enables direction-based filtering (Sent Mail = outgoing, all others = incoming)
 
+### Recovery completion criteria
+
+Every observed redacted or unavailable resource must either be recovered
+with verifiable evidence or have a documented exhaustion of applicable,
+authorized read-only local sources. This includes all address roles
+(From, To, Cc, Bcc, and Reply-To), message metadata, bodies, inline
+resources, attachment metadata and bytes, and folder, conversation, and
+category relationships. Track known missing values separately from
+unverified presence so optional fields are counted accurately.
+
+For each remaining gap, record aggregate counts, the local sources and
+layouts checked, the evidence required to verify a match, and why the
+available evidence cannot resolve it. Distinguish absent local data,
+diagnostic redaction, ambiguity, and unsupported decoding. Keep gaps open
+when an applicable source or decoder still needs investigation. Report
+counts and evidence without publishing mailbox contents or addresses.
+Refresh the separate SQLite cache and recount gaps after verified
+recoveries. Outlook stays read-only throughout.
+
 ### What Does Not Work (Yet)
 
 The original sample recovered 59% of bodies through five resolver paths.
