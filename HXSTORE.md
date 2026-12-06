@@ -6284,3 +6284,11 @@ neither UUID-shaped nor repeated more often than the two
 candidates for missing subjects. This layout provides
 subject-like text, with one counterexample to its use as
 the message subject without independent evidence.
+
+Neither of the two prefix-two subject gaps has a canonical reply
+whose observed In-Reply-To matches its verified Message-ID.
+An independent scan of parsed quoted envelopes in the same
+account finds zero with the same sender and sent minute for
+either gap. Both messages also have zero other canonical
+members in their explorer conversations. Quoted headers
+therefore provide no independent subject witness here.
