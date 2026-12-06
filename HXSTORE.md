@@ -5202,3 +5202,15 @@ prefix-one payloads. The remaining occurrence is in a typed
 folder slot. These distinct shapes explain why the trailing
 category number and mailbox GUID alone cannot identify a
 category assignment.
+
+### Sender gaps after meeting recovery
+
+A read-only audit of the refreshed explorer found 52 canonical messages
+without a sender address. The set comprises 46 inline 0x03b0 slots and
+six inline 0x02b0 blobs. Four of the six blobs are typed meeting
+messages, and one has a calendar reference. All 52 lack a visible
+sender name and an observed From address. Three have a confirmed
+Internet Message-ID and an observed item ID. An exact account-scoped
+join on each identifier against the pre-canonical mail rows found zero
+peers with a visible sender address for either join. This rules out a
+sender backfill from those exact local peer joins for this snapshot.
