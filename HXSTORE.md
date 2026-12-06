@@ -4646,3 +4646,16 @@ decoding in all 52 records. This is evidence of an intervening binary
 field and rules out simply extending the contiguous-string decoder to
 the third ID position. The 48-record contiguous variant still lacks an
 independent subject witness.
+
+Across all complete canonical bodies, relaxing the first-envelope
+network ID anchor exposed 29 more contiguous examples with the same
+second-envelope field order. Each had a different cached subject that
+occurred once, at the first envelope's subject position. The two text
+values did not differ merely by case or a conventional reply or forward
+prefix. Among 18 account-scoped conversations with multiple occurrences
+of an alternate layout, the repeated candidate was identical throughout
+all 18. Six conversations contained distinct cached message subjects
+while the repeated candidate stayed fixed. This supports a
+conversation-level interpretation for the alternate field. Keep it out
+of per-message subject recovery unless independent message-level
+evidence establishes the value.
