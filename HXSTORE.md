@@ -7049,3 +7049,10 @@ sync filename, a matched HFL attachment observation, or a
 nonempty filename in the exact owner/path descriptor evidence.
 Retaining an attachment payload therefore does not resolve its
 original filename in this snapshot.
+
+Comparing the 23 retained unnamed files with same-account
+retained attachments by exact size and complete byte equality
+found three with a named counterpart. Every one of the three
+has more than one distinct verified counterpart filename.
+The matching payloads establish duplicate content while the
+conflicting names rule out filename backfill by content.
