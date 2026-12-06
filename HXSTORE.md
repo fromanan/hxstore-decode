@@ -6383,3 +6383,13 @@ and folder also required, the network-only branch yields seven
 agreeing subjects, one disagreement, and five gaps in that
 population. The network-anchored recovery is therefore applied
 to original record slots only.
+
+A third inline slot layout starts with the mail class, has the
+unique verified network ID as its third string field and an
+address as its fifth, and places the verified Internet Message-ID
+as its eighth. The two subject fields follow the same contiguous
+structure. With the same physical folder and clocks, this
+layout matches 17 independently known subjects with zero
+disagreements and recovers 141 more. Requiring the class to lead
+the string sequence excludes shifted envelopes where a prior
+subject appears before the network ID.
