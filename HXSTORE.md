@@ -5751,3 +5751,14 @@ no paths for these records. None of the eight verified event
 items has a retained calendar observation asserting attachments.
 These results cover the observed file and inline-image layouts.
 They supply no attachment bytes for the recovered calendar group.
+
+### Verified calendar categories on recovered HTML bodies
+
+All eight verified calendar events with recovered HTML have an
+exact event-interval category link. The history contains 68
+observations across two distinct category identities. Both IDs
+and names are redacted in the master catalog. Neither identity
+nor its color has an exact match in the visible account list.
+None of the eight events has a verified message-to-calendar link.
+These verified event assignments provide neither category
+labels nor a category assignment for any canonical mail item.
