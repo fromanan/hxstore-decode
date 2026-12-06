@@ -5847,3 +5847,18 @@ zero matches across 5,674 slot payloads and prefixes, 12,019
 complete blobs, seven exact-length overlapping blobs, and six
 readable incomplete blob prefixes. The observed diagnostic
 values supply no direct crosswalk to the decoded catalog data.
+
+### Header identity checks for unassigned external HTML files
+
+Ten retained EFMData artifacts with complete HTML have no
+verified mail body, corroborated slot copy, or identical
+canonical HTML. Five have no decoded path reference. The
+other five participate in 50 reference rows across 12
+distinct blobs. Nine blobs refer to all five paths, two
+refer to two paths apiece, and one refers to one path.
+Each referenced path has two candidate Internet Message-IDs
+and one candidate display time. Across the five paths,
+none of the six distinct IDs matches a retained sync header,
+search observation, or confirmed physical mail ID. These
+many-to-many path references do not establish which item
+owns any of the external bodies.
