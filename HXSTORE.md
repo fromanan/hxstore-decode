@@ -4759,3 +4759,15 @@ two uncorroborated level-zero entries. This is evidence of a compact
 batch being presented as one message and supplies no recoverable body.
 Preserve the physical batch and member contexts when correcting its
 canonical classification.
+
+### Remaining missing external body after compact batch classification
+
+The one canonical `external_file_absent` message has one explicit
+EFMData reference. The path has no retained artifact and no alternate
+path in the decoded EFMData path-pair inventory. Across all physical
+mail rows, including other account scopes, no second row shares its
+confirmed Internet Message-ID or non-truncated sync body hash. The
+one matching sync header records 19 fragment bounds and exposes no
+visible body value. The fragment bounds cannot reconstruct text
+without a matching body. This audit found no verified recovery for
+the missing file and leaves decoding of opaque representations open.
