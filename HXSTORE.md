@@ -6735,3 +6735,18 @@ checked three profile databases and six WebKit databases.
 None contains a recognized HTTP response-cache table.
 This pass found no local response bytes to associate with
 the remote image references. It made zero remote requests.
+
+### Embedded attachment bytes in decoded mail records
+
+A read-only scan looked for ZIP, OLE, PDF, PNG, and JPEG
+payloads of the exact recorded download length in decoded
+records containing the owning message's standalone Internet
+Message-ID. For the 48 canonical attachment gaps, 24 blobs
+and nine slots contained a matching Message-ID. Payload length
+alone leaves 13 candidate descriptors in blobs and three in
+slots. Among 1,134 header-only attachment gaps, five decoded
+sources match a Message-ID, covering 13 descriptors. Four
+descriptors could fit within their source payloads. No
+candidate in either group passed the file-type and length
+boundary checks. The scan covers these five file types in
+decoded records, not every possible embedded encoding.
