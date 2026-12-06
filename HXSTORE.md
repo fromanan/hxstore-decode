@@ -5776,3 +5776,13 @@ slots repeat a second value at bytes 199 and 227. In two
 physical copies that value resolves to the same typed
 0x00e8 object. The third resolves to no 0x10013 slot.
 No peer links to canonical mail.
+
+The unmatched 1,185-byte slot's repeated object ID actually
+resolves through an exact address, size, and ID index link to
+a 246-byte decoded 0x00e8 blob. That blob names the referring
+slot at byte 36, the same reciprocal field as the slot-backed
+copies. All three 1,185-byte physical slots therefore have
+reciprocal 0x00e8 object links. The unmatched slot's repeated
+root value occurs in 66 decoded blobs but has no verified
+self-ID target or exact index link. The 0x00e8 relationship
+can be verified independently of that unresolved root.
