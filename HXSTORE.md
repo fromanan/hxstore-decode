@@ -7064,3 +7064,12 @@ retained bytes for its exact attachment identity or an
 account-scoped equivalent file in the cache. The raster
 signature fallback therefore has no verified input for this
 remaining group.
+
+Among the path-unverified downloads, neither the 14 canonical
+attachments nor the 1,132 header-only attachments has an exact
+account/item/attachment HFL GetAttachment observation. Widening
+the size-and-two-timestamp audit from one to 30 seconds still
+finds zero canonical candidates. It yields 1,598 attachment/path
+pairs for 88 header-only attachment IDs. Every candidate path
+already belongs to a cached message. The wider window adds
+collisions without supplying an independently verified path.
