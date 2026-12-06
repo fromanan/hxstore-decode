@@ -6145,3 +6145,12 @@ IDs from sync and search observations. None occurs in the 28
 decoded payloads that contain structured category-pair candidates
 (15 blobs and 13 slots). This rules out a direct join through
 complete binary item IDs in the candidate-bearing records.
+
+The same 28 sources were checked for shortened identifiers. No
+8-, 12-, 16-, or 24-byte prefix uniquely identifies an item in
+the observed ID set. All 5,749 suffixes are unique at each of
+those lengths, with zero hits. Comparing the 22,165 eight-byte
+windows that identify exactly one item anywhere in a cached
+binary ID also yields zero hits in either byte order. These
+results cover exact contiguous slices and leave shorter,
+transformed, or indirect references unresolved.
