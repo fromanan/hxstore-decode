@@ -6114,3 +6114,15 @@ or a newline-delimited field, and none shares its encoding
 with a literal `Message-ID:` or `Thread-Topic:` marker in
 the same blob. This provides no verified transport subject
 for any gap.
+
+### Packed subject property tags in decoded blobs
+
+A read-only scan checked decoded blobs for the four-byte
+little-endian MAPI property tags for subject (0x0037),
+conversation topic (0x0070), normalized subject (0x0e1d),
+and message class (0x001a), each with string types 0x001e
+and 0x001f. None of the eight packed tags occurs anywhere in
+the scan, including 7,368 blobs with an exact UTF-16LE string
+matching a known canonical subject of at least eight characters.
+This rules out this packed tag representation in the decoded
+blobs. Implicit layouts and other property encodings remain open.
