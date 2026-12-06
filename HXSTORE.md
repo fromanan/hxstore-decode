@@ -5410,3 +5410,14 @@ seven candidates has a mail item, sync mail item, metadata body,
 meeting header, or calendar event link. These observations tie
 the source to catalog and folder-root structures without
 identifying a message owner.
+
+A cache-wide root membership join found zero of the 4,486 canonical
+messages using that catalog-associated root as either a root or a
+folder. Its 16 corroborated folder members match zero folder or
+root references in the pre-canonical mail records and zero active
+mailbox folder rows. The bounded folder-section inventory likewise
+contains no section with that root or any of its members as a
+folder target. The root has 13 independently typed mixed members
+across two object types. Its folder and catalog structure is
+verified locally, while a connection to the active mail hierarchy
+remains unverified.
