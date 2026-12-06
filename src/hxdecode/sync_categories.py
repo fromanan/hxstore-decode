@@ -107,8 +107,31 @@ def iter_master_categories(profile: Path):
         yield from entries.values()
 
 
+_CATEGORY_PROPERTY_NAMES = frozenset({
+    "category", "categories", "categoryid", "categoryids", "keywords", "pidnamekeywords",
+    "item:categories", "urn:schemas:mailheader:keywords",
+})
+_PROPERTY_NAME_KEYS = frozenset({"propertyname", "fielduri"})
+_PROPERTY_REFERENCE_TAGS = frozenset({"property", "extendedproperty", "extendedfielduri", "fielduri"})
+
+
+def _has_named_category_property(node, name, attributes):
+    def is_category_property(value):
+        return (value or "").strip().casefold() in _CATEGORY_PROPERTY_NAMES
+
+    if name.casefold() in _PROPERTY_NAME_KEYS and not len(node) and is_category_property(node.text):
+        return True
+    for key, value in attributes:
+        if key.casefold() in _PROPERTY_NAME_KEYS or (
+            key.casefold() == "name" and name.casefold() in _PROPERTY_REFERENCE_TAGS
+        ):
+            if is_category_property(value):
+                return True
+    return False
+
+
 def audit_sync_category_fields(profile: Path):
-    """Count category-like fields by enclosing typed context without reading values."""
+    """Count category-like fields by typed context without reading category values."""
     counts = Counter()
     mail_tags = {
         "MessageHeader", "NewMessageHeader", "UpdatedMessageHeader", "MessageData", "MessageResult",
@@ -144,9 +167,13 @@ def audit_sync_category_fields(profile: Path):
             elif operation in mail_tags and scope != "mail_action":
                 scope = "mail"
             contexts.add(scope)
-            for key in (name, *(key.rsplit("}", 1)[-1] for key in node.attrib)):
-                if "categor" in key.casefold() or key.casefold() == "keywords":
-                    scopes.add(scope)
+            attributes = [(key.rsplit("}", 1)[-1], value) for key, value in node.attrib.items()]
+            field_names = (name, *(key for key, _ in attributes))
+            if any("categor" in key.casefold() or key.casefold() == "keywords" for key in field_names):
+                scopes.add(scope)
+            if _has_named_category_property(node, name, attributes):
+                scopes.add(scope)
+                counts[document_type, f"{scope}_named_property_fields"] += 1
             pending.extend(
                 (child, "mail" if node is root and file_operation == "GetMessageHeaders"
                  and tag(child) == "Content" else scope)

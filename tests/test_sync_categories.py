@@ -138,3 +138,24 @@ def test_category_audit_counts_mail_actions_separately_from_calendar_and_catalog
     assert counts["response", "mail_adjacent_category_documents"] == 1
     assert counts["response", "calendar"] == 1
     assert counts["response", "other"] == 2
+
+def test_category_audit_accepts_property_names_without_counting_message_text(tmp_path):
+    from hxdecode.sync_categories import audit_sync_category_fields
+
+    folder = tmp_path / "Osa"
+    folder.mkdir()
+    documents = (
+        "<ExtendedFieldURI PropertyName='Keywords'/>",
+        "<ExtendedProperty><PropertyName>PidNameKeywords</PropertyName></ExtendedProperty>",
+        "<FieldURI FieldURI='item:Categories'/>",
+        "<Property Name='urn:schemas:mailheader:keywords'/>",
+        "<Subject Name='Keywords'>Categories</Subject><Body>PidNameKeywords</Body>",
+    )
+    for number, content in enumerate(documents):
+        with gzip.open(folder / f"fixture.GetMessage.{number}.res.xmlgz", "wt") as stream:
+            stream.write(f"<response><GetMessage><MessageData>{content}</MessageData></GetMessage></response>")
+
+    counts = audit_sync_category_fields(tmp_path)
+    assert counts["response", "mail_documents"] == 5
+    assert counts["response", "mail"] == 4
+    assert counts["response", "mail_named_property_fields"] == 4
