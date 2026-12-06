@@ -6662,3 +6662,16 @@ same address and HTML scan across all nine metadata slots
 linked to sender-gap messages yields zero hits. These
 references verify ownership without adding sender or body
 bytes for the short target.
+
+### Category coverage for calendar events linked to mail
+
+Six canonical messages have verified calendar links in the
+current cache. Four have an observed category on the exact
+linked event interval, representing 30 observations of one
+account-scoped category identity. Its master ID and name are
+redacted, and it has no exact match in the verified local
+label crosswalk. The viewer can show this under the linked
+calendar event. It is evidence about the event rather than
+an assignment on the corresponding Outlook mail item.
+These four links are separate from the eight calendar events
+with recovered standalone HTML and no verified mail link.
