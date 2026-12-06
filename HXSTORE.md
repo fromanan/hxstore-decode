@@ -6090,3 +6090,13 @@ decoder yields a different result, and neither blob matches the
 contiguous repeated-title envelope above. The shared relative
 positions are a candidate layout to compare against independently
 known subjects before assigning field semantics.
+
+The relative-position rule was checked against decoded prefix-zero
+and prefix-one blobs using the first exact Message-ID field and
+requiring the same mailbox root, folder, and both local mail
+clocks. Among inline 0x02b0 slots, only the original gap matches.
+Across all canonical formats, prefix zero also matches one
+additional gap and three known subjects; prefix one matches two
+known subjects. All five known-subject controls disagree with the
+candidate. The original gap is the only record with both prefix
+types. The field positions alone do not validate its subject.
