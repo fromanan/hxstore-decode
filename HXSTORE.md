@@ -5368,3 +5368,16 @@ calendar assignment. The presence of the known physical category
 framing is not required for a verified event link. Conversely, its
 absence from mail sources cannot rule out a separate representation
 of mail category assignments.
+
+### Account category tags and identifier encodings
+
+The account category list has six visible identifiers and one shared
+tag value. Each identifier is a 16-character hexadecimal string
+with 15 leading zeroes. A read-only scan of 4,983 complete physical
+sources represented in the mail inventory found zero UTF-16LE
+matches. Fifty-three sources contained ASCII matches. A separate
+boundary check over the physical mail inventory found 54 ASCII
+occurrences, all adjacent to additional hexadecimal characters and
+none bounded by NUL bytes. Both binary byte orders matched every
+complete mail source. The shared account tag and the unbounded
+identifier matches supply no category-specific assignment evidence.
