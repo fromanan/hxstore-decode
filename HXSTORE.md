@@ -6983,3 +6983,12 @@ target, and one has no separately corroborated payload or owner.
 None of the 13 incomplete blob observations has an exact index
 address under its own prefix identity in this snapshot. Two still
 have independently corroborated indexed payload evidence.
+
+The one unresolved slot with an exact index address declares a
+31,970-byte decoded payload. Both ordinary and index-bounded
+reading return the same 31,966-byte prefix with exhausted input.
+The compressed length is 3,552 bytes and the index span is
+3,592 bytes, consistent with the observed index size adjustment.
+The physical compressed payload ends on a slot boundary, so
+there are zero bytes of in-slot slack to test as a continuation.
+The index evidence gives no additional bytes for this decode.
