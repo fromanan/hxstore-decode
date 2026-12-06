@@ -5994,3 +5994,19 @@ canonical body, including one locally verified ID. The
 unrepresented IDs do not identify additional segments. The
 preview excerpt overlaps two decoded members, so assigning one
 member ID to the enclosing slot would misrepresent the batch.
+
+### Search-only headers matched by newly recovered local IDs
+
+The locally verified Internet Message-IDs match five distinct
+search-only item IDs with five complete canonical bodies.
+Every pair has the same bridged account and folder, send time,
+message class, and display second. The retained raw display
+ticks in the local bodies are whole seconds. The search
+observations differ by 0.302 to 0.983 seconds within that same
+second, so this is a source precision difference rather than
+a formatting artifact. No body currently has an observed
+account or item ID and no matching item appears in sync headers.
+These pairs are distinct from the older three cross-folder
+search-only candidates. No confirmed In-Reply-To field in
+canonical mail or the sync header inventory names a locally
+verified ID in this snapshot.
