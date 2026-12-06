@@ -5520,3 +5520,12 @@ at one of these extended windows is 1,595 bytes. Four complete
 sources share the short slot's first 16 bytes, but the longest
 leading match is 695 bytes. None preserves the entire 4,348-byte
 prefix, so no complete source can yet replace this short slot.
+
+Ten of the 14 extended-window sources have a prefix-one
+payload. None has a decoded metadata reference, indexed target
+address, or verified metadata-body or calendar link. Seven do
+contain known category pairs, 14 in total, all with validated
+mailbox framing. The category pairs occupy different windows
+from the extended-window matches in every case. Co-occurrence
+corroborates a shared mailbox context but does not make the
+short slot's matching window a category assignment.
