@@ -5235,3 +5235,11 @@ text, and body-record ID. Its subject differs, and it has no
 independently observed From address. The body association is
 verified. The role of the address from the noncanonical slot still
 requires validation before it can fill the sender field.
+
+The same explicit reference route is present in six physical
+header/body pairs. Five have an extracted address on both sides.
+Two agree and three disagree, including both controls linked to
+0x02b0 bodies. No linked body contains the header address in
+its decoded local or observed recipient lists. These controls
+show that a verified body pointer does not establish the sender
+role of the address carried by its referring slot.
