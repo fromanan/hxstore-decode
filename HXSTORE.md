@@ -6273,3 +6273,14 @@ candidates, with only one exact agreement. The verified subject
 is present as a standalone field in 27 controls and repeated
 in 21. This supports investigating the prefix-two field layout
 while withholding subject assignments from the generic extractor.
+
+The known subject occurs two fields after the first exact
+Message-ID in 21 controls and three fields after it in 22.
+Requiring equal second and third fields in a contiguous,
+NUL-separated UTF-16LE run yields 21 agreements, one
+disagreement, and both gaps. The disagreeing control's known
+subject appears elsewhere in the same blob. Its candidate is
+neither UUID-shaped nor repeated more often than the two
+candidates for missing subjects. This layout provides
+subject-like text, with one counterexample to its use as
+the message subject without independent evidence.
