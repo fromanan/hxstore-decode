@@ -5449,3 +5449,10 @@ root and folder. None agrees on display time, and none shares
 either verified ID. The literal text can survive outside the
 extracted message body. These pairs therefore do not supply an
 ownership-verified body for any of the previews.
+
+Byte-level placement confirms that the matching excerpts are
+outside the unique closed-HTML spans in all 18 pairs. Each
+occurs once as a standalone decoded UTF-16LE field. None occurs
+in the HTML even after entity decoding, and no pair has a
+matching nonempty subject or observed conversation ID. This
+rules out using those literal matches as body prefixes.
