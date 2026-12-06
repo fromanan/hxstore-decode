@@ -6393,3 +6393,18 @@ layout matches 17 independently known subjects with zero
 disagreements and recovers 141 more. Requiring the class to lead
 the string sequence excludes shifted envelopes where a prior
 subject appears before the network ID.
+
+### Leading envelopes with a second Internet Message-ID
+
+Thirteen remaining inline slot gaps have the leading network
+identity but also a second Internet Message-ID immediately
+before the verified primary ID. It appears after one or two
+address fields and shifts the primary ID to string index 8 or
+10. None matches the recorded In-Reply-To or a canonical
+message in the same account, so its role remains unverified.
+A wider scan of prefix-two blobs requires both verified
+identities, exact mailbox and folder, both clocks, and the
+contiguous repeated title. The two positions yield 34
+agreeing known-subject controls, zero disagreements, and 34
+missing-subject candidates before conflict checks. This
+establishes a separate layout to validate for recovery.
