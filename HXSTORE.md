@@ -5429,3 +5429,10 @@ in an alternate complete physical source. Exact joins found zero
 matching search observations and zero retained body rows by either
 Internet Message-ID or account and item ID. This rules out another
 complete record carrying the same literal filename in this snapshot.
+
+The incomplete-record pass covered all 37 length-mismatched slot
+prefixes and all six available decoded prefixes from 13 incomplete
+blobs. None contained the external body's path, basename, Internet
+Message-ID, or network message ID in UTF-8 or UTF-16LE. Seven
+incomplete blobs expose no decoded prefix. The result is limited to
+the available bytes and leaves those opaque regions open.
