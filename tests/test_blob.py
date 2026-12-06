@@ -326,3 +326,18 @@ def test_root_scoped_reference_pair_checks_both_ids_roots_and_padding():
     assert list(iter_root_scoped_reference_pairs(bytes(pair), root, {target + 1})) == []
     pair[26] ^= 1
     assert list(iter_root_scoped_reference_pairs(bytes(pair), root, {target})) == []
+
+
+def test_folder_reference_section_requires_all_three_framed_fields():
+    from hxdecode.blob import decode_011a_folder_reference_section
+
+    root = 81
+    payload = bytearray(353)
+    for offset, tag, target in ((24, 213, 7), (144, 212, 8), (216, 2, 9)):
+        struct.pack_into("<IIIIIIII", payload, offset, target, 0, tag, root, 0, target, 0, root)
+
+    assert decode_011a_folder_reference_section(bytes(payload), root) == (7, 8, 9)
+    assert decode_011a_folder_reference_section(bytes(payload[:-1]), root) is None
+    assert decode_011a_folder_reference_section(bytes(payload), root + 1) is None
+    payload[152] ^= 1
+    assert decode_011a_folder_reference_section(bytes(payload), root) is None

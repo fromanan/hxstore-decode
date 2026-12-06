@@ -185,6 +185,19 @@ def iter_root_scoped_reference_pairs(payload: bytes, account_root_id: int, targe
             yield offset, target, tag
 
 
+def decode_011a_folder_reference_section(payload: bytes, account_root_id: int) -> tuple[int, int, int] | None:
+    """Read the three ordered target IDs in a complete 0x011A/0x00D7 folder section."""
+    if len(payload) != 353 or not account_root_id:
+        return None
+    fields = ((24, 213), (144, 212), (216, 2))
+    targets = tuple(struct.unpack_from("<I", payload, offset)[0] for offset, _ in fields)
+    if len(set(targets)) != len(fields):
+        return None
+    frames = set(iter_root_scoped_reference_pairs(payload, account_root_id, set(targets)))
+    expected = {(offset, target, tag) for (offset, tag), target in zip(fields, targets)}
+    return targets if frames == expected else None
+
+
 def decode_prefix_eight_header_id(payload: bytes) -> int | None:
     """Read a repeated header ID without assuming physical ownership."""
     if (len(payload) < 71 or not payload.startswith(b"\x08\0\0\0")

@@ -4909,3 +4909,16 @@ position in both copies, between the second path and the third
 descriptor. No decoded section boundary identifies which of the three
 attachments the frame references. The cache leaves both associations
 open rather than assigning by proximity.
+
+### Three framed references in 0x011A/0x00D7 folder sections
+
+All 333 complete sections in the current typed folder inventory have
+the same size (353 bytes) and three independently root-checked frames.
+The raw tags 213, 212, and 2 occur at section offsets 24, 144, and
+216 respectively. Across physical copies, the first two fields form
+213 distinct one-to-one ID pairs. Every third field identifies a
+typed folder. Six of these sections account for two previously
+untyped tag 213 targets from the `0x102F0` inventory. The decoder
+preserves the ordered IDs and rejects mismatched root, framing,
+length, or tag. The first two target types and their exact purpose
+remain unverified.
