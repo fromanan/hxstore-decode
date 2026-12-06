@@ -5465,3 +5465,14 @@ Internet or network message IDs in UTF-8 or UTF-16LE. The ordinary
 prefix inventory therefore understates readable byte coverage for
 this group, even though overlapping records still need independent
 ownership evidence before any recovered body can be exposed.
+
+### Index coverage of length-mismatched slots
+
+Eight of the 37 short slots have an exact-address index link with
+matching size framing and record ID: five 0x0190 slots, one
+0x102f0 slot, and two 0x02b0 slots. The first six exhaust the
+compressed input. The two 0x02b0 slots stop at a truncated
+offset with one compressed byte remaining each. Three additional
+short slots share an index record ID without a matching physical
+address. The exact links corroborate the affected stored spans
+but supply no larger span for retrying the decode.
