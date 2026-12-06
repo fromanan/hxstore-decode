@@ -4867,3 +4867,13 @@ compact slots, metadata slots, and typed mixed mail and folder
 records. The repeated words are evidence of another representation
 of the references. Their surrounding fields still need decoding
 before they can identify an owning item or an object type.
+
+The paired-reference decoder validates six leading zero bytes,
+both target words, zero padding, and an independently known root
+at two positions. This excludes 41 folder word matches that do not
+have the verified framing. The decoder retained 269 references to
+typed folders with raw tag 2 and 189 references to typed mail
+headers with raw tag 322. The 72 references to 36 untyped IDs use
+three other tags: 213 (26), 246 (44), and 260 (2). Those tags
+distinguish these observations from the known folder and message
+header controls. Their object semantics remain unverified.

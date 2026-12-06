@@ -313,3 +313,16 @@ def test_prefix_one_102f0_reference_requires_repeated_root_and_target():
     assert decode_prefix_one_102f0_reference(bytes(payload), record_id, root_id + 1) is None
     struct.pack_into("<I", payload, 75, target_id + 1)
     assert decode_prefix_one_102f0_reference(bytes(payload), record_id, root_id) is None
+
+
+def test_root_scoped_reference_pair_checks_both_ids_roots_and_padding():
+    from hxdecode.blob import iter_root_scoped_reference_pairs
+
+    target, root, tag = 42, 81, 322
+    pair = bytearray(bytes(6) + struct.pack("<IIIIIIII", target, 0, tag, root, 0, target, 0, root))
+    assert list(iter_root_scoped_reference_pairs(bytes(pair), root, {target})) == [(6, target, tag)]
+    assert list(iter_root_scoped_reference_pairs(bytes(pair[:-1]), root, {target})) == []
+    assert list(iter_root_scoped_reference_pairs(bytes(pair), root + 1, {target})) == []
+    assert list(iter_root_scoped_reference_pairs(bytes(pair), root, {target + 1})) == []
+    pair[26] ^= 1
+    assert list(iter_root_scoped_reference_pairs(bytes(pair), root, {target})) == []

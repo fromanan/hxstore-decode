@@ -167,6 +167,24 @@ def decode_prefix_one_102f0_reference(payload: bytes, record_id: int, account_ro
     return target
 
 
+def iter_root_scoped_reference_pairs(payload: bytes, account_root_id: int, target_ids: set[int]):
+    """Yield offset, target and raw tag for framed pairs with a repeated known root."""
+    if not account_root_id or not target_ids:
+        return
+    root = struct.pack("<I", account_root_id)
+    search_offset = 18
+    while (root_offset := payload.find(root, search_offset, len(payload) - 16)) >= 0:
+        search_offset = root_offset + 1
+        offset = root_offset - 12
+        if payload[offset - 6:offset] != bytes(6) or payload[offset + 28:offset + 32] != root:
+            continue
+        target, padding, tag = struct.unpack_from("<III", payload, offset)
+        repeated, repeated_padding = struct.unpack_from("<II", payload, offset + 20)
+        if (target in target_ids and target not in (0, account_root_id) and target == repeated
+                and tag and not padding and not repeated_padding and payload[offset + 16:offset + 20] == bytes(4)):
+            yield offset, target, tag
+
+
 def decode_prefix_eight_header_id(payload: bytes) -> int | None:
     """Read a repeated header ID without assuming physical ownership."""
     if (len(payload) < 71 or not payload.startswith(b"\x08\0\0\0")
