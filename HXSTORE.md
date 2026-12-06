@@ -6483,3 +6483,16 @@ and the observed network ID in the prefix-two copy. There are
 zero known-subject controls with the same dual-layout match.
 This confirms shared text across physical layouts without
 verifying its subject role.
+
+### Address fields in prefix-three sender gaps
+
+All 46 canonical 0x03b0 mail slots have prefix three, complete
+HTML, and two distinct standalone address-shaped fields. In
+40 slots each address occurs once; in six one address repeats.
+No canonical 0x03b0 slot has an independently known sender or
+recipient list for control. Two have a synced sender-is-self
+flag, both false. A within-mailbox comparison finds zero
+addressed peers with identical HTML or identical subject and
+recovered text. One gap has an addressed conversation peer,
+which alone cannot assign the sender role. The address fields
+remain available as physical evidence without role assignment.
