@@ -122,13 +122,13 @@ def decode_prefix_five_meeting_body(payload, record_id, *, slot_format=None):
                 and name == strings[position + 11] and name.isprintable() and name != label):
             witness = MeetingSenderWitness(sender, name, label)
     if witness is None and message_class == "IPM.Schedule.Meeting.Request":
-        witness = _alternate_meeting_sender(strings, position) or _meeting_sender_after_class(strings, position)
+        witness = _alternate_meeting_sender(strings, position, payload=payload) or _meeting_sender_after_class(strings, position)
     return PrefixFiveMeetingBody(
         next(iter(ids)), message_class, times.sent_at, times.received_at, display, *folder[:2], html, witness,
     )
 
 
-def _alternate_meeting_sender(strings, position):
+def _alternate_meeting_sender(strings, position, *, payload=None):
     if (position < 3 or len(strings) <= position + 16
             or strings[position:position + 5] != strings[position + 5:position + 10]):
         return None
@@ -143,7 +143,15 @@ def _alternate_meeting_sender(strings, position):
         strings[index - 2] == label and strings[index:index + 2] == [sender, name]
         for index in range(position + 16, len(strings) - 1)
     )
-    return MeetingSenderWitness(sender, name, label) if matches == 1 else None
+    if matches == 1:
+        return MeetingSenderWitness(sender, name, label)
+    if matches == 0 and payload is not None and strings.count(sender) == 3 and strings.count(name) == 2:
+        tail = [sender, name]
+        encoded_pair = ("\0" + "\0".join(tail) + "\0").encode("utf-16-le")
+        pairs = sum(strings[index:index + 2] == tail for index in range(position + 16, len(strings) - 1))
+        if pairs == 1 and payload.count(encoded_pair) == 1:
+            return MeetingSenderWitness(sender, name, label)
+    return None
 
 
 def _meeting_sender_after_class(strings, position):

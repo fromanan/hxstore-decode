@@ -211,6 +211,11 @@ def test_alternate_meeting_sender_requires_repeated_envelope():
     assert blob_mail._alternate_meeting_sender(ambiguous, 3) is None
     strings[-4] = "Conflicting label"
     assert blob_mail._alternate_meeting_sender(strings, 3) is None
+    payload = ("\0".join(strings) + "\0").encode("utf-16-le")
+    assert blob_mail._alternate_meeting_sender(strings, 3, payload=payload) == (
+        blob_mail.MeetingSenderWitness(sender, name, label)
+    )
+    assert blob_mail._alternate_meeting_sender(strings, 3, payload=payload + payload) is None
 
 
 def test_meeting_sender_after_class_requires_matching_name_and_label():

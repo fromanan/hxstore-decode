@@ -4951,3 +4951,21 @@ validate blob identity. The decoder now accepts that zero form
 only for typed `0x05B0` slots, with all five copies agreeing.
 The unique message ID, closed HTML, three timestamps, and
 independent folder-section agreement remain required for import.
+
+### Sender pairs in additional prefix-five meeting requests
+
+Three otherwise complete meeting requests have the doubled class
+envelope and the same sender at the two anchored positions, but
+the label preceding the third copy differs. In all three, the
+address occurs exactly three times, the display name exactly
+twice, and the third address and name form one complete adjacent,
+NUL-delimited UTF-16LE pair. Twenty earlier sender controls with
+the same first two anchors also had this exact byte-pair pattern.
+The decoder now accepts this corroboration independent of the
+label match. A repeated or truncated byte pair is insufficient.
+
+No title was present in the 170 retained calendar observations.
+Only one of the 34 complete prefix-five meetings supplied a
+decoded calendar reference, and it matched no calendar event in
+the independently mapped account. Neither source verifies a
+meeting subject in this snapshot.
