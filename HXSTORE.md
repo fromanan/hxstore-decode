@@ -6697,3 +6697,18 @@ or text files in that directory contain neither account
 identifier in the tested text or binary forms. No stable
 identity bridge supports treating these catalog scopes as one
 mailbox.
+
+### Bounded tail replay across the remaining mismatched slots
+
+The current slot inventory contains 37 length mismatches.
+Twenty-eight have bytes between the compressed record end
+and the allocation boundary. Nine have none. Testing each
+available in-slot extension produced zero complete decodes
+that preserve the existing prefix and reach the declared
+length or a supported short overrun. Eight mismatched slots
+have exact address, size, and ID index links. Four have a
+sequential blob with the same embedded ID. Two have a
+complete slot with the same ID and declared length, but the
+decoded prefixes differ. No identical extending copy was
+found. Eight mismatched slots already supply a canonical
+body, and 19 preserve a verified metadata-owner reference.
