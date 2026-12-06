@@ -340,3 +340,21 @@ def test_rich_mail_identity_pair_requires_three_envelopes_and_byte_boundaries():
     assert decode_rich_mail_identity_pair(payload[:-2], fields) is None
     assert decode_rich_mail_identity_pair(payload, fields[2:]) is None
     assert decode_rich_mail_identity_pair(payload + payload, fields) is None
+
+
+def test_mixed_header_primary_candidate_uses_first_envelope_and_exact_bytes():
+    from hxdecode.blob_body import decode_mixed_header_leading_primary_candidate
+
+    record_id = 123
+    payload = bytearray(64)
+    struct.pack_into("<IIHHI", payload, 8, 1, 128, 6, 0x0570, record_id)
+    struct.pack_into("<H", payload, 44, 0x00BF)
+    envelope = ("\0".join(["IPM.Note", "Preview", "<other@example.test>", MSG_ID]) + "\0").encode("utf-16-le")
+    payload.extend(envelope)
+    payload.extend("IPM.Note\0<second@example.test>\0".encode("utf-16-le"))
+
+    assert decode_mixed_header_leading_primary_candidate(bytes(payload), record_id) == MSG_ID
+    assert decode_mixed_header_leading_primary_candidate(bytes(payload), record_id + 1) is None
+    assert decode_mixed_header_leading_primary_candidate(bytes(payload) + envelope, record_id) is None
+    struct.pack_into("<H", payload, 44, 0x004D)
+    assert decode_mixed_header_leading_primary_candidate(bytes(payload), record_id) is None

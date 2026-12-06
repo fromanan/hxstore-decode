@@ -5043,3 +5043,13 @@ the body's unique complete HTML agrees with the canonical cached
 HTML after sanitization. Fourteen other linked bodies expose an ID
 without an agreeing primary anchor in the header. Those remain
 outside this recovery rule.
+
+Eight of the fourteen formerly unmatched linked bodies have a
+typed `0x10013` message header with a unique, contiguous first
+`IPM.Note` envelope. Its two adjacent identifiers are distinct,
+and the fourth field is the same primary ID independently
+decoded from the complete linked body. Later envelopes in the
+header can carry other IDs, so whole-record uniqueness alone
+would miss these cases. The six remaining sources are
+`0x106f0` preview batches and lack the equivalent typed leading
+header evidence. Their IDs remain unresolved by this rule.

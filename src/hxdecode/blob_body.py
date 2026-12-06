@@ -56,6 +56,26 @@ def decode_local_mail_message_id(strings: list[str], *, allow_adjacent_pair: boo
     return anchors[0] if len(anchors) == 1 else None
 
 
+def decode_mixed_header_leading_primary_candidate(payload: bytes, record_id: int) -> str | None:
+    """Read a leading primary candidate that still needs an independent body match."""
+    header = decode_mixed_header(record_id, payload)
+    if not header or header.object_name != "message_header":
+        return None
+    strings = extract_utf16le_strings(payload)
+    if "IPM.Note" not in strings:
+        return None
+    index = strings.index("IPM.Note")
+    fields = strings[index:index + 4]
+    if len(fields) != 4 or decode_local_mail_message_id(fields, allow_adjacent_pair=True) != fields[3]:
+        return None
+    envelope = ("\0".join(fields) + "\0").encode("utf-16-le")
+    marker = "IPM.Note\0".encode("utf-16-le")
+    offset = payload.find(marker)
+    if offset >= 0 and payload.startswith(envelope, offset) and payload.count(envelope) == 1:
+        return fields[3]
+    return None
+
+
 def decode_rich_mail_identity_pair(payload: bytes, strings: list[str]) -> tuple[str, str] | None:
     """Read the two adjacent ID fields in the third rich mail envelope."""
     markers = [index for index, value in enumerate(strings) if value == "IPM.Note"]
