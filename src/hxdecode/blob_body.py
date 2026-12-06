@@ -60,7 +60,13 @@ _ENVELOPE_ADDRESS = re.compile(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+")
 
 
 def decode_prefix_three_mail_sender_address(payload: bytes, message_id: str) -> str | None:
-    """Read the sender address in the anchored prefix-three mail slot."""
+    """Read the verified sender address from a prefix-three mail slot."""
+    sender = decode_prefix_three_mail_sender(payload, message_id)
+    return sender[0] if sender else None
+
+
+def decode_prefix_three_mail_sender(payload: bytes, message_id: str) -> tuple[str, str | None] | None:
+    """Read the sender address and any complete display name in a prefix-three slot."""
     if payload[:4] != b"\x03\0\0\0":
         return None
     fields = extract_utf16le_strings(payload)
@@ -80,7 +86,15 @@ def decode_prefix_three_mail_sender_address(payload: bytes, message_id: str) -> 
         return None
     if fields[anchor + 1].casefold() == sender.casefold():
         return None
-    return sender if (sender + "\0").encode("utf-16le") in payload else None
+    if (sender + "\0").encode("utf-16le") not in payload:
+        return None
+    name_index = anchor + addresses[-2] + 1
+    name = fields[name_index]
+    pair = ("\0".join(fields[name_index - 1:name_index + 1]) + "\0").encode("utf-16le")
+    if (name in ("IPM.Note", "Normal", "Standard") or _ENVELOPE_ADDRESS.fullmatch(name)
+            or not any(char.isalpha() for char in name) or pair not in payload):
+        return sender, None
+    return sender, name
 
 
 def decode_prefix_zero_mail_subject(

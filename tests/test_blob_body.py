@@ -471,7 +471,7 @@ def test_prefix_two_pre_id_subject_uses_earlier_field_not_repeated_text():
 
 
 def test_prefix_three_sender_requires_the_address_after_the_second_marker():
-    from hxdecode.blob_body import decode_prefix_three_mail_sender_address
+    from hxdecode.blob_body import decode_prefix_three_mail_sender, decode_prefix_three_mail_sender_address
 
     identity = "<primary@example.test>"
     sender = "sender@example.test"
@@ -484,6 +484,10 @@ def test_prefix_three_sender_requires_the_address_after_the_second_marker():
         return b"\x03\0\0\0" + ("\0".join(parts) + "\0").encode("utf-16le")
 
     assert decode_prefix_three_mail_sender_address(encoded(fields), identity) == sender
+    assert decode_prefix_three_mail_sender(encoded(fields), identity) == (sender, "Nine")
+    broken_pair = encoded(fields).replace((sender + "\0").encode("utf-16le"),
+                                          (sender + "\0\0").encode("utf-16le"))
+    assert decode_prefix_three_mail_sender(broken_pair, identity) == (sender, None)
     shifted = fields.copy()
     shifted[8], shifted[9] = shifted[9], shifted[8]
     assert decode_prefix_three_mail_sender_address(encoded(shifted), identity) is None
