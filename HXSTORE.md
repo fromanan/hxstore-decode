@@ -6925,3 +6925,17 @@ titles. Twenty-four still differ after case folding, trimming,
 and removing leading English reply, forward, or automatic
 reply prefixes. Conversation membership alone cannot verify
 an individual title for the ten messages with titled peers.
+
+### Current unresolved physical decode coverage
+
+The separate cache classifies 50 physical decode gaps. Twelve
+have no separately corroborated payload or owner: six invalid-LZ4
+blob candidates and six short slots. Four of the blobs and none
+of the slots preserve a decoded prefix record ID. Ten of these
+12 gaps have unconsumed compressed bytes; the two without
+remaining bytes are slots with exhausted input or a truncated
+match length. Treat the blob candidates as unresolved evidence
+until their framing and identity can be independently verified.
+The other 38 physical gaps have additional evidence of varying
+strength in `hxstore_decode_gap_coverage`, which does not imply that
+their underlying physical records decode completely.
