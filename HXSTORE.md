@@ -7011,3 +7011,16 @@ partial slot. The second short slot does not pass the repeated
 root-scoped reference decoder. The integration exposes the
 verified relationship separately from the 107 complete-slot
 references and keeps the short slot's physical length mismatch.
+
+### Interval evidence for local-only calendar series
+
+Of 70 locally observed clean Global Object IDs, six match
+synced events, two have mail references only, and 62 have
+neither. Four of the 62 contain dated exception IDs. Two
+other groups have seven distinct candidate intervals between
+them, with two alternatives for one Global Object ID and
+five for the other. One interval per ID occurs in multiple
+physical sources, but both IDs also have conflicting interval
+candidates and neither has an exception date on those
+observations. Keep those intervals as candidates rather than
+promoting either interval to an event instance.
