@@ -6217,3 +6217,12 @@ zero times as ASCII, UTF-16LE, or decoded binary in 12,019
 decoded blobs and 5,674 decoded slots. The child retains its
 observed parent reference while the parent name and placement
 remain unverified.
+
+The unnamed entry absent from the sync catalog has three distinct
+search-observed item IDs and zero sync headers. Its immutable
+folder ID has zero matches as ASCII, UTF-16LE, or decoded binary
+in 12,019 decoded blobs and 5,674 decoded slots. The other two
+unnamed entries have a combined sync-reported count of 216 and
+zero cached message headers or search results. Their empty
+canonical lists reflect local coverage, while the reported counts
+describe the original folder observations.
