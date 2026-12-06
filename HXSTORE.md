@@ -6551,3 +6551,11 @@ sender-is-self flag of false, but one of its two addresses
 appears as both self and non-self on other messages in the
 same account. This rules out assigning either address using
 that flag and the observed account address set alone.
+
+The 21 independent control slots also agree with the display
+name immediately following the sender address (after the
+second copy when the address repeats). All 17 recovered slots
+contain a complete NUL-delimited address and display-name pair,
+and each pair also occurs in other cached sender metadata.
+The integration records both fields, retaining a preexisting
+display name when available.
