@@ -6010,3 +6010,16 @@ These pairs are distinct from the older three cross-folder
 search-only candidates. No confirmed In-Reply-To field in
 canonical mail or the sync header inventory names a locally
 verified ID in this snapshot.
+
+### Literal category-search field coverage
+
+The three retained search-refiner documents have 20 refining
+query objects across their ten observed facet types. No key in
+those documents names a category facet or category filter. A
+case-insensitive scan of 5,674 slot payloads and 12,032 blob
+payloads, including incomplete and overlapping records where
+readable, found no literal category query operators or
+category-filter, category-refiner, category-ID list, or item
+category field markers in UTF-8, UTF-16LE, or UTF-16BE.
+This rules out these literal search representations in the
+decoded snapshot and leaves the diagnostic-redacted queries open.
