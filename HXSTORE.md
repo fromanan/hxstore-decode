@@ -5567,3 +5567,15 @@ IDs, disagrees on both clocks, and provides no closed HTML.
 Neither source verifies a unique recipient role. The prefix-two
 copy does corroborate the underlying message independently of
 its address fields.
+
+The prefix-two copy is already the canonical body's physical
+source in SQLite. The ownership join uses its body-source field
+even though its ID does not appear as a separate physical mail
+row. The prefix-one candidate has no physical body owner.
+In the authoritative prefix-two body source, all three
+standalone non-sender addresses are after the verified rich
+clock block. None is a standalone UTF-16LE field between the
+HTML close and that block, where the bounded recipient decoder
+expects the list. One distinct address occurs as ASCII in the
+HTML region and one occurs in the intervening region. A typed
+role would require validating a different field layout.
