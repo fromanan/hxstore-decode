@@ -6825,3 +6825,10 @@ candidate sources' own record IDs against those mail targets also yielded
 zero matches. None of the recorded alternate physical category copies
 had a repeated reference frame in the evidence table. These results rule
 out assignment through the currently decoded single-mail frame contexts.
+
+The 15 sources contain 43 repeated frames, all using tag 2 and
+one account root. The frames resolve to two typed folder IDs,
+and seven sources reference both. None of the 43 frames occurs
+on a category catalog source. The folder references establish
+folder context for these candidate payloads. They provide
+neither a unique folder per source nor a message assignment.
