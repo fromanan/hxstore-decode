@@ -6814,3 +6814,14 @@ two PNGs and one JPEG. SQLite exposes these types with
 `verified_local_signature` provenance in
 `explorer_attachment_media_coverage`. The original filenames
 remain unresolved.
+
+### Root-scoped reference frames on category candidates
+
+A read-only SQLite cross-check found repeated reference frames on 15 of
+the 28 physical sources bearing a structured category pair. None of the
+56 pairs occurs on a source with a frame whose root, target ID, and tag
+match the unique-mail context for untyped references. Comparing the
+candidate sources' own record IDs against those mail targets also yielded
+zero matches. None of the recorded alternate physical category copies
+had a repeated reference frame in the evidence table. These results rule
+out assignment through the currently decoded single-mail frame contexts.
