@@ -4771,3 +4771,19 @@ one matching sync header records 19 fragment bounds and exposes no
 visible body value. The fragment bounds cannot reconstruct text
 without a matching body. This audit found no verified recovery for
 the missing file and leaves decoding of opaque representations open.
+
+### Complete-body evidence for the remaining previews
+
+The current cache has 51 preview-only messages. Forty-eight have a
+confirmed Internet Message-ID and a non-truncated sync body hash.
+All 48 sync bodies are redacted and include fragment bounds. No
+complete cached or retained body has an agreeing hash. Forty-seven
+previews have distinct typed body pointers. None of those pointers
+resolves to a decoded slot or blob. Two references have level-zero
+index entries whose target addresses are beyond the present store end.
+
+Of the other three previews, two have separately decoded automatic
+reply envelopes in compact slots. The third is in a batch whose
+decoded members include two different Internet Message-IDs carrying
+the same preview text. Matching that excerpt alone would not
+establish which member owns a complete body.
