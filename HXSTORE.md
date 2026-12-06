@@ -4616,3 +4616,12 @@ three `0x0260` slots, and one `0x210f4` slot. These are candidate counts.
 The printable-run scan covers ASCII text and cannot certify that an
 apparent subject includes its complete Unicode content. A parser must
 establish the physical field boundaries before promoting these values.
+
+The decoder requires two physical class markers and the two confirmed
+identities. It reads the four consecutive NUL-terminated UTF-16LE fields
+after the second class marker and requires both complete subject copies
+to agree. On the same snapshot this validated 575 missing subjects,
+including one with non-ASCII characters, and agreed with 88 labeled
+subjects. The one disagreement remains outside automatic updates because
+the integration fills only missing subjects. Layouts with intervening
+non-string data are left for separate verification.

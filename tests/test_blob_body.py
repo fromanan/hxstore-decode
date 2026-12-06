@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import struct
 
 from hxdecode.blob import BlobDecode
-from hxdecode.blob_body import BlobBodyIndex
+from hxdecode.blob_body import BlobBodyIndex, decode_rich_mail_subject
 from hxdecode.constants import DOTNET_SENTINEL
 
 
@@ -313,3 +313,18 @@ def test_prefix_three_two_ids_require_a_unique_adjacent_pair():
     assert decode_local_mail_message_id(strings + [alternate], allow_adjacent_pair=True) is None
     assert decode_local_mail_message_id(["IPM.Note", alternate, "padding", primary], allow_adjacent_pair=True) is None
     assert decode_local_mail_message_id(["IPM.Note", "subject", primary], allow_adjacent_pair=False) == primary
+
+
+def test_repeated_rich_subject_requires_both_envelopes_and_complete_unicode():
+    network = "00000000-0000-0000-0000-000000000001"
+    title = "会議 – Résumé 📧"
+    fields = ["IPM.Note", "Sender", network, "IPM.Note", MSG_ID, "Conversation", title, title]
+
+    def payload(values):
+        return ("\0".join(values) + "\0").encode("utf-16-le")
+
+    assert decode_rich_mail_subject(payload(fields), network, MSG_ID) == title
+    assert decode_rich_mail_subject(payload(fields), network, "<wrong@example.test>") is None
+    assert decode_rich_mail_subject(payload(fields), network + "x", MSG_ID) is None
+    assert decode_rich_mail_subject(payload(fields[:-1]), network, MSG_ID) is None
+    assert decode_rich_mail_subject(payload(fields[:-1] + [title + "x"]), network, MSG_ID) is None
