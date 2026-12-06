@@ -5619,3 +5619,17 @@ verified local folder members, or the typed mixed-root
 members. Nine slots do share a local ID with a target named
 by a typed metadata reference. These are the first unresolved
 variants to compare against the referring record layouts.
+
+### Reciprocal references in nine unclassified 0x0190 targets
+
+Each of the nine candidate IDs resolves to exactly one complete
+0x0190 slot. Three referrers are blobs and six are slots. All nine
+targets repeat their own decoded ID and the corresponding
+referrer's physical ID. In every target the referring ID appears
+at exactly six byte offsets: 199, 219, 227, 431, 451, and 459.
+The targets span five decoded lengths from 2,046 to 3,160 bytes.
+None contains a verified folder reference, standalone Internet
+Message-ID, or closed HTML. None of the referring records has
+a canonical metadata-body link. This establishes a reciprocal
+physical relationship with a repeatable layout and leaves its
+object semantics open.
