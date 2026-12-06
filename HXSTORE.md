@@ -5110,3 +5110,21 @@ unique Internet Message-ID candidate as their complete meeting
 envelope. The cache preserves their local IDs with separate
 complete and partial evidence and leaves the short slot's
 physical length mismatch recorded.
+
+### Residual Internet Message-ID source coverage
+
+Fifteen canonical messages still lack a verified Internet Message-ID.
+Twelve expose a complete adjacent pair, but neither ID in any of
+those pairs occurs as a separate NUL-delimited field in another
+decoded physical slot or blob. Two automatic replies expose no
+Internet Message-ID candidate. The remaining preview batch has 14
+candidates, 11 of which appear in sync headers for different items.
+None of those 11 headers agrees with the batch row's local send,
+receive, or display time. Two independently parsed batch members
+also share that row's preview text.
+
+None of the 28 distinct unresolved candidate IDs appeared in
+5,937 decoded HFL companion frames when scanned in UTF-8 or either
+UTF-16 byte order. None appeared in the typed sync search inventory.
+The 11 sync-header hits are confined to the ambiguous batch.
+These checks leave opaque or newly available representations open.
