@@ -6408,3 +6408,12 @@ contiguous repeated title. The two positions yield 34
 agreeing known-subject controls, zero disagreements, and 34
 missing-subject candidates before conflict checks. This
 establishes a separate layout to validate for recovery.
+
+The conflict check additionally requires an alternating address
+run at the expected leading field positions. It finds one
+distinct title for each of 34 blob-backed gaps and 13 separate
+original-slot gaps, with all 34 known blob controls agreeing.
+The cache records blob provenance in
+`explorer_dual_id_subject_recovery` and direct-slot provenance
+in `explorer_inline_slot_subject_recovery`. The second Internet
+Message-ID field is not used as identity or reply evidence.
