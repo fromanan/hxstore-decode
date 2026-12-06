@@ -6079,3 +6079,14 @@ folder, local received clock, display clock, and sender address
 differ. This is a candidate for further identity investigation.
 The shared ID and rendered body alone leave the ownership of the
 subject unresolved.
+
+Two decoded blobs contain both the exact Message-ID and the peer's
+title and agree with the missing-subject slot's mailbox root,
+folder, and both local clocks. One blob has prefix zero and the
+other prefix one. Both contain the title five string fields before
+and four string fields after the ID, among other occurrences.
+Both contain multiple mail markers. The existing rich subject
+decoder yields a different result, and neither blob matches the
+contiguous repeated-title envelope above. The shared relative
+positions are a candidate layout to compare against independently
+known subjects before assigning field semantics.
