@@ -5012,3 +5012,21 @@ eligible only when the dedicated complete-body/header link has
 already been verified. Multiple unanchored message-ID strings are
 still candidates. The locally decoded IDs are not written to the
 sync-confirmed identity field and do not change message grouping.
+
+### Adjacent IDs in three-envelope rich records
+
+In the current snapshot, 137 complete rich bodies have three
+`IPM.Note` markers and exactly two distinct Internet Message-ID
+strings. Both IDs appear once in a NUL-delimited pair two and
+three printable runs after the third marker. Across these
+bodies the earlier slot has 51 distinct values. The later slot
+has 137 distinct values and never shares a value with the earlier
+slot. The one independently sync-confirmed control agrees with the
+later position.
+
+The cache accepts the later ID as local identity when the earlier
+ID recurs on another separate record in the same verified account
+root and the later ID is unique within the candidate population.
+This preserves 116 additional IDs. Twenty records have singleton
+earlier values and remain unverified by this rule. The recovered
+IDs do not change sync-confirmed identities or message grouping.

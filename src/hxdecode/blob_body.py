@@ -56,6 +56,18 @@ def decode_local_mail_message_id(strings: list[str], *, allow_adjacent_pair: boo
     return anchors[0] if len(anchors) == 1 else None
 
 
+def decode_rich_mail_identity_pair(payload: bytes, strings: list[str]) -> tuple[str, str] | None:
+    """Read the two adjacent ID fields in the third rich mail envelope."""
+    markers = [index for index, value in enumerate(strings) if value == "IPM.Note"]
+    if len(markers) != 3:
+        return None
+    pair = strings[markers[-1] + 2:markers[-1] + 4]
+    if len(pair) != 2 or decode_local_mail_message_id(strings, allow_adjacent_pair=True) != pair[1]:
+        return None
+    encoded = ("\0" + "\0".join(pair) + "\0").encode("utf-16-le")
+    return (pair[0], pair[1]) if payload.count(encoded) == 1 else None
+
+
 _RICH_TEXT_FIELD = re.compile(rb"(?:(?!\x00\x00)[\x00-\xff]{2}){1,2048}\x00\x00")
 
 

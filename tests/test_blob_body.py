@@ -328,3 +328,15 @@ def test_repeated_rich_subject_requires_both_envelopes_and_complete_unicode():
     assert decode_rich_mail_repeated_text(payload(fields), network + "x", MSG_ID) is None
     assert decode_rich_mail_repeated_text(payload(fields[:-1]), network, MSG_ID) is None
     assert decode_rich_mail_repeated_text(payload(fields[:-1] + [title + "x"]), network, MSG_ID) is None
+
+
+def test_rich_mail_identity_pair_requires_three_envelopes_and_byte_boundaries():
+    from hxdecode.blob_body import decode_rich_mail_identity_pair
+
+    earlier = "<context@example.test>"
+    fields = ["IPM.Note", "Sender", "IPM.Note", "Topic", "IPM.Note", "Preview", earlier, MSG_ID]
+    payload = ("\0".join(fields) + "\0").encode("utf-16-le")
+    assert decode_rich_mail_identity_pair(payload, fields) == (earlier, MSG_ID)
+    assert decode_rich_mail_identity_pair(payload[:-2], fields) is None
+    assert decode_rich_mail_identity_pair(payload, fields[2:]) is None
+    assert decode_rich_mail_identity_pair(payload + payload, fields) is None
