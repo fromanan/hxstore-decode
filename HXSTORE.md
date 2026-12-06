@@ -6050,3 +6050,14 @@ another standalone field in its copy. There are 556 missing
 subjects in that matched layout. The seven controls demonstrate
 why their repeated text still needs an independent subject
 witness before it can be used as the message subject.
+
+All seven repeated-text disagreements are inline 0x02b0
+canonical slots, the same group that contains 527 of the
+556 subject gaps. Within that group only 63 of 70 known
+subjects agree. Five disagreements have an existing
+UUID-shaped subject, but two do not. Requiring the sender
+address somewhere in the copy still admits five disagreements.
+No disagreement or agreeing control in this group has an
+explicit observed In-Reply-To field. The higher overall
+agreement is dominated by a different source group, so it
+cannot justify backfilling these inline subjects.
