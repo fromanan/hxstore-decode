@@ -6675,3 +6675,14 @@ calendar event. It is evidence about the event rather than
 an assignment on the corresponding Outlook mail item.
 These four links are separate from the eight calendar events
 with recovered standalone HTML and no verified mail link.
+
+A numeric color comparison produces one apparent local-catalog
+candidate for the redacted category on the four linked
+calendar events. The six local labels with exact category-ID
+controls belong to a different observed account from the 13
+redacted master categories. The two account sets have no
+overlap. Pairing the color name reported by sync with the
+numeric code from the exact-ID local catalog yields zero
+matches for the linked category or any master category, even
+before requiring account agreement. A numeric color match
+alone therefore supplies no verified label.
