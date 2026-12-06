@@ -394,3 +394,21 @@ def test_prefix_zero_subject_rejects_unanchored_or_conflicting_titles():
     assert decode_prefix_zero_mail_subject(encoded([*fields[:-1], "Other title"]), identity) is None
     conflict = encoded(fields + fields[:-2] + ["Other title", "Other title"])
     assert decode_prefix_zero_mail_subject(conflict, identity) is None
+
+
+def test_prefix_two_network_boundary_requires_exact_unique_identity():
+    from hxdecode.blob_body import decode_prefix_two_mail_subject
+
+    identity = "<primary@example.test>"
+    network_id = "12345678-90ab-1234-5678-90abcdef1234"
+    fields = ["IPM.Note", "Context", network_id, "Display name", "recipient@example.test",
+              "First marker", "Second marker", "Third marker", "Fourth marker",
+              identity, "Marker", "Verified title", "Verified title"]
+
+    def encoded(parts):
+        return b"\x02\0\0\0" + ("\0".join(parts) + "\0").encode("utf-16le")
+
+    assert decode_prefix_two_mail_subject(encoded(fields), identity, network_id=network_id) == "Verified title"
+    assert decode_prefix_two_mail_subject(encoded(fields), identity) is None
+    assert decode_prefix_two_mail_subject(encoded([*fields, network_id]), identity, network_id=network_id) is None
+    assert decode_prefix_two_mail_subject(encoded(fields), identity, network_id="different") is None

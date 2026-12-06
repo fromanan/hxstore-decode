@@ -81,7 +81,7 @@ def decode_prefix_zero_mail_subject(
 
 
 def decode_prefix_two_mail_subject(
-    payload: bytes, message_id: str, *, strings: list[str] | None = None,
+    payload: bytes, message_id: str, *, strings: list[str] | None = None, network_id: str | None = None,
 ) -> str | None:
     """Read an address-delimited subject for an independently verified Message-ID."""
     if payload[:4] != b"\x02\0\0\0":
@@ -90,8 +90,13 @@ def decode_prefix_two_mail_subject(
     if fields.count(message_id) != 1:
         return None
     pos = fields.index(message_id)
-    if pos < 7 or pos + 3 >= len(fields) or not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 7]):
+    if pos < 7 or pos + 3 >= len(fields):
         return None
+    if not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 7]):
+        if (not network_id or pos < 9 or fields[pos - 9] != "IPM.Note"
+                or fields[pos - 7] != network_id or fields.count(network_id) != 1
+                or not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 5])):
+            return None
     subject = fields[pos + 2]
     if not subject.strip() or subject != fields[pos + 3] or message_id_candidates([subject]):
         return None
