@@ -4659,3 +4659,14 @@ while the repeated candidate stayed fixed. This supports a
 conversation-level interpretation for the alternate field. Keep it out
 of per-message subject recovery unless independent message-level
 evidence establishes the value.
+
+The original contiguous layout also had seven labeled counterexamples
+outside the first-envelope network-ID guard. In each, the second
+envelope's repeated text differed from the first envelope's subject.
+Within the guard, the first-envelope subject position holds the
+network ID, so that guard cannot establish that the repeated text
+is the message subject. The 598 automatic subject assignments from
+this field were withdrawn. The integration retains the decoded text
+and physical provenance as evidence for future conversation research.
+Independently corroborated batch and quoted subjects remain part of
+the message cache.

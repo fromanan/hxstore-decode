@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import struct
 
 from hxdecode.blob import BlobDecode
-from hxdecode.blob_body import BlobBodyIndex, decode_rich_mail_subject
+from hxdecode.blob_body import BlobBodyIndex, decode_rich_mail_repeated_text
 from hxdecode.constants import DOTNET_SENTINEL
 
 
@@ -323,8 +323,8 @@ def test_repeated_rich_subject_requires_both_envelopes_and_complete_unicode():
     def payload(values):
         return ("\0".join(values) + "\0").encode("utf-16-le")
 
-    assert decode_rich_mail_subject(payload(fields), network, MSG_ID) == title
-    assert decode_rich_mail_subject(payload(fields), network, "<wrong@example.test>") is None
-    assert decode_rich_mail_subject(payload(fields), network + "x", MSG_ID) is None
-    assert decode_rich_mail_subject(payload(fields[:-1]), network, MSG_ID) is None
-    assert decode_rich_mail_subject(payload(fields[:-1] + [title + "x"]), network, MSG_ID) is None
+    assert decode_rich_mail_repeated_text(payload(fields), network, MSG_ID) == title
+    assert decode_rich_mail_repeated_text(payload(fields), network, "<wrong@example.test>") is None
+    assert decode_rich_mail_repeated_text(payload(fields), network + "x", MSG_ID) is None
+    assert decode_rich_mail_repeated_text(payload(fields[:-1]), network, MSG_ID) is None
+    assert decode_rich_mail_repeated_text(payload(fields[:-1] + [title + "x"]), network, MSG_ID) is None

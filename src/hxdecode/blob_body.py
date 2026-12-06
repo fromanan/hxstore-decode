@@ -56,11 +56,11 @@ def decode_local_mail_message_id(strings: list[str], *, allow_adjacent_pair: boo
     return anchors[0] if len(anchors) == 1 else None
 
 
-_SUBJECT_FIELD = re.compile(rb"(?:(?!\x00\x00)[\x00-\xff]{2}){1,2048}\x00\x00")
+_RICH_TEXT_FIELD = re.compile(rb"(?:(?!\x00\x00)[\x00-\xff]{2}){1,2048}\x00\x00")
 
 
-def decode_rich_mail_subject(payload: bytes, network_id: str, message_id: str) -> str | None:
-    """Decode the repeated subject in a rich envelope with two verified identities."""
+def decode_rich_mail_repeated_text(payload: bytes, network_id: str, message_id: str) -> str | None:
+    """Decode repeated text in a rich envelope with two verified identities."""
     strings = extract_utf16le_strings(payload)
     classes = [index for index, value in enumerate(strings) if value == "IPM.Note"]
     if len(classes) != 2 or strings[classes[0] + 2:classes[0] + 3] != [network_id]:
@@ -71,7 +71,7 @@ def decode_rich_mail_subject(payload: bytes, network_id: str, message_id: str) -
     offset = payload.rfind(class_field) + len(class_field)
     fields = []
     for _ in range(4):
-        match = _SUBJECT_FIELD.match(payload, offset)
+        match = _RICH_TEXT_FIELD.match(payload, offset)
         if match is None:
             return None
         try:
@@ -79,12 +79,12 @@ def decode_rich_mail_subject(payload: bytes, network_id: str, message_id: str) -
         except UnicodeDecodeError:
             return None
         offset = match.end()
-    first, second, subject, repeated = fields
-    if message_id not in (first, second) or subject != repeated:
+    first, second, text, repeated = fields
+    if message_id not in (first, second) or text != repeated:
         return None
-    if not subject.strip() or subject in (first, second, network_id, "IPM.Note"):
+    if not text.strip() or text in (first, second, network_id, "IPM.Note"):
         return None
-    return subject if all(char.isprintable() for char in subject) else None
+    return text if all(char.isprintable() for char in text) else None
 
 
 def decode_rich_blob_record_id(blob: BlobDecode) -> int | None:
