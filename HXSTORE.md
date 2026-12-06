@@ -6333,3 +6333,10 @@ assigning an address role. Without that address-shaped field,
 there are 1,265 agreements, 24 disagreements, and 59 gaps.
 This separates a promising subject layout from the ambiguous
 one and gives a set to validate for conflicts before import.
+
+The integration now applies the address-delimited layout only to
+missing subjects, requires a unique canonical owner for the
+verified ID and clock tuple, and rejects conflicting title values
+across eligible blobs. All 18 gaps passed the conflict check.
+The separate cache records their source offsets and witness
+counts in `explorer_prefix_two_subject_recovery`.
