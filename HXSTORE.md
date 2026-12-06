@@ -6960,3 +6960,17 @@ Both complete same-ID blob spans are on separate pages from, and
 do not overlap, their respective failed candidates. One complete
 blob has cached-body provenance; neither has an exact index link
 at its address.
+
+### Short-slot envelope IDs and index evidence
+
+The six unresolved short slots all have an envelope ID in
+`hxstore_slot_inventory.local_record_id`. The NULL prefix-ID
+column in `hxstore_decode_gap_coverage` is reserved for the slot
+branch and does not imply an absent envelope ID. One slot has
+a complete same-ID slot elsewhere, but its full decoded prefix
+does not match. Five blob ID observations across three slot IDs
+have no corresponding complete blob in the ordinary blob
+inventory. One short slot has an index link corroborating the
+address, size, and envelope ID. It has no corroborated decoded
+message payload or alternate target. Keep structural identity
+and payload completeness separate for this case.
