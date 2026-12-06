@@ -6516,3 +6516,11 @@ two-address layout with both addresses before the ID, either
 address can be the sender in known controls. The independently
 corroborated boundary provides 18 candidates for a separate
 original-slot validation and import.
+
+Of the 18 original-slot candidates, 17 have a supported
+record decode status and agree on local record ID, verified
+Internet Message-ID, mailbox and folder, and both local
+clocks. The integration restores only those sender addresses
+and records their original offsets in
+`explorer_prefix_three_sender_recovery`. The remaining
+candidate has a decoded-length mismatch and is withheld.
