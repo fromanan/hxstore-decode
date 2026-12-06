@@ -6154,3 +6154,12 @@ windows that identify exactly one item anywhere in a cached
 binary ID also yields zero hits in either byte order. These
 results cover exact contiguous slices and leave shorter,
 transformed, or indirect references unresolved.
+
+The 28 sources also contain zero standalone UTF-16LE matches
+among 6,130 known Internet Message-IDs and 5,488 sync network
+message IDs. Neither binary GUID byte order for the network IDs
+occurs, and neither the standard mail nor automatic-reply
+class marker occurs as a standalone field. None of the 4,484
+distinct canonical local record IDs occurs as an exact
+little-endian 32-bit word at any byte position. These checks
+exclude direct references through the tested mail identifiers.
