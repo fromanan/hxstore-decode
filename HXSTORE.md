@@ -6524,3 +6524,16 @@ clocks. The integration restores only those sender addresses
 and records their original offsets in
 `explorer_prefix_three_sender_recovery`. The remaining
 candidate has a decoded-length mismatch and is withheld.
+
+The withheld prefix-three sender slot decodes nine bytes short
+with zero compressed bytes left and no decoder structural error.
+The compressed record ends exactly at the slot boundary, so
+there are zero padding bytes available to corroborate a tail.
+Five mismatches in three formats share this nine-byte
+input-exhaustion pattern. The affected slot contains closed
+HTML, but no other slot shares its local ID and no decoded
+blob supplies its exact missing tail. Two blobs contain the
+verified Internet Message-ID and the address. Only one agrees
+on the mailbox, folder, and both clocks. The generic sender
+extractors disagree across the two copies. This leaves the
+sender outside the verified import.
