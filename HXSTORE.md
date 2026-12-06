@@ -5265,3 +5265,15 @@ combined file identity inventory covers 30 canonical gaps, with zero
 alternate paths and zero files present at those paths. None of these
 identity sources matches a header-only gap. Neither retained inventory
 contains an exact missing attachment ID or recorded path.
+
+### Alternate Content-ID coverage for missing inline bytes
+
+All 20 missing inline image references have an observed item ID.
+A read-only exact Content-ID join found no alternate canonical message
+with a live file, no physical path candidate with a live file, and no
+match in the retained local or equivalent-byte image inventories.
+A second join after case folding and trimming angle brackets found
+zero matching sync attachment descriptors or retained sync inline
+images, even without scoping by item. These comparisons cover both
+the 14 linked paths with missing files and the six missing path
+candidates.
