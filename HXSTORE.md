@@ -4698,3 +4698,16 @@ in the verified physical sources for all nine unresolved messages
 (21 decoded sources). None of the ten recovered HTML bodies contained a
 mailto reference. These checks leave role-specific binary layouts open
 and supply no address recovery for the nine unresolved items.
+
+### Recipient metadata gaps across verified copies
+
+Of 452 canonical messages without recipient metadata, 450 have complete
+HTML bodies. Seventy-three have a matching account-scoped sync header
+and a confirmed Internet Message-ID. None of those 73 sync headers has
+a visible recipient count above zero or a redacted count, and none
+has a second canonical message with the same confirmed Internet
+Message-ID. Across all 452 messages, no verified physical alias carries
+a visible or directly decoded recipient list. The recipient-history
+coverage table has no entry for these items. These counts distinguish
+recipient metadata gaps from body availability and leave role-specific
+physical layouts and alternate representations open.
