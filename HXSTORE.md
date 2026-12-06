@@ -6559,3 +6559,16 @@ contain a complete NUL-delimited address and display-name pair,
 and each pair also occurs in other cached sender metadata.
 The integration records both fields, retaining a preexisting
 display name when available.
+
+### Packed Reply-To properties in decoded payloads
+
+A read-only scan checked 12,019 decoded blobs and 5,674 decoded
+slots for little-endian packed MAPI reply-recipient entry and
+name tags and their textual property names in ASCII and
+UTF-16LE. All hits were zero, including 19 blobs and 12 slots
+containing an exact UTF-16LE Message-ID for one of the nine
+Reply-To gaps. This rules out that packed representation in
+the decoded snapshot while leaving implicit layouts open.
+The scanned tags follow Microsoft's specifications for
+[reply recipient entries](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxprops/d20b33fe-4392-4f66-a267-4da3e7198dcb)
+and [reply recipient names](https://learn.microsoft.com/en-us/office/client-developer/outlook/mapi/pidtagreplyrecipientnames-canonical-property).
