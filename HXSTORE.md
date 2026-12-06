@@ -6686,3 +6686,14 @@ numeric code from the exact-ID local catalog yields zero
 matches for the linked category or any master category, even
 before requiring account agreement. A numeric color match
 alone therefore supplies no verified label.
+
+The account identifier for the six verified local labels has
+zero mailbox-GUID, folder-bridge, folder-catalog, sync-header,
+or canonical-message identity entries. The master category
+account has one verified mailbox GUID and a populated folder
+and mail inventory. Neither identifier is redacted. The one
+OMC category directory name and seven bounded configuration
+or text files in that directory contain neither account
+identifier in the tested text or binary forms. No stable
+identity bridge supports treating these catalog scopes as one
+mailbox.
