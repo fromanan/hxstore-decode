@@ -5640,3 +5640,16 @@ reference that independently resolves to the exact physical
 slot. A repeated value alone is a candidate peer ID. It must
 be joined to a uniquely resolved forward reference before
 being reported as a reciprocal edge.
+
+### HTML-bearing peers of unresolved metadata back-references
+
+Of 40 back-reference candidates without a typed forward edge,
+17 resolve to distinct, unique 0x02b0 slot IDs. Each peer contains
+the originating 0x0190 ID and unique closed HTML. Five peers
+decode to their declared length directly and 12 use verified
+slot-tail reconstruction. None has a standalone Internet
+Message-ID or a recognized calendar global object ID. The
+17 bodies have nonempty text and 11 distinct sanitized HTML
+values, none of which is present as canonical HTML. No peer
+has a canonical body owner. These pairs establish a separate
+HTML-bearing group whose mail or non-mail role remains open.
