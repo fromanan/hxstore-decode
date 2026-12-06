@@ -6950,3 +6950,13 @@ The one verified index link on these four IDs targets a
 different physical address from the failed candidate. These
 comparisons preserve the shared-ID evidence without treating
 either complete blob as a byte-for-byte replacement.
+
+The matching leading-byte count in the earlier slot comparison
+does not identify the same failed record. There are two unresolved
+blob prefixes of 1,958 bytes with different record IDs. One has
+the previously measured same-ID slot and no complete same-ID
+blob. The other has a complete same-ID blob and no same-ID slot.
+Both complete same-ID blob spans are on separate pages from, and
+do not overlap, their respective failed candidates. One complete
+blob has cached-body provenance; neither has an exact index link
+at its address.
