@@ -5434,8 +5434,8 @@ The incomplete-record pass covered all 37 length-mismatched slot
 prefixes and all six available decoded prefixes from 13 incomplete
 blobs. None contained the external body's path, basename, Internet
 Message-ID, or network message ID in UTF-8 or UTF-16LE. Seven
-incomplete blobs expose no decoded prefix. The result is limited to
-the available bytes and leaves those opaque regions open.
+page-overlap candidates expose no prefix through the ordinary scan.
+Their full bytes were checked separately using the bounded read below.
 
 ### Preview candidates in incomplete record prefixes
 
@@ -5456,3 +5456,12 @@ occurs once as a standalone decoded UTF-16LE field. None occurs
 in the HTML even after entity decoding, and no pair has a
 matching nonempty subject or observed conversation ID. This
 rules out using those literal matches as body prefixes.
+
+All seven candidates without a decoded prefix are page-overlap
+records. A bounded read using their inventoried offset and compressed
+span returned the exact declared size for each. None contains the
+missing external path or the verified preview-gap or external-body
+Internet or network message IDs in UTF-8 or UTF-16LE. The ordinary
+prefix inventory therefore understates readable byte coverage for
+this group, even though overlapping records still need independent
+ownership evidence before any recovered body can be exposed.
