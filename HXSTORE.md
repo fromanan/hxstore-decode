@@ -6432,3 +6432,14 @@ field matches 156 known subjects with zero disagreements.
 It supplies one distinct candidate for each of 35 blank
 subjects. The variant with the class only two fields before
 the primary ID is outside that verified layout.
+
+The verified blob layout is now imported via
+`explorer_pre_id_subject_recovery`. It restores 35 subjects
+and keeps one agreed title per canonical identity. A separate
+read-only check finds 22 still-blank original inline slots
+with the same earlier field layout. All 22 also have a
+prefix-zero blob matching both local clocks, mailbox, folder,
+verified Internet Message-ID, and the extracted title.
+Two also have matching prefix-one copies. No known-subject
+original-slot control passes this branch in the current cache,
+so the 22 are tracked separately from the verified blob import.
