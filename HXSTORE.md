@@ -5500,3 +5500,13 @@ sequences occur in one short 0x108f1 slot. That slot has neither a
 canonical physical-body association nor a metadata body link.
 The recognizable mailbox sequences supply no verified category
 assignment for this group.
+
+The three GUID sequences in the 4,348-byte short 0x108f1
+prefix name the same mailbox. They are 1,383 and 1,391 bytes
+apart. The 80 bytes starting at each delimiter agree exactly,
+while 14 positions in the preceding 52-byte windows vary.
+The compact folder-and-clock decoder finds zero bounded mail
+entries in this prefix, and the string extraction finds zero
+standalone mail classes or Internet Message-ID candidates.
+The repeating structure is distinct from a verified compact
+message envelope in the available bytes.
