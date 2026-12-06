@@ -504,7 +504,15 @@ def corroborate_short_attachment_id(payload: bytes, relative_path: str, identifi
 def corroborate_rich_slot_attachment_media_type(
     payload: bytes, relative_path: str, identifier: bytes, download_size: int,
 ) -> str | None:
-    """Validate a rich attachment descriptor against a sync ID and length."""
+    """Return the media type from a corroborated rich attachment descriptor."""
+    result = corroborate_rich_slot_attachment_descriptor(payload, relative_path, identifier, download_size)
+    return result[0] if result else None
+
+
+def corroborate_rich_slot_attachment_descriptor(
+    payload: bytes, relative_path: str, identifier: bytes, download_size: int,
+) -> tuple[str, str | None] | None:
+    """Read media type and filename from a rich descriptor with verified identity."""
     if (payload[:4] not in (bytes(4), b"\x02\0\0\0") or len(identifier) != 72
             or not any(identifier) or not 0 < download_size < 2**63):
         return None
@@ -533,5 +541,17 @@ def corroborate_rich_slot_attachment_media_type(
             continue
         path_start = payload.find(path_prefix, second + 72, second + 72 + 1024)
         if path_start >= 0 and payload.startswith(path, path_start):
-            matches.append(media_type.lower())
-    return matches[0] if len(matches) == 1 else None
+            matches.append((media_type.lower(), path_start))
+    if len(matches) != 1:
+        return None
+    media_type, path_start = matches[0]
+    local_suffix = Path(relative_path).suffix.casefold()
+    fields = extract_utf16le_strings(payload[:path_start])
+    if not fields or not local_suffix:
+        return media_type, None
+    filename = fields[-1]
+    if ("/" in filename or chr(92) in filename
+            or Path(filename).suffix.casefold() != local_suffix
+            or not payload[:path_start].endswith((filename + "\0").encode("utf-16le"))):
+        return media_type, None
+    return media_type, filename

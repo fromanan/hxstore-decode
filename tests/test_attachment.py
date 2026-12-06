@@ -470,3 +470,35 @@ def test_rich_slot_descriptor_uses_encoded_media_length_and_first_path():
     other = "~/Files/00/02/Attachments/other.xlsx\0".encode("utf-16le")
     payload[800:800 + len(other)] = other
     assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path, identifier, size) is None
+
+
+def test_rich_slot_filename_requires_an_exact_field_and_matching_extension():
+    from hxdecode.attachment import corroborate_rich_slot_attachment_descriptor
+
+    identifier = bytes(range(1, 73))
+    size = 600
+    relative_path = "Files/00/01/Attachments/local.pdf"
+    media = "application/pdf"
+    payload = bytearray(1000)
+    payload[:4] = b"\x02\0\0\0"
+    marker = 400
+    payload[marker - 302:marker - 294] = size.to_bytes(8, "little")
+    payload[marker - 72:marker] = identifier
+    encoded = (media + "\0").encode("utf-16le")
+    payload[marker:marker + len(encoded)] = encoded
+    second = marker + len(encoded) + 20
+    payload[second:second + 72] = identifier
+    path = ("~/" + relative_path + "\0").encode("utf-16le")
+    payload[850:850 + len(path)] = path
+
+    filename = "Original.pdf\0".encode("utf-16le")
+    payload[850 - len(filename):850] = filename
+    assert corroborate_rich_slot_attachment_descriptor(bytes(payload), relative_path, identifier, size) == (
+        media, "Original.pdf",
+    )
+
+    wrong_name = "Original.png\0".encode("utf-16le")
+    payload[850 - len(wrong_name):850] = wrong_name
+    assert corroborate_rich_slot_attachment_descriptor(bytes(payload), relative_path, identifier, size) == (
+        media, None,
+    )
