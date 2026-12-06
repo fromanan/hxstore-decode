@@ -5529,3 +5529,16 @@ mailbox framing. The category pairs occupy different windows
 from the extended-window matches in every case. Co-occurrence
 corroborates a shared mailbox context but does not make the
 short slot's matching window a category assignment.
+
+### Same-item physical copies for the Reply-To gaps
+
+All nine remaining Reply-To gaps have a verified Internet
+Message-ID and an observed item ID. Two messages have exact
+same-account and same-item physical peers, four rows in total.
+Those four peers also agree on Internet Message-ID, sync body
+hash, and formatted HTML. Each repeats the redacted Reply-To
+observation and supplies zero clear addresses. An Internet
+Message-ID join without item scoping also yielded zero
+address-bearing peers. The latest history remains nine
+redacted and zero visible or omitted observations for these
+items.
