@@ -4886,3 +4886,14 @@ frame sources carries a known category pair. No tag 213 or 260
 target had an independently mail-linked frame source. The cache
 exposes the unique source-to-message context separately from the
 referenced object's type or ownership.
+
+All 44 tag 246 frame sources contain a NUL-terminated path already
+linked to the same canonical message. Fourteen frames, representing
+13 distinct target IDs, are fully contained within a typed
+`0x031e/0x016a` section with an explicit attachment ID and the
+same independently owned path. Each of the 13 target IDs agrees on
+one attachment ID and path across these witnesses. The integration
+exposes this narrower, bounded association in
+`hxstore_reference_attachment_section_links`. Co-occurrence
+outside a typed section does not establish which attachment the
+frame describes.
