@@ -4997,3 +4997,18 @@ alternate envelope. The cache now reads the alternate envelope's
 display time through the same bounded decoder. The clock does not
 establish a send or receive time. Those roles remain separately
 tracked in the SQLite recovery gap summary.
+
+### Locally verified Internet Message-IDs
+
+The sync-linked canonical cache has 4,084 verified Internet
+Message-IDs. In a separate test of the single-primary-ID rule for
+complete, folder-matched rich envelopes, all 663 candidates with an
+independent sync ID agreed. The integration now records three
+sets of locally verified IDs separately: anchored rich envelopes
+with a matching folder reference, typed prefix-five meeting
+envelopes, and headers and bodies whose independent pointers,
+primary identity, and clocks agree. A length-mismatched slot is
+eligible only when the dedicated complete-body/header link has
+already been verified. Multiple unanchored message-ID strings are
+still candidates. The locally decoded IDs are not written to the
+sync-confirmed identity field and do not change message grouping.
