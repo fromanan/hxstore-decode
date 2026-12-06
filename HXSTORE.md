@@ -6175,3 +6175,12 @@ the stricter account, item, and attachment tuple. There are
 header-only) and 1,150 observed downloads with unverified
 paths (18 canonical, 1,132 header-only). Exact cache identity
 therefore supplies no additional files for these gaps.
+
+All 32 absent linked files remain missing on a direct filesystem
+read. Their 32 paths resolve within the profile, and each parent
+directory exists. The local file inventory contains zero
+case-insensitive basename matches. Each descriptor has a recorded
+full download with redacted bytes, and none has visible download
+bytes, a same-size-and-download-time path candidate, or an exact
+retained file. This leaves no verified local replacement for the
+32 linked paths in the current snapshot.
