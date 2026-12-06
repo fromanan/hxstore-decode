@@ -4969,3 +4969,20 @@ Only one of the 34 complete prefix-five meetings supplied a
 decoded calendar reference, and it matched no calendar event in
 the independently mapped account. Neither source verifies a
 meeting subject in this snapshot.
+
+### Remaining sender roles in complete prefix-five meetings
+
+Four records still have no verified sender: one request, two
+cancellations, and one positive response. None of the decoded
+meeting records provides an independently visible sync From
+address for use as a control. None of the four payloads contains
+a literal iCalendar body marker, sender header, or mailto link.
+
+The remaining request repeats one address at class-relative
+positions -1, +8, and +12 and one name at +6, +13, and +19.
+The complete NUL-delimited address/name pair occurs once. A scan
+of decoded blobs and length-valid slots found exactly one
+prefix-five request with this shorter envelope and no independent
+sender witness. It remains a candidate layout. The cancellations
+and response have multiple distinct standalone addresses and no
+repeated address identifying a role. None was promoted to From.
