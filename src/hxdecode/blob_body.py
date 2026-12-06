@@ -93,9 +93,17 @@ def decode_prefix_two_mail_subject(
     if pos < 7 or pos + 3 >= len(fields):
         return None
     if not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 7]):
-        if (not network_id or pos < 9 or fields[pos - 9] != "IPM.Note"
-                or fields[pos - 7] != network_id or fields.count(network_id) != 1
-                or not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 5])):
+        if not network_id or fields.count(network_id) != 1:
+            return None
+        leading_mail_layout = (
+            pos == 7 and fields[0] == "IPM.Note" and fields[2] == network_id
+            and _ENVELOPE_ADDRESS.fullmatch(fields[4])
+        )
+        later_mail_layout = (
+            pos >= 9 and fields[pos - 9] == "IPM.Note" and fields[pos - 7] == network_id
+            and _ENVELOPE_ADDRESS.fullmatch(fields[pos - 5])
+        )
+        if not (leading_mail_layout or later_mail_layout):
             return None
     subject = fields[pos + 2]
     if not subject.strip() or subject != fields[pos + 3] or message_id_candidates([subject]):
