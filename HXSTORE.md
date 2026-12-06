@@ -5808,3 +5808,13 @@ identity source. Two have independently recognized category
 pairs: one slot and one blob. This establishes the scope of
 literal root references in the snapshot without identifying
 a message-level owner.
+
+The two prefix-six root witnesses with recognized category pairs
+have different roles in the physical inventory. The catalog
+blob contains seven pairs covering six categories, with a root
+word eight or 16 bytes from each pair start. The other witness
+is a 35,250-byte 0x0190 slot with four copies of one category
+pair. Its nearest root words are 380 or 390 bytes from those
+pair starts. The slot has no index link, decoded metadata
+target, rich folder reference, standalone mail class, or closed
+HTML. The pair repetition does not identify a canonical item.
