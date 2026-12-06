@@ -5191,3 +5191,14 @@ on the trailing side of the candidate pair. None of those
 57 occurs in a verified mail source. The scan covers the
 observed mailbox framing and leaves alternate representations
 of mail category assignments open.
+
+The 57 partial mailbox-framed occurrences are repetitions of
+three distinct intervening layouts across 23 physical sources.
+They use three known trailing category words and three distinct
+leading words. None of the leading words identifies a decoded
+slot or blob. None of the three intervening layouts matches
+the validated category framing. Fifty-six occurrences are in
+prefix-one payloads. The remaining occurrence is in a typed
+folder slot. These distinct shapes explain why the trailing
+category number and mailbox GUID alone cannot identify a
+category assignment.
