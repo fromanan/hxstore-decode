@@ -6775,3 +6775,16 @@ have a corroborating filename extension. The independently
 matched IDs and length support preserving the descriptor
 path and media type while the filename and bytes remain
 unavailable.
+
+The repeated-ID descriptor also occurs with longer media-type
+strings. The second 72-byte ID starts after the terminated
+UTF-16LE media type and a 20-byte field. The recorded size is
+a little-endian 64-bit word 230 bytes before the first ID.
+The decoder requires an exact sync ID and size, plus the
+independently owned path as the first attachment path within
+the bounded region following the second ID. Replaying the
+current cache adds 85 exact path links without losing any
+previous exact links. The rich descriptor supplies media
+types for 1,809 verified paths. The 48 canonical file gaps
+now include 34 linked paths with absent bytes and 14
+downloads with unverified paths.
