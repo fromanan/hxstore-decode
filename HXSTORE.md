@@ -5397,6 +5397,16 @@ record IDs at all byte positions in a 152-byte window around each
 of its 18 repeated prefix boundaries. None matched a cached mail
 record or a decoded blob prefix ID. Only two windows contained a
 slot ID, both matching the same ID at different relative offsets.
-That ID belongs to 16 slots of format 0x607f1, none with a mail
-marker or decoded metadata reference. The two occurrences supply
+That ID belongs to 14 slots of format 0x607f1 and two of
+format 0x06b0. None has a mail marker or decoded metadata reference. The two occurrences supply
 no unique physical target for a category assignment.
+
+The shared ID is the previously corroborated folder root. Its
+four-byte word occurs 45 times across the entire label-bearing
+blob, including the two bounded-window hits. The blob also has
+one independently decoded 0x0049 catalog link and seven category
+pair candidates covering six distinct categories. None of the
+seven candidates has a mail item, sync mail item, metadata body,
+meeting header, or calendar event link. These observations tie
+the source to catalog and folder-root structures without
+identifying a message owner.
