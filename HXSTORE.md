@@ -6184,3 +6184,15 @@ full download with redacted bytes, and none has visible download
 bytes, a same-size-and-download-time path candidate, or an exact
 retained file. This leaves no verified local replacement for the
 32 linked paths in the current snapshot.
+
+### Download range coverage for missing attachment bytes
+
+The cached response-range inventory has 2,981 full download
+observations with redacted payloads. It contains zero partial
+ranges and zero visible payloads. An exact account-and-attachment
+join finds one full redacted response for each of the 48
+canonical and 1,134 header-only gaps. Range assembly can recover
+zero files from this snapshot. All 1,182 descriptor lengths
+exceed their response lengths, with 74 different deltas, so
+descriptor length also cannot serve as a fixed adjustment
+for finding substitute bytes.
