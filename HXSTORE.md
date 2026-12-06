@@ -5689,3 +5689,10 @@ include 35 decoded blobs and records in six slot formats in
 addition to 0x0190. Only two of the 11 records gain a candidate
 interval from these witnesses. The exact IDs verify local calendar
 context without supplying the missing event ownership.
+
+Case-normalized joins confirm that none of the 11 remaining
+local bodies has a retained event or series owner. Each of the
+two interval-bearing records has three physical witnesses across
+slots and blobs. For each record the three candidate intervals
+share a duration but begin on different dates. They cannot
+supply a unique event instance under the current evidence.
