@@ -6888,3 +6888,11 @@ additional references to the missing IDs without supplying the target
 or an independently attributable body. The retained-body table also
 contained zero same-account item-ID or Internet Message-ID matches
 for the canonical body gaps.
+
+All 12 reverse-reference sources were reopened read-only and decoded.
+Neither HTML extractor found a fragment or a unique closed body. A
+separate boundary-marker check likewise returned no matches. All 12
+previews had a confirmed Internet Message-ID, with zero exact
+occurrences in their respective reverse-reference payloads in UTF-8,
+UTF-16LE, or UTF-16BE. The body pointer remains the only observed
+connection in these records.
