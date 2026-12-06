@@ -6163,3 +6163,15 @@ class marker occurs as a standalone field. None of the 4,484
 distinct canonical local record IDs occurs as an exact
 little-endian 32-bit word at any byte position. These checks
 exclude direct references through the tested mail identifiers.
+
+### Exact retained file identity for unavailable attachments
+
+A read-only cache join checked the 48 canonical and 1,134
+header-only attachment descriptors with unavailable bytes.
+No descriptor has a downloadable peer with the same account
+and attachment ID, or a retained file matching that pair or
+the stricter account, item, and attachment tuple. There are
+32 linked paths with absent files (30 canonical, two
+header-only) and 1,150 observed downloads with unverified
+paths (18 canonical, 1,132 header-only). Exact cache identity
+therefore supplies no additional files for these gaps.
