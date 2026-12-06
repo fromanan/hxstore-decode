@@ -6354,3 +6354,15 @@ title each: 15 0x02b0 blobs, three 0x0260 slots, three
 inside inline 0x02b0 slots admits seven known disagreements
 and 514 gaps, so that physical source group still requires a
 different discriminator.
+
+### Subject recovery from the original inline slot
+
+The repeated title also appears in the original inline slot for
+all seven disagreements in the prefix-zero comparison. Repetition
+across physical copies alone therefore does not fix that case.
+The original slots use prefix two, and their address-delimited
+subject decoder matches 42 existing subjects with zero
+disagreements when the verified Message-ID, mailbox root, folder,
+and both local clocks agree. That check resolves 260 previously
+blank subjects. The integration records the original slot offset
+in `explorer_inline_slot_subject_recovery`.
