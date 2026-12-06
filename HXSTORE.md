@@ -7002,3 +7002,12 @@ constant adjustment within 64 bytes supported by more than
 two of the 192 complete controls. This excludes that specific
 short-header length pattern for the two incomplete 0x102f0
 slots, leaving other encodings and offsets open.
+
+The repeated root-scoped reference in one of the two short
+0x102f0 slots is intact. Its target resolves to one typed message
+header and one canonical cached message with a sync item ID
+and closed HTML. No category-pair observation belongs to that
+partial slot. The second short slot does not pass the repeated
+root-scoped reference decoder. The integration exposes the
+verified relationship separately from the 107 complete-slot
+references and keeps the short slot's physical length mismatch.
