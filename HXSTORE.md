@@ -6376,3 +6376,10 @@ subject. It matches all 10 known-subject controls and fills
 116 additional gaps with the same mailbox, folder, and
 dual-clock checks. The original slot provenance table now
 contains 376 recoveries.
+
+The same network boundary is insufficient for a message whose
+canonical source is an inline blob. With the exact local clocks
+and folder also required, the network-only branch yields seven
+agreeing subjects, one disagreement, and five gaps in that
+population. The network-anchored recovery is therefore applied
+to original record slots only.
