@@ -4802,3 +4802,17 @@ of 14 missing linked files and six missing candidate files. None has an
 exact retained inline image, a same-ID image available on another
 cached message, or a visible download payload. The audit found no
 additional local image bytes to expose.
+
+### Root-scoped references in 0x102F0 slots
+
+All 194 sampled `0x102F0` slots verified the prefix-one self-ID. A
+bounded decoder checks the independently mapped account root at
+offsets 67, 83, 103, and 131, then reads the matching nonzero,
+non-self reference words at offsets 55 and 75. On the current
+read-only snapshot, this decoded 108 references. Of those, 47
+identify typed message headers, four identify typed folders, and
+57 have no typed target in the current inventory. Both category
+candidate slots in this format reference a folder, and none of
+the 47 slots referencing message headers carries a known pair.
+These links establish structural references, without establishing
+the semantics of category assignments.

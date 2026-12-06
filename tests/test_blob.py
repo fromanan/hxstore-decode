@@ -294,3 +294,22 @@ def test_prefix_two_016a_references_require_a_unique_root_bracketed_pair():
     assert not decode_prefix_two_016a_references(payload + payload[4:], root, {first, second})
     payload[118] = 0
     assert not decode_prefix_two_016a_references(payload, root, {first, second})
+
+
+def test_prefix_one_102f0_reference_requires_repeated_root_and_target():
+    from hxdecode.blob import decode_prefix_one_102f0_reference
+
+    record_id, root_id, target_id = 42, 81, 131
+    payload = bytearray(135)
+    payload[:16] = bytes.fromhex("01000000f0012a000000000000003700")
+    for offset in (67, 83, 103, 131):
+        struct.pack_into("<I", payload, offset, root_id)
+    for offset in (55, 75):
+        struct.pack_into("<I", payload, offset, target_id)
+
+    assert decode_prefix_one_102f0_reference(bytes(payload), record_id, root_id) == target_id
+    assert decode_prefix_one_102f0_reference(bytes(payload[:-1]), record_id, root_id) is None
+    assert decode_prefix_one_102f0_reference(bytes(payload), record_id + 1, root_id) is None
+    assert decode_prefix_one_102f0_reference(bytes(payload), record_id, root_id + 1) is None
+    struct.pack_into("<I", payload, 75, target_id + 1)
+    assert decode_prefix_one_102f0_reference(bytes(payload), record_id, root_id) is None

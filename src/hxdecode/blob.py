@@ -153,6 +153,20 @@ def decode_prefix_one_record_id(payload: bytes) -> int | None:
     return None
 
 
+def decode_prefix_one_102f0_reference(payload: bytes, record_id: int, account_root_id: int) -> int | None:
+    """Read the repeated reference in a 0x102F0 record with a corroborated account root."""
+    if len(payload) < 135 or not record_id or not account_root_id or record_id == account_root_id:
+        return None
+    if decode_prefix_one_record_id(payload) != record_id:
+        return None
+    if any(struct.unpack_from("<I", payload, offset)[0] != account_root_id for offset in (67, 83, 103, 131)):
+        return None
+    target, = struct.unpack_from("<I", payload, 55)
+    if target in (0, record_id, account_root_id) or struct.unpack_from("<I", payload, 75)[0] != target:
+        return None
+    return target
+
+
 def decode_prefix_eight_header_id(payload: bytes) -> int | None:
     """Read a repeated header ID without assuming physical ownership."""
     if (len(payload) < 71 or not payload.startswith(b"\x08\0\0\0")
