@@ -599,6 +599,19 @@ class OutOfOfficeFields:
     display_time: datetime | None
 
 
+def decode_out_of_office_display_time(payload: bytes):
+    """Read the display clock at the unique out-of-office envelope marker."""
+    marker = "IPM.Note.Rules.OofTemplate.Microsoft".encode("utf-16-le")
+    if payload.count(marker) != 1:
+        return None
+    anchor = payload.find(marker) + 303
+    if (payload[anchor:anchor + 8] != DOTNET_SENTINEL
+            or payload[anchor + 16:anchor + 24] != DOTNET_SENTINEL):
+        return None
+    ticks, = struct.unpack_from("<Q", payload, anchor + 8)
+    return decode_datetime_ticks(ticks) if DOTNET_TICKS_MIN <= ticks <= DOTNET_TICKS_MAX else None
+
+
 def decode_out_of_office_fields(strings, record_format, payload=b""):
     """Recover the out-of-office envelope from a bounded short rich-slot sequence."""
     if record_format not in (0x108F1, 0x104F5, 0x104FD):
@@ -620,17 +633,7 @@ def decode_out_of_office_fields(strings, record_format, payload=b""):
         or recipient != repeated_recipient or not _TEXT_EMAIL_RE.fullmatch(recipient)
     ):
         return None
-    encoded_marker = marker.encode("utf-16-le")
-    when = None
-    if payload.count(encoded_marker) == 1:
-        anchor = payload.find(encoded_marker) + 303
-        if (payload[anchor:anchor + 8] == DOTNET_SENTINEL
-                and payload[anchor + 16:anchor + 24] == DOTNET_SENTINEL):
-            ticks = struct.unpack_from("<Q", payload, anchor + 8)[0]
-            if DOTNET_TICKS_MIN <= ticks <= DOTNET_TICKS_MAX:
-                when = decode_datetime_ticks(ticks)
-    return OutOfOfficeFields(address, name, topic, preview, recipient, when)
-
+    return OutOfOfficeFields(address, name, topic, preview, recipient, decode_out_of_office_display_time(payload))
 
 
 def extract_email_fields(

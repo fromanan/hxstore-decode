@@ -4986,3 +4986,14 @@ prefix-five request with this shorter envelope and no independent
 sender witness. It remains a candidate layout. The cancellations
 and response have multiple distinct standalone addresses and no
 repeated address identifying a role. None was promoted to From.
+
+### Display time in alternate automatic-reply envelopes
+
+The two messages without a decoded send or receive time are compact
+automatic replies. Both contain a clock bracketed by two .NET
+sentinels at offset +303 from the unique out-of-office class marker.
+That position is shared by the previously verified envelope and the
+alternate envelope. The cache now reads the alternate envelope's
+display time through the same bounded decoder. The clock does not
+establish a send or receive time. Those roles remain separately
+tracked in the SQLite recovery gap summary.
