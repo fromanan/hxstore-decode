@@ -6304,3 +6304,14 @@ return the candidate through the existing rich field extractor.
 The two prefix-two slots do not. This supplies cross-layout
 corroboration to validate against known subjects before promoting
 either candidate.
+
+Across the 22 known-subject controls with the contiguous repeated
+prefix-two field, 17 agreeing controls also have a matching
+prefix-zero extractor result, and the one disagreeing control
+passes that same cross-layout check. For each of the two gaps,
+the two matching prefix-zero records are byte-identical to each
+other and neither corroborates the known sender address through
+the same extractor. Deduplicating by full payload therefore
+leaves one prefix-zero witness per gap, the same count as for
+the counterexample. Cross-format agreement alone does not
+verify the original message subject.
