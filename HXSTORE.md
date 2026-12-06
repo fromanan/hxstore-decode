@@ -5141,3 +5141,21 @@ send time, receive time and display time. None satisfies the
 same-folder rule. The scope remains open for independently
 verified message copies or moves that could corroborate a
 subject across folders.
+
+### Physical copies of the remaining short slots
+
+The current snapshot contains 37 length-mismatched slots. A
+same-record-ID comparison found nine complete slot or decoded
+blob candidates. The two exact-length slot candidates disagree
+with their source prefixes. One blob preserves the entire prefix
+of a `0x02B0` bad-offset slot and contains complete HTML, but
+extends 40 bytes beyond the slot's declared decoded size. The
+existing exact body link already preserves its complete HTML
+under a verified message, while the physical slot remains short.
+
+The unrelated unowned HTML fragment is still unassigned. Its
+nonempty body matches none of the 50 canonical preview prefixes
+with at least 40 normalized characters. It has no recognized
+repeated body hash, compact body pointer, or decoded folder
+member reference. The fragment remains available as a physical
+artifact with no verified message identity.
