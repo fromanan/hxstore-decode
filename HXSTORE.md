@@ -4897,3 +4897,15 @@ exposes this narrower, bounded association in
 `hxstore_reference_attachment_section_links`. Co-occurrence
 outside a typed section does not establish which attachment the
 frame describes.
+
+Two tag 246 targets remain outside the verified attachment-section
+links. One appears in two blobs alongside the same independently owned
+attachment path at a fixed +780-byte displacement from the frame.
+The associated message has no immutable sync item ID, and the blobs
+do not supply a typed attachment ID. The other target appears in a
+slot and a blob with three independently owned paths and three
+corroborated attachment ID fields. The frame has the same relative
+position in both copies, between the second path and the third
+descriptor. No decoded section boundary identifies which of the three
+attachments the frame references. The cache leaves both associations
+open rather than assigning by proximity.
