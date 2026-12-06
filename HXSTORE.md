@@ -6877,3 +6877,14 @@ preview pointer, and its body provenance links it to one different
 canonical message. The target page has no byte-identical copy elsewhere
 in the store. This explains the nonzero bytes at the address and rules
 out using the overlapping blob to fill the preview's missing body.
+
+A separate reverse-reference audit found 12 of the 47 pointers as
+reference values in other decoded records: ten blobs with metadata
+references and two tail-recovered slots. None of those sources is
+linked to a canonical mail owner. The blobs have no typed object
+header or inventoried unowned body, and neither slot has a mail
+marker. No pointer appeared in both families. These records preserve
+additional references to the missing IDs without supplying the target
+or an independently attributable body. The retained-body table also
+contained zero same-account item-ID or Internet Message-ID matches
+for the canonical body gaps.
