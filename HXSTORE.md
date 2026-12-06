@@ -5786,3 +5786,13 @@ reciprocal 0x00e8 object links. The unmatched slot's repeated
 root value occurs in 66 decoded blobs but has no verified
 self-ID target or exact index link. The 0x00e8 relationship
 can be verified independently of that unresolved root.
+
+The unresolved root value from the third compact slot has one
+self-framed peer among the 66 complete blobs carrying that value.
+The peer is the known 10,989-byte category-bearing blob. It is
+prefix six and repeats the candidate self ID at bytes 39, 59,
+67, 87, 107, and 139. No other prefix-six blob in the 41-record
+population has six agreeing nonzero words at those positions.
+The peer retains its independent 0x0049 catalog link. The
+compact slot therefore connects the indexed 0x00e8 object to
+this catalog-bearing structure, with no verified edge to mail.
