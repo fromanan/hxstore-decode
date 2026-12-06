@@ -6595,3 +6595,15 @@ message's sent minute, even before requiring the sender,
 subject, or a visible To field. The 17 newly recovered
 prefix-three senders provide only one observed sync item ID;
 they do not add a role-bearing To list for either gap.
+
+### Account-root reference coverage in unclassified 0x0190 slots
+
+The current cache retains 315 0x0190 slots without a typed
+metadata reference, including 139 declared-length decodes and
+176 recovered tails. A read-only pass compared their bytes
+against the verified local mailbox root and 4,538 associated
+folder or canonical mail record IDs. None contains the root
+as a little-endian word at any byte position, and none passes
+the repeated root-scoped reference decoder. This rules out the
+known account-root framing for these slots. Reciprocal
+metadata references retain their separate physical evidence.
