@@ -6537,3 +6537,17 @@ verified Internet Message-ID and the address. Only one agrees
 on the mailbox, folder, and both clocks. The generic sender
 extractors disagree across the two copies. This leaves the
 sender outside the verified import.
+
+### Address-role ambiguity in remaining prefix-three mail
+
+Known controls with both addresses before the primary ID can
+have either address as the sender, even when the adjacent
+text repetition counts and address offsets are the same.
+The text immediately following the verified sender often
+matches its known display name in controls. The missing
+records do not have an independent sender name to use for
+that comparison. One remaining slot has an observed
+sender-is-self flag of false, but one of its two addresses
+appears as both self and non-self on other messages in the
+same account. This rules out assigning either address using
+that flag and the observed account address set alone.
