@@ -7056,3 +7056,11 @@ found three with a named counterpart. Every one of the three
 has more than one distinct verified counterpart filename.
 The matching payloads establish duplicate content while the
 conflicting names rule out filename backfill by content.
+
+All 14 remaining canonical media-type gaps have exact sync
+descriptor observations but no visible media type. Each has
+a download observation without a verified path. None has
+retained bytes for its exact attachment identity or an
+account-scoped equivalent file in the cache. The raster
+signature fallback therefore has no verified input for this
+remaining group.
