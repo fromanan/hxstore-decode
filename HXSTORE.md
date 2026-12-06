@@ -4850,3 +4850,20 @@ the cached parent links. The root's own parent ID is recorded, but
 its target is absent from the folder catalog. The audit establishes
 the cached mailbox subtree and its memberships. It does not establish
 the hierarchy above that root or the server's current state.
+
+### Secondary witnesses for 0x102F0 references
+
+In 13 of the 107 length-valid root-scoped records, the words at
+offsets 175 and 203 equal the verified reference at 55 and 75.
+All 13 point to typed message headers. The second pair corroborates
+the first and adds no distinct target in this snapshot.
+
+The 56 untyped target IDs have no decoded self-record identity.
+A separate scan searched for those exact little-endian words in
+decoded blobs and complete or recovered-tail slots outside
+`0x102F0`. Thirty-six IDs occurred as pairs 20 bytes apart in
+26 slots and 43 blobs. Repeated slot hits occur in rich mail,
+compact slots, metadata slots, and typed mixed mail and folder
+records. The repeated words are evidence of another representation
+of the references. Their surrounding fields still need decoding
+before they can identify an owning item or an object type.
