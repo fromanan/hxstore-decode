@@ -4500,3 +4500,15 @@ records the verified header links in
 `local_header_body_pointer_primary_id_and_times`. The header's
 standalone address agrees with one of the body's addresses,
 but its role is unverified and is not used as a From field.
+
+Both length-mismatched targets stopped at input exhaustion
+nine bytes short of the declared length. Each retained a unique
+closed HTML document followed by at least 5,800 decoded bytes.
+The formatted body is byte-identical to the canonical cached
+HTML after sanitization. Both slots independently expose the
+same primary Internet Message-ID, folder root and ID, and
+display, send, and receive timestamps as their typed headers.
+The cache now includes these two links under
+`local_header_and_closed_partial_slot_body`. The trailing
+physical bytes remain unrecovered, and the addresses near the
+header class marker remain role-unverified.
