@@ -6292,3 +6292,15 @@ account finds zero with the same sender and sent minute for
 either gap. Both messages also have zero other canonical
 members in their explorer conversations. Quoted headers
 therefore provide no independent subject witness here.
+
+For both gaps, the repeated candidate is absent from the cached
+rendered body text and recovered plain text. The same is true in
+the 22 known-subject controls with that repeated layout.
+A physical cross-check finds the exact candidate alongside its
+owner's verified Message-ID in seven other blobs and three slots.
+Four prefix-zero blobs and two prefix-two slots also agree on
+mailbox root, folder, and both clocks. All four prefix-zero blobs
+return the candidate through the existing rich field extractor.
+The two prefix-two slots do not. This supplies cross-layout
+corroboration to validate against known subjects before promoting
+either candidate.
