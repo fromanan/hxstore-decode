@@ -4592,3 +4592,27 @@ It preserves the source slot, member offset, and number of
 agreeing observations in `explorer_batch_subject_recovery`.
 Batch sender addresses and timestamps are not used to
 replace the canonical sender or timestamps in this path.
+
+### Repeated subject field in rich mail envelopes
+
+A read-only audit of canonical complete HTML bodies found a repeated
+UTF-16LE field three printable runs after the second `IPM.Note`, with
+exactly one UTF-16LE NUL between the copies. In the anchored shape, the
+observed network identifier occurs two printable runs after the first
+class marker, and the confirmed Internet Message-ID occurs in one of the
+first two runs after the second class marker.
+
+All 76 independently corroborated batch titles matched the anchored
+field. Across labeled records, there were 90 exact matches and one
+disagreement. The conflicting title was inferred from a quoted envelope
+and did not occur among the printable runs in the physical blob. The
+audit leaves this case unresolved. Without the identity anchors, 23
+other repeated fields at the same relative position disagreed with
+existing cache subjects, so positional repetition alone is insufficient.
+
+The full anchored shape appeared on 577 canonical messages without a
+subject: 527 `0x02b0` slots, 43 `0x02b0` blobs, three `0x02b1` slots,
+three `0x0260` slots, and one `0x210f4` slot. These are candidate counts.
+The printable-run scan covers ASCII text and cannot certify that an
+apparent subject includes its complete Unicode content. A parser must
+establish the physical field boundaries before promoting these values.
