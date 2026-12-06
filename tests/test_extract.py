@@ -134,3 +134,21 @@ def test_identifier_subject_requires_the_confirmed_id_at_the_fallback_position()
     assert suppress_identifier_subject(strings, network, None) == network
     assert suppress_identifier_subject(strings + [network], network, network) == network
     assert suppress_identifier_subject(["IPM.Note", network, "Topic"], network, network) == network
+
+
+def test_compact_oof_reference_requires_all_eight_words():
+    import struct
+    from hxdecode.constants import DOTNET_SENTINEL, DOTNET_TICKS_MIN
+    from hxdecode.extract import decode_out_of_office_mail_reference
+
+    marker = "IPM.Note.Rules.OofTemplate.Microsoft".encode("utf-16-le")
+    clock = DOTNET_SENTINEL + struct.pack("<Q", DOTNET_TICKS_MIN) + DOTNET_SENTINEL
+    payload = bytearray((marker.ljust(303, b"\0") + clock).ljust(595, b"\0"))
+    for offset in (379, 399, 427, 447, 475, 495, 571, 591):
+        struct.pack_into("<I", payload, offset, 1234)
+    assert decode_out_of_office_mail_reference(bytes(payload), 0x108F1, 1235) == 1234
+    assert decode_out_of_office_mail_reference(bytes(payload), 0x108F1, 1234) is None
+    assert decode_out_of_office_mail_reference(bytes(payload[:-1]), 0x108F1, 1235) is None
+    assert decode_out_of_office_mail_reference(bytes(payload), 0x02B0, 1235) is None
+    payload[591] ^= 1
+    assert decode_out_of_office_mail_reference(bytes(payload), 0x108F1, 1235) is None

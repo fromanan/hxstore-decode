@@ -612,6 +612,21 @@ def decode_out_of_office_display_time(payload: bytes):
     return decode_datetime_ticks(ticks) if DOTNET_TICKS_MIN <= ticks <= DOTNET_TICKS_MAX else None
 
 
+def decode_out_of_office_mail_reference(payload: bytes, record_format: int, record_id: int) -> int | None:
+    """Read the repeated physical mail reference in a compact automatic reply."""
+    if record_format not in (0x108F1, 0x104F5) or decode_out_of_office_display_time(payload) is None:
+        return None
+    anchor = payload.find("IPM.Note.Rules.OofTemplate.Microsoft".encode("utf-16-le"))
+    offsets = (379, 399, 427, 447, 475, 495, 571, 591)
+    if len(payload) < anchor + offsets[-1] + 4:
+        return None
+    reference_ids = {struct.unpack_from("<I", payload, anchor + offset)[0] for offset in offsets}
+    if len(reference_ids) != 1:
+        return None
+    reference_id = reference_ids.pop()
+    return reference_id if reference_id not in (0, record_id) else None
+
+
 def decode_out_of_office_fields(strings, record_format, payload=b""):
     """Recover the out-of-office envelope from a bounded short rich-slot sequence."""
     if record_format not in (0x108F1, 0x104F5, 0x104FD):
