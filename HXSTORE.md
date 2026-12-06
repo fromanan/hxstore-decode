@@ -5862,3 +5862,13 @@ none of the six distinct IDs matches a retained sync header,
 search observation, or confirmed physical mail ID. These
 many-to-many path references do not establish which item
 owns any of the external bodies.
+
+The ten unassigned EFMData bodies contain none of the 50
+usable canonical preview excerpts, either at the beginning
+or as a substring after normalization. Four bodies contain
+55 decoded quoted headers, of which 49 have parseable sent
+minutes. Eight minutes occur in the retained sync header
+inventory. None also agrees with a visible subject or
+sender address. Six bodies reference inline images by
+Content-ID. The quoted envelopes and inline references
+provide no verified ownership for the external bodies.
