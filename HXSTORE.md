@@ -5257,3 +5257,11 @@ byte count, by at least 240 bytes. A local-file comparison for this
 population therefore needs the response byte count as its size
 witness. The available descriptor fields provide no independent
 filename or content-ID witness to corroborate it.
+
+The exact account-and-attachment-ID join to physical path witnesses
+found 17 canonical gaps in rich-body evidence and 13 in typed sync
+section identities. All point to their already recorded paths. The
+combined file identity inventory covers 30 canonical gaps, with zero
+alternate paths and zero files present at those paths. None of these
+identity sources matches a header-only gap. Neither retained inventory
+contains an exact missing attachment ID or recorded path.
