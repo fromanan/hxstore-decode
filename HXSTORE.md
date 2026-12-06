@@ -5979,3 +5979,18 @@ contains a standalone Internet Message-ID or closed HTML, and
 neither is a separate canonical mail row. These copies
 corroborate the recovered envelope fields without supplying
 the missing IDs.
+
+### Member coverage of the remaining 0x106f0 preview batch
+
+The recovered-tail slot has 12 standalone mail-class markers,
+14 candidate IDs, and no complete HTML. The bounded batch
+decoder recognizes nine members. All nine already have a
+complete canonical body with the exact confirmed ID. Splitting
+the decoded strings at the 12 class markers yields 11 segments
+with one ID immediately after the marker, and one segment
+with two adjacent IDs after an intervening field. Every
+segment has exactly one ID that resolves to a complete
+canonical body, including one locally verified ID. The
+unrepresented IDs do not identify additional segments. The
+preview excerpt overlaps two decoded members, so assigning one
+member ID to the enclosing slot would misrepresent the batch.
