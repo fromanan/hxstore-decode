@@ -5662,3 +5662,16 @@ plain text. None contains any of the 50 normalized canonical
 preview excerpts of at least 40 characters, even as a
 substring. These results separate this object group from the
 currently unresolved canonical previews.
+
+### Calendar identity on the HTML peers' metadata side
+
+Although the 17 HTML-bearing slots have no recognized GlobalObjectId,
+all 17 reciprocal metadata slots do. The metadata inventory contains
+34 GlobalObjectId fields and 18 distinct values across the group.
+Six metadata slots have independently verified event links in the
+same account and calendar. They resolve to six distinct event items
+and carry two distinct sanitized HTML values. The other 11 slots
+lack a verified event link. None of the 34 ID fields supplies a
+validated adjacent interval through the current clock decoder.
+This establishes calendar ownership for six bodies through their
+metadata links and leaves the other bodies unassigned.
