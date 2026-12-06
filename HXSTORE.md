@@ -6496,3 +6496,23 @@ addressed peers with identical HTML or identical subject and
 recovered text. One gap has an addressed conversation peer,
 which alone cannot assign the sender role. The address fields
 remain available as physical evidence without role assignment.
+
+### Sender boundary in prefix-three envelopes
+
+A broader prefix-three blob comparison required a verified
+Internet Message-ID, matching mailbox root and folder, and
+both local clocks. In three address layouts, the first
+address is five fields after the second mail-class marker and
+a later address immediately follows the primary ID. The first
+address agrees with all known sender controls in these layouts.
+For 21 controls with an independent canonical 0x10013 slot,
+the original slot's sender extractor also agrees. The sync
+headers have no visible From address in this control set.
+
+Eighteen of the 46 sender-gap slots have one of these three
+layouts with the same two mail-class marker positions.
+Other address arrangements are ambiguous: for the common
+two-address layout with both addresses before the ID, either
+address can be the sender in known controls. The independently
+corroborated boundary provides 18 candidates for a separate
+original-slot validation and import.
