@@ -5214,3 +5214,10 @@ Internet Message-ID and an observed item ID. An exact account-scoped
 join on each identifier against the pre-canonical mail rows found zero
 peers with a visible sender address for either join. This rules out a
 sender backfill from those exact local peer joins for this snapshot.
+
+The sync-header comparison also included corroborated local Internet
+Message-IDs, covering 51 of the 52 sender gaps. Three exact IDs occur
+in sync headers, all with matching accounts and all without sender
+addresses. Zero exact IDs occur in sync search. The item-ID join
+also matches three gaps without sender addresses, and the
+account-scoped network-message-ID join matches zero.
