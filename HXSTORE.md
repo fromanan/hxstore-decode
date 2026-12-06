@@ -6366,3 +6366,13 @@ disagreements when the verified Message-ID, mailbox root, folder,
 and both local clocks agree. That check resolves 260 previously
 blank subjects. The integration records the original slot offset
 in `explorer_inline_slot_subject_recovery`.
+
+A second prefix-two slot layout places the independently
+observed network message ID seven fields before the verified
+Internet Message-ID, with a mail class at minus nine and an
+address at minus five. The network ID must occur exactly once.
+This excludes the controls whose apparent GUID is their real
+subject. It matches all 10 known-subject controls and fills
+116 additional gaps with the same mailbox, folder, and
+dual-clock checks. The original slot provenance table now
+contains 376 recoveries.
