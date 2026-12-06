@@ -5954,3 +5954,16 @@ matching pair is in an earlier sub-envelope rather than the
 one recognized by the existing primary-ID decoder. The
 physical link is strong, but selecting the primary field
 requires locating the correct bounded sub-envelope first.
+
+### Remaining paired ID in an external-body message
+
+The last unresolved adjacent ID pair belongs to an external-body
+message. Two other complete blobs repeat the pair. One agrees on
+folder but has all three timestamps shifted by 74,204 seconds.
+The other differs on folder and shifts the times by more than
+10,000 seconds. Neither reproduces the canonical HTML or has an
+anchored primary ID. One typed metadata blob independently
+points to the exact original physical slot, but carries neither
+Internet Message-ID nor the external path. No mixed-header body
+pointer names that original slot. The corroborated metadata
+address supplies no additional primary-ID evidence.
