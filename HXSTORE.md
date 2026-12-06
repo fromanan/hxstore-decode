@@ -7041,3 +7041,11 @@ None resolves to a visible name in sync, the master catalog,
 or the exact OMC-to-sync label mapping. The viewer can report
 the observed calendar category count on each exception without
 assigning a category name or a mail category.
+
+Of the 42 attachment rows still missing a verified section
+filename, 23 have retained bytes under the exact account,
+item, and attachment identity. None of the 42 has a visible
+sync filename, a matched HFL attachment observation, or a
+nonempty filename in the exact owner/path descriptor evidence.
+Retaining an attachment payload therefore does not resolve its
+original filename in this snapshot.
