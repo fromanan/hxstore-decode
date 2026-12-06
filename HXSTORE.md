@@ -5317,3 +5317,17 @@ links and addressed calendar participants. Those event participants
 remain available as calendar context. The event linkage supplies
 no evidence about which participants received the particular mail
 or whether mail recipients were omitted from the event.
+
+### Same-clock neighbors of the automatic replies
+
+Each of the two automatic replies with no send or receive clock
+has one physical IPM.Note peer in the same mailbox root and
+folder with both display and receive clocks equal to the reply's
+display clock. Each peer has a different sender and different
+body text. The reply sender appears in the locally decoded
+recipient candidates of both peers, but neither occurrence has a
+visible sync recipient witness. No other same-class physical
+record in the mailbox root occurs within one minute of either
+reply. These pairs are candidates for the messages that triggered
+the automatic replies. The peers' clocks do not establish when
+the replies themselves were sent or received.
