@@ -5128,3 +5128,16 @@ None of the 28 distinct unresolved candidate IDs appeared in
 UTF-16 byte order. None appeared in the typed sync search inventory.
 The 11 sync-header hits are confined to the ambiguous batch.
 These checks leave opaque or newly available representations open.
+
+### Batch subjects with a different folder reference
+
+The expanded local Internet Message-ID inventory yielded one new
+subject candidate from a batch preview. Its account root and
+body prefix agree, but the typed folder reference differs. It
+also lacks agreement on sender and the local clocks. A comparison
+across the 52 remaining same-ID, same-root observations with a
+matching body prefix found no candidate with matching sender,
+send time, receive time and display time. None satisfies the
+same-folder rule. The scope remains open for independently
+verified message copies or moves that could corroborate a
+subject across folders.
