@@ -4834,3 +4834,19 @@ and neither source contains a mail class marker. The alternate ID
 has no direct sync-folder bridge. This ties the candidates to a
 folder-related record context while leaving the meaning of the pair
 and message category assignment unresolved.
+
+### Canonical folder membership and hierarchy coverage
+
+The current 4,464 canonical messages map to 17 named folders in one
+account. For 4,084 messages, the account-scoped sync item header
+independently agrees with the selected folder. The other 380 use
+local folder references joined to the verified account-and-folder
+bridge. None of the canonical messages currently maps to an unnamed
+or local-only viewer folder. Fourteen occupied folder names were
+decoded from HxStore and three came from the sync catalog.
+
+All 17 occupied folders reach one observed `MsgFolderRoot` through
+the cached parent links. The root's own parent ID is recorded, but
+its target is absent from the folder catalog. The audit establishes
+the cached mailbox subtree and its memberships. It does not establish
+the hierarchy above that root or the server's current state.
