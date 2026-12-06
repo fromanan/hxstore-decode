@@ -5277,3 +5277,15 @@ zero matching sync attachment descriptors or retained sync inline
 images, even without scoping by item. These comparisons cover both
 the 14 linked paths with missing files and the six missing path
 candidates.
+
+### Physical HTML matches for remaining previews
+
+A read-only join found zero closed-HTML physical rows sharing an
+exact confirmed or corroborated local Internet Message-ID with the
+51 remaining previews. Fifty previews have at least 40 normalized
+characters. Of those, 21 start at least one closed-HTML body's
+normalized text within the same mailbox root, and 20 also share a
+folder. The same-folder comparison produces 8,041 pairs. Zero of
+those pairs has a matching display, send, or receive clock, a
+matching observed conversation ID, or a matching account and item
+ID. Reused opening text cannot establish ownership for this set.
