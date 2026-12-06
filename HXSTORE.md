@@ -4787,3 +4787,18 @@ reply envelopes in compact slots. The third is in a batch whose
 decoded members include two different Internet Message-IDs carrying
 the same preview text. Matching that excerpt alone would not
 establish which member owns a complete body.
+
+### Inline image references outside ordinary image tags
+
+A read-only scan of 4,405 decoded physical sources linked to canonical
+bodies found 455 ordinary image `src` occurrences using Content-IDs, in
+63 sources. These raw occurrence counts include repeated body markup.
+The same scan found no literal Content-ID reference in CSS `url()`,
+legacy HTML background attributes, or image `srcset`. It did not
+inspect other encodings or external files for those forms.
+
+The current 20 unresolved rendered message-and-Content-ID pairs consist
+of 14 missing linked files and six missing candidate files. None has an
+exact retained inline image, a same-ID image available on another
+cached message, or a visible download payload. The audit found no
+additional local image bytes to expose.
