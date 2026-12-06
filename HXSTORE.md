@@ -5555,3 +5555,15 @@ a standalone field. One is prefix two with closed HTML and four
 standalone addresses. The other is prefix one with no closed
 HTML and 27 standalone addresses. These sources warrant a
 role and ownership comparison before any address is assigned.
+
+The prefix-two blob agrees with its canonical peer on its single
+standalone Internet Message-ID, sender, sanitized HTML, and both
+local send and receive clocks. Its physical record ID differs.
+It repeats one standalone non-sender address from the owning
+payload and adds two others. The existing bounded prefix-two
+recipient decoder returns zero To pairs for the expected count
+of one. The prefix-one source contains 15 standalone message
+IDs, disagrees on both clocks, and provides no closed HTML.
+Neither source verifies a unique recipient role. The prefix-two
+copy does corroborate the underlying message independently of
+its address fields.
