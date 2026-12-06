@@ -59,6 +59,30 @@ def decode_local_mail_message_id(strings: list[str], *, allow_adjacent_pair: boo
 _ENVELOPE_ADDRESS = re.compile(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+")
 
 
+def decode_prefix_three_mail_sender_address(payload: bytes, message_id: str) -> str | None:
+    """Read the sender address in the anchored prefix-three mail slot."""
+    if payload[:4] != b"\x03\0\0\0":
+        return None
+    fields = extract_utf16le_strings(payload)
+    if fields.count(message_id) != 1:
+        return None
+    anchor = fields.index(message_id)
+    classes = tuple(i - anchor for i, value in enumerate(fields) if value == "IPM.Note")
+    addresses = tuple(i - anchor for i, value in enumerate(fields) if _ENVELOPE_ADDRESS.fullmatch(value))
+    if len(classes) != 3 or (classes[:2], addresses) not in (
+        ((-15, -11), (-6, 1)),
+        ((-14, -10), (-5, 1)),
+        ((-14, -10), (-5, -4, 1)),
+    ):
+        return None
+    sender = fields[anchor + addresses[0]]
+    if len(addresses) == 3 and fields[anchor + addresses[1]].casefold() != sender.casefold():
+        return None
+    if fields[anchor + 1].casefold() == sender.casefold():
+        return None
+    return sender if (sender + "\0").encode("utf-16le") in payload else None
+
+
 def decode_prefix_zero_mail_subject(
     payload: bytes, message_id: str, *, strings: list[str] | None = None,
 ) -> str | None:

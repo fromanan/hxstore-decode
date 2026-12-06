@@ -468,3 +468,24 @@ def test_prefix_two_pre_id_subject_uses_earlier_field_not_repeated_text():
         assert decode_prefix_two_pre_id_subject(encoded(fields), primary, "wrong") is None
     assert decode_prefix_two_pre_id_subject(encoded(head[:-1] + tail), primary, network) is None
     assert decode_prefix_two_pre_id_subject(encoded(head + tail[:-1] + ["Different"]), primary, network) is None
+
+
+def test_prefix_three_sender_requires_the_address_after_the_second_marker():
+    from hxdecode.blob_body import decode_prefix_three_mail_sender_address
+
+    identity = "<primary@example.test>"
+    sender = "sender@example.test"
+    recipient = "recipient@example.test"
+    fields = ["IPM.Note", "One", "Two", "Three", "IPM.Note", "Four", "Five", "Six",
+              "Seven", sender, "Nine", "Ten", "Eleven", "Twelve", "Marker",
+              identity, recipient, "IPM.Note"]
+
+    def encoded(parts):
+        return b"\x03\0\0\0" + ("\0".join(parts) + "\0").encode("utf-16le")
+
+    assert decode_prefix_three_mail_sender_address(encoded(fields), identity) == sender
+    shifted = fields.copy()
+    shifted[8], shifted[9] = shifted[9], shifted[8]
+    assert decode_prefix_three_mail_sender_address(encoded(shifted), identity) is None
+    assert decode_prefix_three_mail_sender_address(encoded(fields[:-2] + [sender, "IPM.Note"]),
+                                                   identity) is None
