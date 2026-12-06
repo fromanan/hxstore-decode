@@ -5302,3 +5302,18 @@ candidate. One of those has identical HTML and plain text. None has
 an agreeing display, local send, or local receive clock, or an explicit
 pointer from the candidate to the gap's physical body slot. Those
 candidate associations do not establish message-level subject ownership.
+
+### Calendar context for missing mail recipient lists
+
+The refreshed cache has 473 canonical messages without recipient
+metadata, including 52 typed meeting messages. Corroborated or
+confirmed Internet Message-IDs cover all 52 meetings and 408 of
+421 other messages. No same-root physical peer with a confirmed
+matching ID supplies an observed or decoded recipient list. Seven
+nonmeeting IDs appear in sync search, which has no role-bearing
+recipient list, and zero gaps match an exact item in the recipient
+history inventory. Two meeting gaps have verified calendar event
+links and addressed calendar participants. Those event participants
+remain available as calendar context. The event linkage supplies
+no evidence about which participants received the particular mail
+or whether mail recipients were omitted from the event.
