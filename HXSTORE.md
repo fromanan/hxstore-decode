@@ -6259,3 +6259,17 @@ conversation, and thread. It does not match the owner's observed
 In-Reply-To value. These observations corroborate shared
 conversation context and leave the second field's specific role
 unverified.
+
+### Subject coverage in the corroborated prefix-two copies
+
+The 30 blob copies linked in
+`hxstore_corroborated_blob_mail_body_copies` all have prefix two.
+All 30 canonical owners have sender addresses, recipient
+metadata with zero missing addresses, and observed item IDs.
+Two owners lack a subject. The existing rich field extractor
+produces a candidate for both gaps, but neither repeats. Among
+the 28 known-subject controls the extractor produces 26
+candidates, with only one exact agreement. The verified subject
+is present as a standalone field in 27 controls and repeated
+in 21. This supports investigating the prefix-two field layout
+while withholding subject assignments from the generic extractor.
