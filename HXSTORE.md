@@ -6126,3 +6126,16 @@ the scan, including 7,368 blobs with an exact UTF-16LE string
 matching a known canonical subject of at least eight characters.
 This rules out this packed tag representation in the decoded
 blobs. Implicit layouts and other property encodings remain open.
+
+### Category candidate coverage in the current SQLite cache
+
+The cache records 56 structured category-pair candidates spanning
+six category IDs. Thirty-four have a corroborated mailbox account,
+and seven have catalog context. None has a canonical mail owner,
+metadata body link, or calendar event link. The seven distinct
+available physical self IDs have no exact local-record-ID match
+even in the pre-canonical mail inventory. The sync field audit
+checked 6,957 mail and mail-action request or response documents
+and reports zero category fields and zero named-property fields.
+Mailbox context and catalog membership therefore remain separate
+from verified message assignment.
