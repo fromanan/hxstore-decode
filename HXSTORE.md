@@ -6196,3 +6196,15 @@ zero files from this snapshot. All 1,182 descriptor lengths
 exceed their response lengths, with 74 different deltas, so
 descriptor length also cannot serve as a fixed adjustment
 for finding substitute bytes.
+
+### Folder assignment and folder tree coverage
+
+The canonical cache contains 4,485 messages. Every message has a
+folder key that resolves to a named entry in the viewer folder
+table. Of 55 folder entries, 52 have verified names and contain
+all canonical messages. Two empty entries have no tagged-name
+evidence and one empty entry is absent from the sync catalog.
+One navigable sync folder references a parent missing from the
+folder table, and it contains zero canonical messages. These
+counts distinguish complete canonical folder placement in the
+current snapshot from the remaining folder catalog gaps.
