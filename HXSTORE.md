@@ -5114,9 +5114,8 @@ physical length mismatch recorded.
 ### Residual Internet Message-ID source coverage
 
 Fifteen canonical messages still lack a verified Internet Message-ID.
-Twelve expose a complete adjacent pair, but neither ID in any of
-those pairs occurs as a separate NUL-delimited field in another
-decoded physical slot or blob. Two automatic replies expose no
+Twelve expose a complete adjacent pair but lacked an independently
+verified primary-ID witness in the original scan. Two automatic replies expose no
 Internet Message-ID candidate. The remaining preview batch has 14
 candidates, 11 of which appear in sync headers for different items.
 None of those 11 headers agrees with the batch row's local send,
@@ -5927,3 +5926,18 @@ primary ID. This agrees with the previously verified pairs that
 have separate local witnesses, but supplies only three direct
 sync controls for the exact layout. The residual pairs without
 an independent witness remain unresolved.
+
+### Physical witnesses for unverified Message-ID pairs
+
+The queryable set of 12 pairs has 86 NUL-bounded ID matches in
+other complete sources. Sixty-two contain only the earlier ID.
+The remaining 24 repeat the adjacent pair, and none contains
+the later ID by itself. No matching incomplete prefix or
+overlapping blob was found. Eleven additional complete blobs
+agree on mailbox root, folder, and both local clocks, but
+none reproduces the canonical HTML. Nine of those have prefix
+zero and expose the later ID in the anchored envelope fields.
+The other two have prefix one and lack the anchored primary
+layout. The earlier negative conclusion was too broad:
+literal standalone earlier-ID matches exist. The prefix-zero
+records now offer a concrete envelope-witness layout to validate.
