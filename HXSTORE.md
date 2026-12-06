@@ -6624,3 +6624,18 @@ index-backed slots, and four have none. The backing links
 verify address, compressed size, and record identity. They
 can distinguish a physical copy but cannot select a unique
 variant for the seven multiply indexed IDs.
+
+### Inner size field in prefix-one metadata
+
+The little-endian word at offset 4 equals decoded payload
+length minus eight in 1,360 typed and 298 unclassified
+0x0190 slots with corroborated embedded IDs. In 13 of
+14 unclassified IDs with multiple variants, the difference
+between decoded length and that word stays constant within
+the ID. The other 11 unclassified slots use different
+boundaries. In all 19 length-mismatched 0x0190 slots, the
+inner word plus eight agrees with the outer declared
+payload length. Eighteen are four bytes short and one is
+seven bytes short. This independently corroborates the
+declared size for those shortfalls and suggests a bounded
+inner payload section for the common layout.
