@@ -5818,3 +5818,15 @@ pair. Its nearest root words are 380 or 390 bytes from those
 pair starts. The slot has no index link, decoded metadata
 target, rich folder reference, standalone mail class, or closed
 HTML. The pair repetition does not identify a canonical item.
+
+### Catalog label placement relative to category pairs
+
+For all six independently matched catalog labels, the nearest
+local ID pair belongs to the corresponding category and occurs
+before the NUL-terminated UTF-16LE label. The pair-to-label
+distance minus the encoded label byte length is exactly 57 for
+all six entries. A seventh pair repeats one ID farther away
+without supplying another label. None of the catalog pairs meets
+the separate mailbox-GUID pair framing. The label-adjusted
+placement corroborates the existing six local catalog mappings
+but provides no crosswalk to the redacted master IDs.
