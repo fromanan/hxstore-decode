@@ -4741,3 +4741,21 @@ and 256 recipient-only matches. All six gap observations at that
 position lacked an exact control counterpart in the tested absolute
 start offset and adjacent byte signatures. Neither address position
 currently identifies a verified sender for the gap records.
+
+### Compact batch behind the body-unavailable count
+
+The single canonical `body_unavailable` row comes from a fully decoded
+31,788-byte `0x108f1` slot. It contains 18 validated compact members,
+including one at offset zero and 17 with mail class markers. All
+members agree on account root and folder and have distinct, repeated
+header and body references. The enclosing slot has no Internet
+Message-ID candidate, HTML or RTF marker, or EFMData path.
+
+All 18 member clocks map unambiguously to distinct sync-header
+contexts when scoped to the bridged account and folder. None maps to
+a body-backed canonical message. None of the referenced header or
+body IDs has a decoded slot or blob target. One body reference has
+two uncorroborated level-zero entries. This is evidence of a compact
+batch being presented as one message and supplies no recoverable body.
+Preserve the physical batch and member contexts when correcting its
+canonical classification.
