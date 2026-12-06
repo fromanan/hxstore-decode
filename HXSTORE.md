@@ -5882,3 +5882,16 @@ source-and-body-path pairs. One source repeats a literal
 Content-ID from the external HTML, but none decodes a typed local
 image path for that body and ID. The cross-message candidates
 cannot establish which image bytes belong to the unassigned HTML.
+
+### Topic and participant checks for compact automatic replies
+
+Both physical reply targets lack a verified subject. Removing
+the display prefix from each automatic reply title yields a
+topic that is absent from its target payload in UTF-8 and
+UTF-16LE. Neither topic agrees with the target's corroborated
+repeated envelope text. The target recipient candidates include
+the reply sender in both pairs. The reverse comparison, between
+the reply's local recipient list and the target sender, agrees
+in neither pair. The two pairs also have distinct conversation
+keys. These checks supply no independent conversation edge
+beyond the physical reference already exposed in Cache details.
