@@ -4625,3 +4625,12 @@ including one with non-ASCII characters, and agreed with 88 labeled
 subjects. The one disagreement remains outside automatic updates because
 the integration fills only missing subjects. Layouts with intervening
 non-string data are left for separate verification.
+
+The residual audit found 100 canonical source records with a candidate
+repeated field one printable run later. In 48 records the second class,
+two ID fields, an intervening string, and both candidate copies formed
+a contiguous NUL-terminated sequence. In 52 records the confirmed ID
+occupied the third printable run after the second class, with a binary
+gap between the first and second runs. None of the 100 IDs had an
+independent subject in the parsed batch preview index. Both variants
+remain under investigation.
