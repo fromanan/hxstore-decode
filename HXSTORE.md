@@ -6914,3 +6914,14 @@ previously identified mixed-format slot for an inline 0x03b0
 message. The HTML, folder reference, and three clocks still agree.
 The address role remains unverified against the earlier
 header/body controls.
+
+Ten of the 113 blank-subject messages share an explorer
+conversation with a titled canonical peer. Eighty have an
+observed conversation and thread ID. None has a visible sync
+subject under that exact account, conversation, and thread.
+For the 45 exact account/conversation/thread groups with at
+least two titled canonical messages, 32 contain different
+titles. Twenty-four still differ after case folding, trimming,
+and removing leading English reply, forward, or automatic
+reply prefixes. Conversation membership alone cannot verify
+an individual title for the ten messages with titled peers.
