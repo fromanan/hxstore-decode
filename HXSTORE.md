@@ -6035,3 +6035,18 @@ HTML to a cached body and matches its complete item's folder
 bridge and clocks. The sync-only item sharing that ID already
 has the independently verified cross-item body copy. The
 literal scan therefore adds no newly recoverable sync-only body.
+
+### Repeated subject-like fields in prefix-zero envelope copies
+
+A read-only comparison matched prefix-zero envelope copies to
+canonical messages by verified Internet Message-ID, mailbox
+folder, and both mail clocks. In 2,566 matches the ID is the
+first field after the mail marker and the third and fourth
+fields repeat one value. Among those, 2,003 of 2,010 known
+subjects exactly match the repeated value. Seven disagree even
+after whitespace, case, HTML entity, and reply-prefix
+normalization. None of those seven known subjects occurs as
+another standalone field in its copy. There are 556 missing
+subjects in that matched layout. The seven controls demonstrate
+why their repeated text still needs an independent subject
+witness before it can be used as the message subject.
