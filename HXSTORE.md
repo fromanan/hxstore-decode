@@ -5064,3 +5064,15 @@ records separately decode the same display, send, and receive
 timestamps. The integration preserves the body ID only after
 all of these checks and exact agreement with the cached HTML.
 No other member ID is promoted.
+
+### Physical peer witnesses for singleton paired IDs
+
+A scan outside the canonical viewer population corroborated ten of
+the twenty otherwise singleton paired-ID records. Their earlier IDs
+occur in 15 other decoded physical sources with a different later
+ID and display time. Each peer has complete HTML, decoded local
+send and receive times, and the same independently decoded account
+root and folder. The cache records the peer offsets in
+`explorer_local_id_physical_witnesses`. These witnesses support
+the distinct later ID without adding new canonical mail or
+assigning a parent relationship to the earlier ID.
