@@ -6939,3 +6939,14 @@ until their framing and identity can be independently verified.
 The other 38 physical gaps have additional evidence of varying
 strength in `hxstore_decode_gap_coverage`, which does not imply that
 their underlying physical records decode completely.
+
+For the four unresolved blob prefix IDs, two also occur in
+complete decoded blobs. One pair shares only 16 leading decoded
+bytes of the 1,255-byte failed prefix. The other shares 1,928
+leading bytes of the 1,958-byte failed prefix, the same shared
+length previously measured against a decoded slot. Neither
+complete blob contains the entire failed prefix at its start.
+The one verified index link on these four IDs targets a
+different physical address from the failed candidate. These
+comparisons preserve the shared-ID evidence without treating
+either complete blob as a byte-for-byte replacement.
