@@ -5510,3 +5510,13 @@ entries in this prefix, and the string extraction finds zero
 standalone mail classes or Internet Message-ID candidates.
 The repeating structure is distinct from a verified compact
 message envelope in the available bytes.
+
+The short slot's 80-byte mailbox sequence also occurs in 29
+complete slots and 82 complete blobs. The two 160-byte windows
+including the preceding bytes match 14 complete physical sources
+and produce 17 source-and-window matches. None is a verified
+canonical body source. The longest contiguous match starting
+at one of these extended windows is 1,595 bytes. Four complete
+sources share the short slot's first 16 bytes, but the longest
+leading match is 695 bytes. None preserves the entire 4,348-byte
+prefix, so no complete source can yet replace this short slot.
