@@ -5579,3 +5579,14 @@ HTML close and that block, where the bounded recipient decoder
 expects the list. One distinct address occurs as ASCII in the
 HTML region and one occurs in the intervening region. A typed
 role would require validating a different field layout.
+
+A bounded-recipient control comparison used 309 physical blobs
+whose single decoded pre-clock recipient agrees with the cached
+To role. Of those, 307 also have an address after the rich clock
+anchor. For each of the three gap addresses, the comparison tested
+the relative byte position and the eight bytes on either side.
+One gap address has an exact position-and-framing control, and
+the control address differs from its verified To address. The
+other two gap addresses have no exact control. Partial boundary
+matches also identified only non-To addresses in the tested
+controls. The post-clock fields supply no verified To role here.
