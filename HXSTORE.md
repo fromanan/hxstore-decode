@@ -5717,3 +5717,18 @@ standalone Internet Message-ID. The metadata side contains
 a recognized GlobalObjectId for every pair and verified
 calendar event links for two. These records extend the
 calendar HTML group beyond the slot-backed bodies.
+
+### Clock placement in eight linked calendar HTML records
+
+Each verified event link has one independently matched start/end
+pair in its reciprocal metadata slot. All eight slots hold the
+full GlobalObjectId as UTF-16LE, and two also hold it as ASCII.
+Six event clock pairs are separated by 580 bytes. Their start
+offsets relative to the UTF-16LE ID are -1,366 in five slots
+and -1,370 in one. The other two pairs have adjacent 8-byte
+fields at distinct positions. The six wider pairs have three
+different 16-byte start-boundary signatures and six different
+end-boundary signatures. A single fixed offset and exact
+boundary pattern cannot cover this group. The wider layout
+warrants a bounded decoder only after testing its distinguishing
+fields against unrelated records.
