@@ -5489,3 +5489,14 @@ resolve to distinct messages with closed HTML and none belongs
 to the remaining preview or external-file gaps. The other 18
 short source slots have no typed metadata reference in the
 current inventory.
+
+### Category framing in incomplete payloads
+
+The 37 length-mismatched slot prefixes, six readable incomplete
+blob prefixes, and seven exact-length overlapping blob payloads
+contain no complete local category ID pair or literal UTF-16LE
+account category label. Three known mailbox-delimiter and GUID
+sequences occur in one short 0x108f1 slot. That slot has neither a
+canonical physical-body association nor a metadata body link.
+The recognizable mailbox sequences supply no verified category
+assignment for this group.
