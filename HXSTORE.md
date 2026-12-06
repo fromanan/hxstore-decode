@@ -7033,3 +7033,11 @@ at the same UTC time of day as any observation for that ID.
 No candidate matches both synced endpoints. Duration
 agreement alone leaves the local timestamp fields' event
 semantics unverified.
+
+The 13 corroborated calendar exceptions all carry one shared
+account-scoped category token. All 13 observations join to the
+same master catalog entry, whose ID and name are redacted.
+None resolves to a visible name in sync, the master catalog,
+or the exact OMC-to-sync label mapping. The viewer can report
+the observed calendar category count on each exception without
+assigning a category name or a mail category.
