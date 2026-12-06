@@ -4486,3 +4486,17 @@ headers had no visible sender address. None of the 45 primary
 IDs appeared in the sync search message inventory. These
 addresses remain role-unverified and are excluded from sender
 recovery.
+
+A further physical-header audit found 35 typed headers with
+explicit body pointers to the 45 complete sender-gap slots.
+Thirty passed exact checks for the primary Internet Message-ID,
+folder root and ID, and display, send, and receive timestamps
+against a complete or recovered-tail slot. One already had
+a corroborated header link. Two other headers matched the
+identity and timestamps but pointed to slots with declared-length
+mismatches, and three lacked an agreeing primary ID. The cache
+records the verified header links in
+`hxstore_mixed_header_message_links` with evidence kind
+`local_header_body_pointer_primary_id_and_times`. The header's
+standalone address agrees with one of the body's addresses,
+but its role is unverified and is not used as a From field.
