@@ -5243,3 +5243,17 @@ Two agree and three disagree, including both controls linked to
 its decoded local or observed recipient lists. These controls
 show that a verified body pointer does not establish the sender
 role of the address carried by its referring slot.
+
+### Descriptor metadata in attachment gaps
+
+A read-only join by account, item and attachment ID found descriptors
+for all 48 canonical and 1,134 header-only unavailable attachments.
+All names are redacted, and none of those observations supplies a
+media type or content ID. No attachment ID repeats under a different
+item or account in the descriptor inventory. Each gap has one full,
+redacted response and zero partial response observations. In all
+1,182 cases the descriptor size is larger than the full-response
+byte count, by at least 240 bytes. A local-file comparison for this
+population therefore needs the response byte count as its size
+witness. The available descriptor fields provide no independent
+filename or content-ID witness to corroborate it.
