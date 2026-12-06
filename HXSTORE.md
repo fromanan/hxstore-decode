@@ -6905,3 +6905,12 @@ join to a sync header or quoted sync header. One canonical message
 has a nonempty generic title in a physical alias, but the entire
 value is email-address-shaped and the alias has no sync item ID.
 That value supplies no independent evidence for a subject field.
+
+The refreshed cache has 35 unresolved canonical sender addresses.
+Two of those messages have sync item IDs, and neither exact
+account/item join supplies a sender in the sync or quoted header
+tables. The only address-bearing physical alias is the
+previously identified mixed-format slot for an inline 0x03b0
+message. The HTML, folder reference, and three clocks still agree.
+The address role remains unverified against the earlier
+header/body controls.
