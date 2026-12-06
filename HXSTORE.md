@@ -4634,3 +4634,15 @@ occupied the third printable run after the second class, with a binary
 gap between the first and second runs. None of the 100 IDs had an
 independent subject in the parsed batch preview index. Both variants
 remain under investigation.
+
+A follow-up read-only check found no subject corroboration for these 100
+candidates in same-ID or aliased physical messages, exact quoted
+subjects, or same-ID sync message headers. All 100 repeated pairs were
+NUL-terminated and distinct from the cached sender and recovered body
+prefix. The inter-run gap in the 52-record variant was 24 bytes in 50
+records and 30 bytes in two. Treating the bytes after the first
+terminator as part of the following UTF-16LE field failed strict
+decoding in all 52 records. This is evidence of an intervening binary
+field and rules out simply extending the contiguous-string decoder to
+the third ID position. The 48-record contiguous variant still lacks an
+independent subject witness.
