@@ -4922,3 +4922,24 @@ untyped tag 213 targets from the `0x102F0` inventory. The decoder
 preserves the ordered IDs and rejects mismatched root, framing,
 length, or tag. The first two target types and their exact purpose
 remain unverified.
+
+### Physical targets of paired folder-section IDs
+
+All 213 distinct tag 212 IDs appear in the decoded physical record
+inventories: 48 have slot targets and 165 have blob targets. None of
+the paired tag 213 IDs appears as a decoded self-ID. Through the
+verified body source and alias inventories, 180 tag 212 IDs reach
+181 canonical messages. All 181 links agree independently on the
+account root and folder. Every linked message has complete HTML.
+
+The remaining decoded targets include 30 complete meeting HTML
+bodies. Sixteen have identical formatted HTML already in the cache,
+although their extracted Internet Message-IDs have no matching
+canonical or sync header identity. Fourteen have new formatted HTML.
+Twelve blobs and one slot among those 14 pass the existing complete
+prefix-five meeting decoder, and their own folder references agree
+with the typed folder section. The remaining slot has the same
+independent folder agreement but fails the complete meeting decoder.
+The 13 validated bodies are candidates for a scoped import with
+physical and folder provenance. Body equality alone does not resolve
+the identities of the other 16.
