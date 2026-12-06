@@ -5941,3 +5941,16 @@ The other two have prefix one and lack the anchored primary
 layout. The earlier negative conclusion was too broad:
 literal standalone earlier-ID matches exist. The prefix-zero
 records now offer a concrete envelope-witness layout to validate.
+
+### Shifted record references in the remaining prefix-one witnesses
+
+Of the remaining paired IDs, one has a prefix-one witness that
+repeats the exact adjacent pair, locates the same mailbox folder,
+and agrees on send, receive and display time. All 12 physical
+body-ID fields from the verified prefix-zero layout recur at a
+uniform shift of -227 bytes. The witness contains five distinct
+Internet Message-ID fields across three mail markers. The
+matching pair is in an earlier sub-envelope rather than the
+one recognized by the existing primary-ID decoder. The
+physical link is strong, but selecting the primary field
+requires locating the correct bounded sub-envelope first.
