@@ -6249,3 +6249,13 @@ verified Message-ID and matches its mailbox root, folder, send
 time, and receive time. The slot currently lacks an explicit
 physical body link, giving a corroborated candidate for
 preserving the additional source.
+
+The verified copy is now queryable in the integration cache as
+`hxstore_unmarked_mail_body_copies`. Its owner already has a subject,
+sender address, recipient metadata with zero missing addresses, and
+an observed item ID. The second Internet Message-ID in the slot
+resolves to one other canonical message in the same account,
+conversation, and thread. It does not match the owner's observed
+In-Reply-To value. These observations corroborate shared
+conversation context and leave the second field's specific role
+unverified.
