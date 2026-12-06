@@ -5916,3 +5916,14 @@ or a visible sender address. One agrees on reported size.
 No retained move action connects either item in any pair.
 The hash matches therefore remain body-content evidence
 without a verified identity for these 14 headers.
+
+### Primary-ID controls for the three-envelope pair layout
+
+Among 4,031 canonical physical body sources with confirmed sync
+Internet Message-IDs, the exact three-envelope adjacent-pair
+decoder matches only three controls, two slots and one blob.
+All three use the second field as their independently confirmed
+primary ID. This agrees with the previously verified pairs that
+have separate local witnesses, but supplies only three direct
+sync controls for the exact layout. The residual pairs without
+an independent witness remain unresolved.
