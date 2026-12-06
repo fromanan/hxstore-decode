@@ -358,3 +358,23 @@ def test_mixed_header_primary_candidate_uses_first_envelope_and_exact_bytes():
     assert decode_mixed_header_leading_primary_candidate(bytes(payload) + envelope, record_id) is None
     struct.pack_into("<H", payload, 44, 0x004D)
     assert decode_mixed_header_leading_primary_candidate(bytes(payload), record_id) is None
+
+
+def test_prefix_two_subject_requires_address_boundary_and_contiguous_fields():
+    from hxdecode.blob_body import decode_prefix_two_mail_subject
+
+    identity = "<primary@example.test>"
+    title = "Recovered subject"
+    fields = ["recipient@example.test", "Two", "Three", "Four", "Five", "Six", "Seven",
+              identity, "Marker", title, title]
+
+    def encoded(parts, prefix=b"\x02\0\0\0"):
+        return prefix + ("\0".join(parts) + "\0").encode("utf-16le")
+
+    assert decode_prefix_two_mail_subject(encoded(fields), identity) == title
+    assert decode_prefix_two_mail_subject(encoded(["Earlier subject", *fields[1:]]), identity) is None
+    assert decode_prefix_two_mail_subject(encoded([*fields[:-1], "Different subject"]), identity) is None
+    assert decode_prefix_two_mail_subject(encoded([*fields, identity]), identity) is None
+    assert decode_prefix_two_mail_subject(encoded(fields, bytes(4)), identity) is None
+    separated = encoded(fields).replace("Marker\0".encode("utf-16le"), "Marker\0\0".encode("utf-16le"))
+    assert decode_prefix_two_mail_subject(separated, identity) is None

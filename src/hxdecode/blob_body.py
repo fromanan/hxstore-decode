@@ -56,6 +56,25 @@ def decode_local_mail_message_id(strings: list[str], *, allow_adjacent_pair: boo
     return anchors[0] if len(anchors) == 1 else None
 
 
+def decode_prefix_two_mail_subject(
+    payload: bytes, message_id: str, *, strings: list[str] | None = None,
+) -> str | None:
+    """Read an address-delimited subject for an independently verified Message-ID."""
+    if payload[:4] != b"\x02\0\0\0":
+        return None
+    fields = extract_utf16le_strings(payload) if strings is None else strings
+    if fields.count(message_id) != 1:
+        return None
+    pos = fields.index(message_id)
+    if pos < 7 or pos + 3 >= len(fields) or not re.fullmatch(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+", fields[pos - 7]):
+        return None
+    subject = fields[pos + 2]
+    if not subject.strip() or subject != fields[pos + 3] or message_id_candidates([subject]):
+        return None
+    envelope = ("\0".join(fields[pos:pos + 4]) + "\0").encode("utf-16le")
+    return subject if envelope in payload else None
+
+
 def decode_mixed_header_leading_primary_candidate(payload: bytes, record_id: int) -> str | None:
     """Read a leading primary candidate that still needs an independent body match."""
     header = decode_mixed_header(record_id, payload)
