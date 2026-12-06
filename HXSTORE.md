@@ -5391,3 +5391,12 @@ sequence. Testing 1-, 2-, 4-, and 8-byte little-endian fields within
 96 bytes of both ends of each label found zero common offsets that
 encode the six corresponding local IDs. The observed prefix alone
 is insufficient to pair the other entries with category labels.
+
+The same blob was checked for little-endian 4- and 8-byte physical
+record IDs at all byte positions in a 152-byte window around each
+of its 18 repeated prefix boundaries. None matched a cached mail
+record or a decoded blob prefix ID. Only two windows contained a
+slot ID, both matching the same ID at different relative offsets.
+That ID belongs to 16 slots of format 0x607f1, none with a mail
+marker or decoded metadata reference. The two occurrences supply
+no unique physical target for a category assignment.
