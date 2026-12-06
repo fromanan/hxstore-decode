@@ -449,3 +449,22 @@ def test_prefix_two_dual_id_subject_requires_the_verified_primary_and_network_id
         assert decode_prefix_two_dual_id_subject(encoded(fields), primary, "wrong") is None
     assert decode_prefix_two_dual_id_subject(encoded(head + ["invalid address", "Two"] + tail),
                                              primary, network) is None
+
+
+def test_prefix_two_pre_id_subject_uses_earlier_field_not_repeated_text():
+    from hxdecode.blob_body import decode_prefix_two_pre_id_subject
+
+    primary = "<primary@example.test>"
+    network = "12345678-90ab-1234-5678-90abcdef1234"
+    head = ["IPM.Note", "Context", network, "IPM.Note", "Marker", "Verified title"]
+    tail = [primary, "Repeated text", "Repeated text"]
+
+    def encoded(parts):
+        return b"\x02\0\0\0" + ("\0".join(parts) + "\0").encode("utf-16le")
+
+    for extra in ([], ["Extra field"]):
+        fields = head + extra + tail
+        assert decode_prefix_two_pre_id_subject(encoded(fields), primary, network) == "Verified title"
+        assert decode_prefix_two_pre_id_subject(encoded(fields), primary, "wrong") is None
+    assert decode_prefix_two_pre_id_subject(encoded(head[:-1] + tail), primary, network) is None
+    assert decode_prefix_two_pre_id_subject(encoded(head + tail[:-1] + ["Different"]), primary, network) is None

@@ -126,6 +126,28 @@ def decode_prefix_two_dual_id_subject(
     return _decode_contiguous_prefix_two_title(payload, fields, pos)
 
 
+def decode_prefix_two_pre_id_subject(
+    payload: bytes, message_id: str, network_id: str, *, strings: list[str] | None = None,
+) -> str | None:
+    """Read the subject before the primary ID in a doubled mail-class envelope."""
+    if payload[:4] != b"\x02\0\0\0" or not network_id:
+        return None
+    fields = extract_utf16le_strings(payload) if strings is None else strings
+    if (fields[:1] != ["IPM.Note"] or fields[2:3] != [network_id]
+            or fields.count(network_id) != 1 or fields.count(message_id) != 1):
+        return None
+    pos = fields.index(message_id)
+    classes = [index for index, value in enumerate(fields) if value == "IPM.Note"]
+    if (len(classes) != 2 or pos - classes[1] not in (3, 4) or pos + 2 >= len(fields)
+            or fields[pos + 1] != fields[pos + 2]):
+        return None
+    subject = fields[classes[1] + 2]
+    if not subject.strip() or subject == network_id or message_id_candidates([subject]):
+        return None
+    tail = ("\0".join(fields[pos:pos + 3]) + "\0").encode("utf-16le")
+    return subject if tail in payload else None
+
+
 def _decode_contiguous_prefix_two_title(payload: bytes, fields: list[str], pos: int) -> str | None:
     subject = fields[pos + 2]
     if not subject.strip() or subject != fields[pos + 3] or message_id_candidates([subject]):
