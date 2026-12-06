@@ -5740,3 +5740,14 @@ validated UTF-16LE GlobalObjectId. All six reproduce the
 known event clocks and none belongs to an unlinked recovered
 body. This layout explains the wide intervals already verified
 in the cache and supplies no interval for the remaining gaps.
+
+### Resource coverage of the recovered calendar bodies
+
+A read-only scan of all 40 complete HTML peers and their 40
+reciprocal metadata slots found no attachment or EFMData path,
+Content-ID marker, or literal embedded data image in ASCII
+or UTF-16LE. The typed slot attachment inventory also contains
+no paths for these records. None of the eight verified event
+items has a retained calendar observation asserting attachments.
+These results cover the observed file and inline-image layouts.
+They supply no attachment bytes for the recovered calendar group.
