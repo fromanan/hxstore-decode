@@ -5653,3 +5653,12 @@ Message-ID or a recognized calendar global object ID. The
 values, none of which is present as canonical HTML. No peer
 has a canonical body owner. These pairs establish a separate
 HTML-bearing group whose mail or non-mail role remains open.
+
+All 17 HTML peers have prefix two; five have exact-address
+index links. None supplies a recognized class, rich mail clock
+block, folder reference, quoted mail header, or inline image.
+The readable bodies range from 147 to 3,466 characters of
+plain text. None contains any of the 50 normalized canonical
+preview excerpts of at least 40 characters, even as a
+substring. These results separate this object group from the
+currently unresolved canonical previews.
