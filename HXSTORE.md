@@ -6801,3 +6801,16 @@ missing files. Twenty-five other descriptor paths do not
 have a corroborated adjacent filename. The integration uses
 the rich filename only when the typed section has no name
 and eligible copies agree.
+
+### Attachment metadata remaining after filename recovery
+
+Of 42 still-unnamed canonical descriptors, 25 have a verified
+rich descriptor with an extensionless preceding field and
+extensionless cache path. Twenty of those fields are
+GUID-shaped. Three other unnamed descriptors have exact,
+locally available files but no recorded media type. A
+size-verified read of their leading file signatures identifies
+two PNGs and one JPEG. SQLite exposes these types with
+`verified_local_signature` provenance in
+`explorer_attachment_media_coverage`. The original filenames
+remain unresolved.
