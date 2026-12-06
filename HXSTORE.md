@@ -4816,3 +4816,21 @@ candidate slots in this format reference a folder, and none of
 the 47 slots referencing message headers carries a known pair.
 These links establish structural references, without establishing
 the semantics of category assignments.
+
+The SQLite refresh accepted 107 of the 108 audit references. One
+message-header reference occurs in a slot with a decoded-length
+mismatch and is excluded from the view. The 57 untyped references
+use 56 distinct IDs. None of those IDs appears in the decoded slot
+or blob record inventories, the level-zero or prefix-one indexes,
+compact member header/body references, mixed header body pointers,
+or typed folder ID links.
+
+The two category-bearing sources refer to the same alternate folder
+ID and account root. Both references agree with one independently
+decoded local-to-alternate folder ID link. The four candidate pairs
+across the two slots share one category ID and mailbox GUID. These
+are the only accepted `0x102F0` references to that alternate folder,
+and neither source contains a mail class marker. The alternate ID
+has no direct sync-folder bridge. This ties the candidates to a
+folder-related record context while leaving the meaning of the pair
+and message category assignment unresolved.
