@@ -6459,3 +6459,16 @@ from both the field immediately before the primary ID and the
 repeated field after it. The other 15 have no such prefix-zero
 witness. The body links are verified, while these title
 candidates still conflict across layouts.
+
+The conflicting prefix-zero extractor value is the primary
+Internet Message-ID itself, which is a placeholder rather
+than independent title evidence. Across all canonical formats,
+31 gaps (including 20 mixed-format messages) have this exact
+prefix-zero layout and no known-subject controls. The layout
+places the mail-class marker two fields before the primary ID,
+an address four fields before it, and a repeated value in the
+first two fields after it. The value before the ID appears
+in the rendered or recovered body for seven gaps. The repeated
+value appears in neither body representation for all 31.
+This separates the identifier placeholder from the unresolved
+repeated field without establishing that field's role.
