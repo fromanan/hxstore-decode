@@ -6069,3 +6069,13 @@ envelope yields 586 distinct signatures. None of the signatures
 shared by missing-subject copies also appears in a known-subject
 control. Exact surrounding bytes therefore provide no validated
 selector for filling these 527 gaps.
+
+A read-only cross-check used only canonical peers with a confirmed
+or independently corroborated local Internet Message-ID. One
+missing-subject slot shares an ID with a subject-bearing peer.
+The mailbox root, observed account, thread, class, local sent
+clock, and nonempty rendered HTML agree. The observed item,
+folder, local received clock, display clock, and sender address
+differ. This is a candidate for further identity investigation.
+The shared ID and rendered body alone leave the ownership of the
+subject unresolved.
