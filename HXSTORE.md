@@ -5030,3 +5030,16 @@ root and the later ID is unique within the candidate population.
 This preserves 116 additional IDs. Twenty records have singleton
 earlier values and remain unverified by this rule. The recovered
 IDs do not change sync-confirmed identities or message grouping.
+
+### Primary IDs corroborated by linked complete bodies
+
+Sixty-two additional message headers lacking a sync-confirmed
+Internet Message-ID have a distinct decoded body source with the
+same anchored primary ID. The source links comprise 36
+preview-matched blobs, 17 sibling slots, and nine indexed blobs.
+For each recovery, the primary ID appears in the header's existing
+candidate list, independently decodes from the linked body, and
+the body's unique complete HTML agrees with the canonical cached
+HTML after sanitization. Fourteen other linked bodies expose an ID
+without an agreeing primary anchor in the header. Those remain
+outside this recovery rule.
