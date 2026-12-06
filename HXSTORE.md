@@ -5476,3 +5476,16 @@ offset with one compressed byte remaining each. Three additional
 short slots share an index record ID without a matching physical
 address. The exact links corroborate the affected stored spans
 but supply no larger span for retrying the decode.
+
+### Current canonical ownership of short metadata references
+
+The refreshed physical-source map now gives each of the 19 short
+0x0190 metadata records a unique canonical body owner, up from
+the 16 observed in the earlier snapshot. Fifteen links reach
+complete blobs, three reach complete slots, and one reaches a
+partial slot whose closed HTML agrees with its canonical body.
+Five target addresses have index corroboration. The 19 links
+resolve to distinct messages with closed HTML and none belongs
+to the remaining preview or external-file gaps. The other 18
+short source slots have no typed metadata reference in the
+current inventory.
