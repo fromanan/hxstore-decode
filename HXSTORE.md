@@ -6832,3 +6832,11 @@ and seven sources reference both. None of the 43 frames occurs
 on a category catalog source. The folder references establish
 folder context for these candidate payloads. They provide
 neither a unique folder per source nor a message assignment.
+
+One of the two folder IDs has a direct, account-root-scoped
+sync-folder bridge backed by 12 corroborating items. Sixteen
+canonical messages currently match that sync folder. Neither
+target reaches an additional bridged folder through the decoded
+local-to-alternate ID links, checked in both directions. The 16
+messages are verified folder members, with no per-item evidence
+connecting them to a candidate category pair.
