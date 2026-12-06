@@ -6750,3 +6750,13 @@ descriptors could fit within their source payloads. No
 candidate in either group passed the file-type and length
 boundary checks. The scan covers these five file types in
 decoded records, not every possible embedded encoding.
+
+The exact-length scan also checked Base64 signatures for
+the same five file types, including line-wrapped runs and
+both byte alignments of UTF-16 text. No run decodes to a
+recorded attachment download length. Across the matched
+sources, one slot contains the UTF-16LE media type
+`application/octet-stream` outside the HTML body. None
+contains a literal Content-Transfer-Encoding or
+Content-Disposition header or a multipart/mixed marker.
+The isolated media type supplies metadata without file bytes.
