@@ -504,19 +504,34 @@ def corroborate_short_attachment_id(payload: bytes, relative_path: str, identifi
 def corroborate_rich_slot_attachment_media_type(
     payload: bytes, relative_path: str, identifier: bytes, download_size: int,
 ) -> str | None:
-    """Validate the rich-slot octet-stream descriptor against a sync ID and length."""
-    if (payload[:4] != b"\x02\0\0\0" or len(identifier) != 72 or not any(identifier)
-            or not 0 < download_size < 2**32):
+    """Validate a rich attachment descriptor against a sync ID and length."""
+    if (payload[:4] not in (bytes(4), b"\x02\0\0\0") or len(identifier) != 72
+            or not any(identifier) or not 0 < download_size < 2**63):
         return None
-    media_type = "application/octet-stream"
-    media = (media_type + "\0").encode("utf-16le")
+    path_prefix = "~/Files/".encode("utf-16le")
     path = ("~/" + relative_path + "\0").encode("utf-16le")
-    matches = [
-        match.start() for match in re.finditer(re.escape(media), payload)
-        if match.start() >= 302
-        and payload[match.start() - 72:match.start()] == identifier
-        and payload.startswith(identifier, match.start() + 70)
-        and payload.startswith(path, match.start() + 425)
-        and struct.unpack_from("<I", payload, match.start() - 302)[0] == download_size
-    ]
-    return media_type if len(matches) == 1 else None
+    matches = []
+    for match in re.finditer(re.escape(identifier), payload):
+        start, media_start = match.span()
+        if start < 230 or struct.unpack_from("<Q", payload, start - 230)[0] != download_size:
+            continue
+        # The media string is followed by its terminator and a 20-byte field.
+        for media_end in range(media_start, min(media_start + 256, len(payload) - 1), 2):
+            if payload[media_end:media_end + 2] == bytes(2):
+                break
+        else:
+            continue
+        try:
+            media_type = payload[media_start:media_end].decode("utf-16le")
+        except UnicodeDecodeError:
+            continue
+        if not re.fullmatch(r"(?:application|audio|font|image|message|model|text|video)/[a-z0-9!#$&^_.+-]+",
+                            media_type, re.IGNORECASE):
+            continue
+        second = media_end + 22
+        if not payload.startswith(identifier, second):
+            continue
+        path_start = payload.find(path_prefix, second + 72, second + 72 + 1024)
+        if path_start >= 0 and payload.startswith(path, path_start):
+            matches.append(media_type.lower())
+    return matches[0] if len(matches) == 1 else None

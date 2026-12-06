@@ -445,3 +445,28 @@ def test_rich_slot_media_descriptor_requires_both_ids_exact_size_and_path():
     assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path + ".bak", identifier, size) is None
     payload[marker + 70] = 0
     assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path, identifier, size) is None
+
+
+def test_rich_slot_descriptor_uses_encoded_media_length_and_first_path():
+    from hxdecode.attachment import corroborate_rich_slot_attachment_media_type
+
+    identifier = bytes(range(1, 73))
+    relative_path = "Files/00/01/Attachments/example.xlsx"
+    media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    size = 4812
+    marker = 400
+    payload = bytearray(1200)
+    payload[:4] = bytes(4)
+    payload[marker - 302:marker - 294] = size.to_bytes(8, "little")
+    payload[marker - 72:marker] = identifier
+    encoded = (media + "\0").encode("utf-16le")
+    payload[marker:marker + len(encoded)] = encoded
+    second = marker + len(encoded) + 20
+    payload[second:second + 72] = identifier
+    path = ("~/" + relative_path + "\0").encode("utf-16le")
+    payload[1000:1000 + len(path)] = path
+
+    assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path, identifier, size) == media
+    other = "~/Files/00/02/Attachments/other.xlsx\0".encode("utf-16le")
+    payload[800:800 + len(other)] = other
+    assert corroborate_rich_slot_attachment_media_type(bytes(payload), relative_path, identifier, size) is None
