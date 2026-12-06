@@ -6315,3 +6315,21 @@ the same extractor. Deduplicating by full payload therefore
 leaves one prefix-zero witness per gap, the same count as for
 the counterexample. Cross-format agreement alone does not
 verify the original message subject.
+
+The disagreeing control has its verified subject seven
+string fields before the Message-ID. Neither subject starts
+with a reply or forward prefix, and prefix normalization
+does not reconcile the disagreement. Both gaps instead have
+an address at that earlier position.
+
+A broader prefix-two blob audit required the same verified
+Message-ID, mailbox root, folder, and both clocks, plus the
+contiguous repeated field. When seven fields before the ID
+is an email address, the rule has 1,350 agreeing known-subject
+messages, zero disagreements, and 18 gaps. The preceding
+address equals the known sender in only 48 controls and one
+gap, so the evidence supports a layout discriminator without
+assigning an address role. Without that address-shaped field,
+there are 1,265 agreements, 24 disagreements, and 59 gaps.
+This separates a promising subject layout from the ambiguous
+one and gives a set to validate for conflicts before import.
