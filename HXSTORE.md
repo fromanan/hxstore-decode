@@ -5421,3 +5421,11 @@ folder target. The root has 13 independently typed mixed members
 across two object types. Its folder and catalog structure is
 verified locally, while a connection to the active mail hierarchy
 remains unverified.
+
+A literal scan across 17,656 completely decoded slots and blobs
+found the missing EFMData basename and full relative path only as
+UTF-16LE in the owning slot. Neither string appeared in UTF-8 or
+in an alternate complete physical source. Exact joins found zero
+matching search observations and zero retained body rows by either
+Internet Message-ID or account and item ID. This rules out another
+complete record carrying the same literal filename in this snapshot.
