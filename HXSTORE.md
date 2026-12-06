@@ -6100,3 +6100,17 @@ additional gap and three known subjects; prefix one matches two
 known subjects. All five known-subject controls disagree with the
 candidate. The original gap is the only record with both prefix
 types. The field positions alone do not validate its subject.
+
+A subject-specific pass checked 12,019 decoded blobs for
+`Subject:`, `Thread-Topic:`, `InternetMessageHeaders`,
+`message/rfc822`, `PR_SUBJECT`, and `PidTagSubject` in ASCII
+and both UTF-16 byte orders. Only `Subject:` occurred.
+All 21 ASCII hits occur in blobs containing HTML, and five
+share an exact ID field with a canonical subject gap. Five
+UTF-16LE hits share an exact ID field with a gap. The UTF-16BE
+search returns the same count and can also match shifted
+UTF-16LE text. Zero ASCII or UTF-16LE hits start the payload
+or a newline-delimited field, and none shares its encoding
+with a literal `Message-ID:` or `Thread-Topic:` marker in
+the same blob. This provides no verified transport subject
+for any gap.
