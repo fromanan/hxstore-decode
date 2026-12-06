@@ -4432,3 +4432,19 @@ The integration requires an independently owned complete mail
 body, a recognized local raster file, and an unambiguous path and
 canonical owner before exposing the bytes. It records the
 physical provenance in `hxstore_inline_attachment_blob_witnesses`.
+
+The missing-file audit found no case-folded basename match among
+the inventoried local attachments for the 14 missing linked files
+or six missing path candidates. Eleven missing linked files have
+an exact attachment ID and a paired full-download response. All
+11 response bodies were redacted, and none had a known HFL
+attachment-ID observation or a retained equivalent file. See
+`explorer_inline_missing_file_download_context` for the
+per-reference download evidence.
+
+A separate issue affected four unmapped inline IDs on one body
+recovered through an alias. The second canonical grouping pass
+had removed the existing body-copy provenance after the preview
+was replaced. A repeat refresh now retains that provenance only
+while the donor remains in the alias group and its complete
+formatted and plain-text bodies still agree with the canonical row.
