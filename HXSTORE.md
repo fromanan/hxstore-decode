@@ -5796,3 +5796,15 @@ population has six agreeing nonzero words at those positions.
 The peer retains its independent 0x0049 catalog link. The
 compact slot therefore connects the indexed 0x00e8 object to
 this catalog-bearing structure, with no verified edge to mail.
+
+### Mail ownership of prefix-six catalog root references
+
+The verified prefix-six catalog ID occurs as a little-endian
+word in 31 complete slots and 66 complete blobs. The blob
+sources comprise 41 prefix-six and 25 prefix-one records.
+None of the 97 sources is a physical mail row, a canonical
+body source, a metadata-to-mail link, or a decoded calendar
+identity source. Two have independently recognized category
+pairs: one slot and one blob. This establishes the scope of
+literal root references in the snapshot without identifying
+a message-level owner.
