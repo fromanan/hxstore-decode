@@ -6760,3 +6760,18 @@ sources, one slot contains the UTF-16LE media type
 contains a literal Content-Transfer-Encoding or
 Content-Disposition header or a multipart/mixed marker.
 The isolated media type supplies metadata without file bytes.
+
+### Repeated attachment ID beside the isolated media type
+
+The `application/octet-stream` marker occurs in one recovered
+0x02b0 mail slot containing the verified Message-ID and one
+attachment path. The exact 72-byte sync attachment ID occurs
+twice, starting 72 bytes before and 70 bytes after the media
+type. The recorded download length occurs as a little-endian
+word 302 bytes before that marker. The path follows the second
+ID, and its file is absent. The slot has no recognized mixed
+attachment section, and the text before the path does not
+have a corroborating filename extension. The independently
+matched IDs and length support preserving the descriptor
+path and media type while the filename and bytes remain
+unavailable.
