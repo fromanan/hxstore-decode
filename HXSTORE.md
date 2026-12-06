@@ -4448,3 +4448,18 @@ had removed the existing body-copy provenance after the preview
 was replaced. A repeat refresh now retains that provenance only
 while the donor remains in the alias group and its complete
 formatted and plain-text bodies still agree with the canonical row.
+
+The same bounded owner layout occurs in a recovered-tail
+prefix-one 0x105f0 slot. Its prefix self ID agrees with the
+physical slot ID, and the existing independent slot witness
+matches the Content-ID, filename, and path in the complete body.
+Its six owner repetitions identify the same local mail record.
+The cache can therefore apply the owner check to a slot as well
+as a blob and records the distinction as `witness_kind`.
+
+A binary raster signature scan covered 12,019 complete blobs,
+5,637 complete or recovered-tail slots, and 5,937 HFL frames.
+It found no PNG, GIF, or WebP signatures and no complete JPEG.
+The JPEG-like bytes occurred outside the unresolved inline
+sources and had no closing JPEG marker. This audit covers raw
+signatures in decoded payloads; other binary encodings remain open.
