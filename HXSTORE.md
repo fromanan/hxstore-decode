@@ -4463,3 +4463,26 @@ It found no PNG, GIF, or WebP signatures and no complete JPEG.
 The JPEG-like bytes occurred outside the unresolved inline
 sources and had no closing JPEG marker. This audit covers raw
 signatures in decoded payloads; other binary encodings remain open.
+
+### Queryable recovery gap totals
+
+The integration summarizes measurable gaps in
+`explorer_recovery_gap_summary` with separate mail scopes and
+units. It includes sender and subject availability, unresolved
+folders, missing recipient metadata and addresses, Reply-To,
+body states, attachment states, and inline and remote image
+resources. Counts are scoped to the current cache snapshot.
+They do not enumerate category assignments or other fields whose
+presence is still unknown. A zero count for a measured field
+does not establish overall completion.
+
+An audit found 51 canonical messages without a sender address,
+including 45 complete 0x03b0 slot bodies. Each of those bodies
+contains an anchored primary Internet Message-ID and two
+distinct standalone addresses, but no verified recipient list
+that assigns their roles. Forty-three primary IDs were absent
+from the typed sync header inventory, and the two linked
+headers had no visible sender address. None of the 45 primary
+IDs appeared in the sync search message inventory. These
+addresses remain role-unverified and are excluded from sender
+recovery.
