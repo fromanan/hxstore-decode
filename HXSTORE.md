@@ -6617,3 +6617,10 @@ The integration preserves the decoded hash and ID agreement
 for each physical slot in
 `hxstore_unclassified_metadata_variants`, joinable to the
 slot inventory by source offset.
+
+Among the 14 embedded IDs with distinct variants, three
+have exactly one index-backed slot, seven have multiple
+index-backed slots, and four have none. The backing links
+verify address, compressed size, and record identity. They
+can distinguish a physical copy but cannot select a unique
+variant for the seven multiply indexed IDs.
