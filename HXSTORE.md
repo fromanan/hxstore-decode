@@ -6639,3 +6639,14 @@ payload length. Eighteen are four bytes short and one is
 seven bytes short. This independently corroborates the
 declared size for those shortfalls and suggests a bounded
 inner payload section for the common layout.
+
+All 19 short slots were checked for recoverable padding inside
+their allocated slot boundary. Sixteen have one byte of slack
+and three have none. Trying the in-slot byte where available
+produces zero valid extensions to the inner declared boundary.
+No complete decoded slot or sequential blob has the same
+embedded ID and matching declared payload length. The typed
+reference still decodes in all 19 available prefixes, and all
+19 link to verified canonical owners. Eighteen also have a
+target that decodes completely. These links preserve ownership
+while the short physical records remain marked incomplete.
