@@ -5895,3 +5895,13 @@ the reply's local recipient list and the target sender, agrees
 in neither pair. The two pairs also have distinct conversation
 keys. These checks supply no independent conversation edge
 beyond the physical reference already exposed in Cache details.
+
+### Additional copy checks for the three search-only candidates
+
+The three exact account and Internet Message-ID body candidates
+all agree with their search headers on attachment, replied, and
+forwarded flags. None agrees on reported size or local send time.
+The search rows have no comparable receive time. The sync action
+inventory contains no action for either item ID in any of the
+three pairs, including no recorded move connecting their different
+folders. These checks add no verified body-copy relationship.
