@@ -6607,3 +6607,13 @@ as a little-endian word at any byte position, and none passes
 the repeated root-scoped reference decoder. This rules out the
 known account-root framing for these slots. Reciprocal
 metadata references retain their separate physical evidence.
+
+The 309 slots with corroborated embedded IDs represent 55
+distinct IDs and 309 distinct decoded payloads. Fourteen IDs
+have multiple payload variants; ten also vary in length.
+Removing trailing padding zeros does not collapse any of the
+variants. The other six slots lack a corroborated embedded ID.
+The integration preserves the decoded hash and ID agreement
+for each physical slot in
+`hxstore_unclassified_metadata_variants`, joinable to the
+slot inventory by source offset.
