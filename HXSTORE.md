@@ -5542,3 +5542,16 @@ Message-ID join without item scoping also yielded zero
 address-bearing peers. The latest history remains nine
 redacted and zero visible or omitted observations for these
 items.
+
+### Alternate physical sources for the two remaining To gaps
+
+Both gaps have verified Internet Message-IDs and observed item
+IDs. There are zero same-item physical mail peers and zero
+other mail rows listing either ID even as a candidate. Each
+retained sync history has one redacted and zero visible recipient
+observations. A literal scan of complete physical payloads
+nevertheless found two extra blobs carrying a gap's exact ID as
+a standalone field. One is prefix two with closed HTML and four
+standalone addresses. The other is prefix one with no closed
+HTML and 27 standalone addresses. These sources warrant a
+role and ownership comparison before any address is assigned.
