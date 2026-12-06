@@ -105,6 +105,28 @@ def decode_prefix_two_mail_subject(
         )
         if not (leading_mail_layout or later_mail_layout):
             return None
+    return _decode_contiguous_prefix_two_title(payload, fields, pos)
+
+
+def decode_prefix_two_dual_id_subject(
+    payload: bytes, message_id: str, network_id: str, *, strings: list[str] | None = None,
+) -> str | None:
+    """Read the leading subject layout whose primary ID follows a second Internet ID."""
+    if payload[:4] != b"\x02\0\0\0" or not network_id:
+        return None
+    fields = extract_utf16le_strings(payload) if strings is None else strings
+    if (fields[:1] != ["IPM.Note"] or fields[2:3] != [network_id]
+            or fields.count(network_id) != 1 or fields.count(message_id) != 1):
+        return None
+    pos = fields.index(message_id)
+    if (pos not in (8, 10) or pos + 3 >= len(fields)
+            or not message_id_candidates([fields[pos - 1]])
+            or not all(_ENVELOPE_ADDRESS.fullmatch(fields[index]) for index in range(4, pos - 2, 2))):
+        return None
+    return _decode_contiguous_prefix_two_title(payload, fields, pos)
+
+
+def _decode_contiguous_prefix_two_title(payload: bytes, fields: list[str], pos: int) -> str | None:
     subject = fields[pos + 2]
     if not subject.strip() or subject != fields[pos + 3] or message_id_candidates([subject]):
         return None

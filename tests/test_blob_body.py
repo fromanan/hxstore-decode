@@ -428,3 +428,24 @@ def test_prefix_two_leading_mail_layout_rejects_shifted_subject_boundary():
     assert decode_prefix_two_mail_subject(encoded(fields), identity, network_id=network_id) == "Verified title"
     assert decode_prefix_two_mail_subject(encoded(["Earlier title", *fields]), identity, network_id=network_id) is None
     assert decode_prefix_two_mail_subject(encoded(fields), identity, network_id="different") is None
+
+
+def test_prefix_two_dual_id_subject_requires_the_verified_primary_and_network_ids():
+    from hxdecode.blob_body import decode_prefix_two_dual_id_subject
+
+    primary = "<primary@example.test>"
+    other = "<other@example.test>"
+    network = "12345678-90ab-1234-5678-90abcdef1234"
+    head = ["IPM.Note", "Context", network, "Display name", "one@example.test", "One"]
+    tail = ["Marker", other, primary, "Marker", "Verified title", "Verified title"]
+
+    def encoded(parts):
+        return b"\x02\0\0\0" + ("\0".join(parts) + "\0").encode("utf-16le")
+
+    for extra in ([], ["two@example.test", "Two"]):
+        fields = head + extra + tail
+        assert decode_prefix_two_dual_id_subject(encoded(fields), primary, network) == "Verified title"
+        assert decode_prefix_two_dual_id_subject(encoded(fields), other, network) is None
+        assert decode_prefix_two_dual_id_subject(encoded(fields), primary, "wrong") is None
+    assert decode_prefix_two_dual_id_subject(encoded(head + ["invalid address", "Two"] + tail),
+                                             primary, network) is None
