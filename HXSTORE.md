@@ -5343,3 +5343,14 @@ and neither peer contains the reply's record ID. This is evidence
 of a directional physical reference. The exact semantic role of the
 reference still requires controls before it can drive conversation
 grouping.
+
+The cached automatic-reply pairs also share the immediate framing
+of each of the eight reference words. All 16 word-centered 28-byte
+windows appear in their respective target slots. However, neither
+target contains all eight words at the same relative spacing as its
+reply, and neither contains an exact copy of the enclosing 244-byte
+block. The reply-side reference group is therefore distinct from
+the observed occurrences in the target. No third slot identifies
+either target through its decoded metadata reference field. The
+shared framing corroborates the physical record identity but leaves
+the semantic relationship unclassified.
