@@ -4512,3 +4512,22 @@ The cache now includes these two links under
 `local_header_and_closed_partial_slot_body`. The trailing
 physical bytes remain unrecovered, and the addresses near the
 header class marker remain role-unverified.
+
+### Attachment download gap evidence
+
+The attachment gap audit covers 48 unavailable descriptors on
+cached messages and 1,134 on header-only messages. Each has
+a paired full-download observation, and no response exposes
+visible payload bytes. None has an exact retained file or an
+exact HFL attachment-ID observation in the current cache.
+Matching the full-download size and both local file timestamps
+to within one second produced no paths for canonical mail.
+Six header-only descriptors had candidates, all already linked
+to cached mail. No independent same-item evidence ties those
+paths to the missing descriptors. The verified sender-gap
+headers also supplied no attachment reference rows.
+
+The `explorer_attachment_gap_evidence` view records the per-item
+download state, size-and-time candidate counts, whether those
+paths are already linked, and exact retained and HFL coverage.
+These are observations rather than attachment assignments.
