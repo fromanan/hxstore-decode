@@ -6724,3 +6724,14 @@ paths with the same case-insensitive basename. Eleven of the
 full download observation, with zero visible payloads. The
 six missing candidate files remain without verified byte
 ownership. No file was opened or requested from Outlook.
+
+### Local HTTP cache check for remote message images
+
+The reading pane inventory contains 3,084 remote image
+references. The active Outlook profile and Outlook sandbox
+cache and WebKit directories contain no recognized HTTP
+network-cache files. A schema-only, immutable SQLite read
+checked three profile databases and six WebKit databases.
+None contains a recognized HTTP response-cache table.
+This pass found no local response bytes to associate with
+the remote image references. It made zero remote requests.
