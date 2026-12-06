@@ -4545,3 +4545,14 @@ exact confirmed identifier appears only at that position,
 while preserving independently observed subject metadata and
 the identifier itself. Two Internet Message-ID strings also
 occurred elsewhere in their source and remain ambiguous.
+
+The subject recovery pass found 17 complete cached messages
+with a missing subject and an agreeing title in corroborated
+quoted headers. The quoted-envelope decoder independently
+checks the account, conversation, thread, exact sent minute,
+and the prefix of the quoted body against the known body
+before it accepts a quote for a cached item. The cache uses
+only a single agreeing explicit subject that differs from
+the known message IDs. Existing subjects take precedence.
+The recovery and corroborating quote count are queryable in
+`explorer_quoted_subject_recovery`.
