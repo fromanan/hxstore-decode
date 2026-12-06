@@ -6712,3 +6712,15 @@ complete slot with the same ID and declared length, but the
 decoded prefixes differ. No identical extending copy was
 found. Eight mismatched slots already supply a canonical
 body, and 19 preserve a verified metadata-owner reference.
+
+### Filesystem recheck of unresolved rendered Content-IDs
+
+The 20 unresolved rendered IDs have 20 distinct observed or
+candidate local paths. All 20 paths resolve within the active
+profile and have an existing parent directory. None holds a
+file, and the local attachment inventory has zero alternative
+paths with the same case-insensitive basename. Eleven of the
+14 missing linked files have an exact attachment ID and a
+full download observation, with zero visible payloads. The
+six missing candidate files remain without verified byte
+ownership. No file was opened or requested from Outlook.
