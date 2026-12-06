@@ -565,6 +565,14 @@ def _extract_cocoa_median(data: bytes) -> datetime | None:
 _TEXT_EMAIL_RE = re.compile(r"[\w.+-]+@[\w.]+\.\w{2,6}")
 
 
+def suppress_identifier_subject(strings: list[str], subject: str, *confirmed_ids: str | None) -> str:
+    """Reject a fallback subject when the string is the anchored message identifier."""
+    if not subject or subject not in confirmed_ids or strings.count(subject) != 1 or "IPM.Note" not in strings:
+        return subject
+    marker = strings.index("IPM.Note")
+    return "" if strings[marker + 2:marker + 3] == [subject] else subject
+
+
 def _extract_subject_from_sequence(strings: list[str]) -> str:
     """Extract subject from a string sequence: msg_ids... -> body_preview -> subject."""
     pos = 0

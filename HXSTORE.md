@@ -4531,3 +4531,17 @@ The `explorer_attachment_gap_evidence` view records the per-item
 download state, size-and-time candidate counts, whether those
 paths are already linked, and exact retained and HFL coverage.
 These are observations rather than attachment assignments.
+
+### Message identifiers displayed as subjects
+
+An audit found 776 canonical rows whose displayed subject was
+an exact independently observed network message ID, plus 45
+whose subject equaled the confirmed Internet Message-ID. The
+fallback selected the string two positions after the first
+IPM.Note marker. All 776 network IDs and 43 of the Internet
+Message-IDs occurred only once in their source's decoded
+strings. The decoder now suppresses that fallback when the
+exact confirmed identifier appears only at that position,
+while preserving independently observed subject metadata and
+the identifier itself. Two Internet Message-ID strings also
+occurred elsewhere in their source and remain ambiguous.

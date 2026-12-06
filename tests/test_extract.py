@@ -123,3 +123,14 @@ def test_rich_external_body_recipient_runs_are_bounded_and_distinct(monkeypatch)
     assert tuple(map(len, decode(0x02B0, data, (2, 2)))) == (2, 2)
     assert decode(0x02B0, data[:-1], (2, 2)) == ()
     assert decode(0x02B0, data, (2, 3)) == ()
+
+
+def test_identifier_subject_requires_the_confirmed_id_at_the_fallback_position():
+    from hxdecode.extract import suppress_identifier_subject
+
+    network = "00000000-0000-0000-0000-000000000001"
+    strings = ["IPM.Note", "Normal", network, "Other field"]
+    assert suppress_identifier_subject(strings, network, network) == ""
+    assert suppress_identifier_subject(strings, network, None) == network
+    assert suppress_identifier_subject(strings + [network], network, network) == network
+    assert suppress_identifier_subject(["IPM.Note", network, "Topic"], network, network) == network
