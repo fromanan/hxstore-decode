@@ -5830,3 +5830,13 @@ without supplying another label. None of the catalog pairs meets
 the separate mailbox-GUID pair framing. The label-adjusted
 placement corroborates the existing six local catalog mappings
 but provides no crosswalk to the redacted master IDs.
+
+The category catalog blob contains 12 occurrences of the parser's
+entry length marker. Six have a valid positive, even label byte
+length and all six pass the remaining length, tail, and nonzero
+ID-pair checks. The other six fail the length check. Separately,
+none of the 12 extra shared-prefix positions begins a printable
+UTF-16LE string recognized by the string extractor within 48
+bytes, and none has a nearby category pair with the mailbox
+framing. The alternate regions therefore yield no additional
+label through either of the verified entry layouts.
