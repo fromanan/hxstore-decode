@@ -6023,3 +6023,15 @@ category-filter, category-refiner, category-ID list, or item
 category field markers in UTF-8, UTF-16LE, or UTF-16BE.
 This rules out these literal search representations in the
 decoded snapshot and leaves the diagnostic-redacted queries open.
+
+### Standalone IDs from the sync-only headers in physical records
+
+A scan tested all 1,523 distinct sync-only Internet Message-IDs
+against standalone UTF-16LE fields in decoded slots, blobs,
+and available incomplete prefixes. Nine IDs occur in 12
+complete sources. Six sources contain closed HTML. Five of
+those already have canonical owners. The sixth has identical
+HTML to a cached body and matches its complete item's folder
+bridge and clocks. The sync-only item sharing that ID already
+has the independently verified cross-item body copy. The
+literal scan therefore adds no newly recoverable sync-only body.
