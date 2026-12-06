@@ -4877,3 +4877,12 @@ headers with raw tag 322. The 72 references to 36 untyped IDs use
 three other tags: 213 (26), 246 (44), and 260 (2). Those tags
 distinguish these observations from the known folder and message
 header controls. Their object semantics remain unverified.
+
+Each of the 15 untyped IDs carrying tag 246 occurs in physical
+sources linked to exactly one canonical message. Fourteen of the
+messages have independent sync item IDs. Tag 246 occurs in typed
+message headers, rich bodies, and metadata slots. None of its
+frame sources carries a known category pair. No tag 213 or 260
+target had an independently mail-linked frame source. The cache
+exposes the unique source-to-message context separately from the
+referenced object's type or ownership.
