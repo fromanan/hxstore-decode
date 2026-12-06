@@ -5840,3 +5840,10 @@ UTF-16LE string recognized by the string extractor within 48
 bytes, and none has a nearby category pair with the mailbox
 framing. The alternate regions therefore yield no additional
 label through either of the verified entry layouts.
+
+The refreshed exact-token scan included all 13 redacted master
+category identities in UTF-8, UTF-16LE, and UTF-16BE. It found
+zero matches across 5,674 slot payloads and prefixes, 12,019
+complete blobs, seven exact-length overlapping blobs, and six
+readable incomplete blob prefixes. The observed diagnostic
+values supply no direct crosswalk to the decoded catalog data.
