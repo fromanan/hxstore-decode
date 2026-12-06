@@ -4556,3 +4556,20 @@ only a single agreeing explicit subject that differs from
 the known message IDs. Existing subjects take precedence.
 The recovery and corroborating quote count are queryable in
 `explorer_quoted_subject_recovery`.
+
+### Subjects from matched batch preview entries
+
+The decoded 0x106f0 batch entries provide 132 exact
+Internet Message-ID observations for 129 complete cached
+messages without subjects. Every entry has a normalized
+preview of at least 40 characters matching the beginning
+of the complete body. Seventy-nine observations for 76
+messages also have the same typed folder and root in the
+timestamp-anchored member envelope. The accepted members
+agree on one repeated subject per message. The importer
+requires a unique canonical Internet Message-ID and those
+body and folder checks before filling a missing subject.
+It preserves the source slot, member offset, and number of
+agreeing observations in `explorer_batch_subject_recovery`.
+Batch sender addresses and timestamps are not used to
+replace the canonical sender or timestamps in this path.
