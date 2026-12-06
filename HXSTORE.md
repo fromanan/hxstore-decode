@@ -5331,3 +5331,15 @@ record in the mailbox root occurs within one minute of either
 reply. These pairs are candidates for the messages that triggered
 the automatic replies. The peers' clocks do not establish when
 the replies themselves were sent or received.
+
+A read-only decode of both compact replies found the candidate peer's
+little-endian physical record ID repeated eight times inside each
+reply slot. Each slot has exactly one out-of-office class marker.
+In both layouts the peer ID occurs at byte offsets +379, +399, +427,
++447, +475, +495, +571 and +591 relative to that marker. The ID is
+distinct from the reply's own record ID and its folder reference.
+Neither peer's Internet Message-ID appears in the reply payload,
+and neither peer contains the reply's record ID. This is evidence
+of a directional physical reference. The exact semantic role of the
+reference still requires controls before it can drive conversation
+grouping.
