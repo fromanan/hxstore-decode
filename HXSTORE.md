@@ -6788,3 +6788,16 @@ previous exact links. The rich descriptor supplies media
 types for 1,809 verified paths. The 48 canonical file gaps
 now include 34 linked paths with absent bytes and 14
 downloads with unverified paths.
+
+### Filenames in rich attachment descriptors
+
+In the verified rich descriptors, the NUL-delimited filename
+immediately precedes the exact path. It must be a basename
+with the same extension as the path. That rule matches all
+1,688 independently decoded filenames in the control set.
+It supplies one agreeing filename for each of 96 previously
+unnamed attachments: 80 with available bytes and 16 with
+missing files. Twenty-five other descriptor paths do not
+have a corroborated adjacent filename. The integration uses
+the rich filename only when the typed section has no name
+and eligible copies agree.
