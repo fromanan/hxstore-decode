@@ -6860,3 +6860,13 @@ for those previews. The out-of-file level-zero address observations
 described earlier are raw index evidence and are outside that
 index-link join. Neither complete local bodies nor retained bodies
 have a matching hash for any of the 50 previews.
+
+Of the 47 distinct preview body pointers, none matches an inventoried
+slot or blob record ID, including failed slot decodes, a verified index
+link, or any of the three ID fields in the prefix-one index entries.
+The two level-zero targets are beyond the current store size. A third
+pointer matches an ordinary index ID word, but its address was rejected
+as `address_not_decoded` with zero verified alternate candidates. Its
+address is within a complete, nonzero page with no inventoried slot or
+blob starting anywhere in that page. This is a physical lead for further
+decoding, without verified body bytes or a verified object identity.
