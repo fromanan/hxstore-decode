@@ -5436,3 +5436,16 @@ blobs. None contained the external body's path, basename, Internet
 Message-ID, or network message ID in UTF-8 or UTF-16LE. Seven
 incomplete blobs expose no decoded prefix. The result is limited to
 the available bytes and leaves those opaque regions open.
+
+### Preview candidates in incomplete record prefixes
+
+The 37 length-mismatched slot prefixes and six readable incomplete
+blob prefixes contain zero exact UTF-8 or UTF-16LE matches for the
+48 verified Internet Message-IDs or 48 observed network IDs of
+preview-only messages. Of 50 excerpts long enough for literal
+comparison, six occur in 18 slot and preview pairs whose prefixes
+contain closed HTML. All 18 agree on extracted sender, mailbox
+root and folder. None agrees on display time, and none shares
+either verified ID. The literal text can survive outside the
+extracted message body. These pairs therefore do not supply an
+ownership-verified body for any of the previews.
