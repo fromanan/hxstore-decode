@@ -5675,3 +5675,17 @@ lack a verified event link. None of the 34 ID fields supplies a
 validated adjacent interval through the current clock decoder.
 This establishes calendar ownership for six bodies through their
 metadata links and leaves the other bodies unassigned.
+
+### Local identity of the remaining calendar HTML records
+
+The 11 records without verified event links have 12 distinct full
+GlobalObjectIds. None matches a retained calendar event observation,
+a verified local event link, or a mail-to-calendar candidate. Two
+have exception dates and share a clean identifier with the local
+calendar ID inventory, but neither resolves to a retained series
+or an exact exception event. All 11 have at least one separate
+physical witness carrying the same full ID. The matching sources
+include 35 decoded blobs and records in six slot formats in
+addition to 0x0190. Only two of the 11 records gain a candidate
+interval from these witnesses. The exact IDs verify local calendar
+context without supplying the missing event ownership.
