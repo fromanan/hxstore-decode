@@ -5354,3 +5354,17 @@ the observed occurrences in the target. No third slot identifies
 either target through its decoded metadata reference field. The
 shared framing corroborates the physical record identity but leaves
 the semantic relationship unclassified.
+
+### Physical category controls from linked calendar events
+
+The verified local-to-sync calendar links provide 29 distinct
+physical-source and category pairs across 15 blobs and 14 slots.
+The category token from each corresponding sync observation is
+absent from its decoded source bytes in both UTF-8 and UTF-16LE.
+None of the 29 sources appears in the physical category-pair
+candidate inventory, even without requiring the same category ID.
+The typed sync field and the exact event identity establish the
+calendar assignment. The presence of the known physical category
+framing is not required for a verified event link. Conversely, its
+absence from mail sources cannot rule out a separate representation
+of mail category assignments.
