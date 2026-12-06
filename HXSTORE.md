@@ -5967,3 +5967,15 @@ points to the exact original physical slot, but carries neither
 Internet Message-ID nor the external path. No mixed-header body
 pointer names that original slot. The corroborated metadata
 address supplies no additional primary-ID evidence.
+
+### Physical copies of the two Message-ID-less automatic replies
+
+A read-only scan found 27 complete records carrying the UTF-16LE
+out-of-office marker. For each of the two automatic replies
+without an ID, exactly one separate decoded blob agrees on the
+topic, sender and bounded display clock. Each also contains the
+corresponding reply's physical record ID once. Neither copy
+contains a standalone Internet Message-ID or closed HTML, and
+neither is a separate canonical mail row. These copies
+corroborate the recovered envelope fields without supplying
+the missing IDs.
