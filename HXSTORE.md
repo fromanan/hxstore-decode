@@ -6840,3 +6840,12 @@ target reaches an additional bridged folder through the decoded
 local-to-alternate ID links, checked in both directions. The 16
 messages are verified folder members, with no per-item evidence
 connecting them to a candidate category pair.
+
+All 16 canonical members of the bridged folder have immutable item
+IDs. In a read-only SQLite check, none appears in the decoded HFL
+item observations. None of the category-pair observations shares
+a frame with those items or a request GUID with an HFL or sync-request
+observation of those items. Across all HFL category observations,
+the 73 bounded hits are the known fixed-field collision. The four
+unbounded hits lack any item context in the same frame or under the
+same request GUID.
