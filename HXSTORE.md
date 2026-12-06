@@ -5633,3 +5633,10 @@ Message-ID, or closed HTML. None of the referring records has
 a canonical metadata-body link. This establishes a reciprocal
 physical relationship with a repeatable layout and leaves its
 object semantics open.
+
+The bounded back-reference decoder matches 49 of 1,703
+physical 0x0190 slots. Nine of the 49 also have a forward
+reference that independently resolves to the exact physical
+slot. A repeated value alone is a candidate peer ID. It must
+be joined to a uniquely resolved forward reference before
+being reported as a reciprocal edge.
