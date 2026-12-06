@@ -6896,3 +6896,12 @@ previews had a confirmed Internet Message-ID, with zero exact
 occurrences in their respective reverse-reference payloads in UTF-8,
 UTF-16LE, or UTF-16BE. The body pointer remains the only observed
 connection in these records.
+
+### Subject gaps and alternate physical copies
+
+The separate cache has 113 canonical blank subjects, 80 with sync
+item IDs. None has a nonempty subject from an exact account/item
+join to a sync header or quoted sync header. One canonical message
+has a nonempty generic title in a physical alias, but the entire
+value is email-address-shaped and the alias has no sync item ID.
+That value supplies no independent evidence for a subject field.
