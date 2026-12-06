@@ -5604,3 +5604,18 @@ the Content-Transfer-Encoding, DKIM-Signature, and X-MS-Exchange
 markers. All counts were zero. These checks cover literal
 headers in the decoded bytes and leave structured properties
 and other encodings open.
+
+### Unclassified prefix-one 0x0190 variants
+
+The refreshed inventory has 1,703 slots of format 0x0190.
+There are 1,388 typed metadata references, of which 1,345
+resolve to canonical body owners. The remaining 315 slots
+have 57 distinct local IDs and all decode as prefix one.
+The repeated self-ID checks pass in 309 slots. None passes
+the current typed metadata-reference decoder or contains
+unique closed HTML. Seventy-nine have exact-address index
+links. None shares its local ID with decoded mail, the
+verified local folder members, or the typed mixed-root
+members. Nine slots do share a local ID with a target named
+by a typed metadata reference. These are the first unresolved
+variants to compare against the referring record layouts.
