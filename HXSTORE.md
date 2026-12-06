@@ -5177,3 +5177,17 @@ equal their respective numeric IDs, so they do not supply an
 independent color crosswalk for the redacted master entries.
 No additional master label or mail category assignment was
 recovered from these catalog comparisons.
+
+### Mailbox-GUID framing around category candidates
+
+A read-only scan checked for the four-byte mailbox delimiter
+immediately followed by a known mailbox GUID in complete decoded
+slot and blob payloads. No such sequence occurred in 8,638
+physical sources verified as mail, body, or message headers.
+The 9,018 other sources contained 1,616 occurrences. Of these,
+34 have the complete known category pair and its validated
+mailbox framing. Another 57 carry a known category word only
+on the trailing side of the candidate pair. None of those
+57 occurs in a verified mail source. The scan covers the
+observed mailbox framing and leaves alternate representations
+of mail category assignments open.
