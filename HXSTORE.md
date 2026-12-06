@@ -5053,3 +5053,14 @@ header can carry other IDs, so whole-record uniqueness alone
 would miss these cases. The six remaining sources are
 `0x106f0` preview batches and lack the equivalent typed leading
 header evidence. Their IDs remain unresolved by this rule.
+
+The six remaining linked `0x106f0` batches have a distinct
+corroboration path. The linked body's primary ID occurs exactly
+once in the batch, in the first contiguous mail envelope. Three
+are two printable runs after the class marker and three are
+three runs after it. The batch, complete body, and canonical
+folder agree on account root and folder. The two physical
+records separately decode the same display, send, and receive
+timestamps. The integration preserves the body ID only after
+all of these checks and exact agreement with the cached HTML.
+No other member ID is promoted.
