@@ -6061,3 +6061,11 @@ No disagreement or agreeing control in this group has an
 explicit observed In-Reply-To field. The higher overall
 agreement is dominated by a different source group, so it
 cannot justify backfilling these inline subjects.
+
+All 597 matches in the inline-slot group have the same contiguous
+UTF-16LE envelope structure, including all seven disagreements.
+Comparing the exact 12 bytes immediately before and after the
+envelope yields 586 distinct signatures. None of the signatures
+shared by missing-subject copies also appears in a known-subject
+control. Exact surrounding bytes therefore provide no validated
+selector for filling these 527 gaps.
