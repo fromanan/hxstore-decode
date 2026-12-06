@@ -6443,3 +6443,19 @@ verified Internet Message-ID, and the extracted title.
 Two also have matching prefix-one copies. No known-subject
 original-slot control passes this branch in the current cache,
 so the 22 are tracked separately from the verified blob import.
+
+### Remaining mixed-format subjects and body blobs
+
+Thirty-six subject gaps in canonical 0x10013 messages have
+linked prefix-two body blobs, all containing the verified
+Internet Message-ID. Each yields a title through the generic
+extractor, but none passes the verified subject decoders.
+In the prevailing variant the second mail-class marker sits
+two fields before the primary ID. Thirty-five gaps have a
+contiguous repeated field immediately after that ID. Of those,
+20 also have a prefix-zero copy matching the verified ID,
+mailbox, folder, and both clocks. Its extracted text differs
+from both the field immediately before the primary ID and the
+repeated field after it. The other 15 have no such prefix-zero
+witness. The body links are verified, while these title
+candidates still conflict across layouts.
