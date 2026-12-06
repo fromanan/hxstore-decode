@@ -4711,3 +4711,20 @@ a visible or directly decoded recipient list. The recipient-history
 coverage table has no entry for these items. These counts distinguish
 recipient metadata gaps from body availability and leave role-specific
 physical layouts and alternate representations open.
+
+### Attachment download gaps and same-time file ownership
+
+The current canonical cache has 48 unavailable attachment descriptors:
+30 have a verified path whose file is absent and 18 have no verified
+path. Each has a full-download observation whose payload was redacted.
+There is no exact retained file, HFL attachment identity observation,
+or same-size file with both timestamps within one second of the
+download for these 48 descriptors.
+
+The header-only cache has 1,134 unavailable descriptors. Six have
+same-size, same-time file candidates. The 14 distinct candidate paths
+all have a verified owner in the same account with a different
+immutable item ID. This rules out promoting those matches on size and
+time alone. The download records do not expose bytes for comparison,
+and these observations cannot establish whether two attachments had
+identical content.
