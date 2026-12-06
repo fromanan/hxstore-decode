@@ -4685,3 +4685,16 @@ items. The cache currently has 142 calendar category links, which
 provide positive evidence for calendar decoding. Message category
 assignment remains unverified, including the possibility that mail
 uses a different field encoding.
+
+### Reply-To physical positive control
+
+The current cache has one item whose Reply-To was recovered through a
+verified token mapping and nine with an unresolved address. No
+canonical item has a directly visible sync Reply-To address in this
+snapshot. The one positive control's address equals its sender address
+and occurs in the decoded physical sources. This occurrence cannot
+identify a distinct Reply-To field: the known sender was also present
+in the verified physical sources for all nine unresolved messages
+(21 decoded sources). None of the ten recovered HTML bodies contained a
+mailto reference. These checks leave role-specific binary layouts open
+and supply no address recovery for the nine unresolved items.
