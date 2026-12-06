@@ -6650,3 +6650,15 @@ reference still decodes in all 19 available prefixes, and all
 19 link to verified canonical owners. Eighteen also have a
 target that decodes completely. These links preserve ownership
 while the short physical records remain marked incomplete.
+
+The sole incomplete target among these links is the same
+prefix-three mail slot that decodes nine bytes short. Its
+available bytes contain the closed HTML already used by the
+viewer. There is no separate physical body source for that
+canonical row, and neither blob carrying its Message-ID
+contains matching closed HTML. The referring metadata slot
+contains no standalone address or Internet Message-ID. The
+same address and HTML scan across all nine metadata slots
+linked to sender-gap messages yields zero hits. These
+references verify ownership without adding sender or body
+bytes for the short target.
