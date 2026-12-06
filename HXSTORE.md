@@ -6587,3 +6587,11 @@ sender extractor in a different copy. Neither intersection
 establishes a Reply-To role. The sole recovered Reply-To
 control equals its verified From address, so it cannot
 independently validate a field position for Reply-To.
+
+Neither of the two remaining To gaps is referenced by a cached
+reply with the exact observed In-Reply-To value. In the same
+observed account, zero parsed quoted headers match either
+message's sent minute, even before requiring the sender,
+subject, or a visible To field. The 17 newly recovered
+prefix-three senders provide only one observed sync item ID;
+they do not add a role-bearing To list for either gap.
