@@ -6472,3 +6472,14 @@ in the rendered or recovered body for seven gaps. The repeated
 value appears in neither body representation for all 31.
 This separates the identifier placeholder from the unresolved
 repeated field without establishing that field's role.
+
+All 31 gaps are single-member explorer conversations, so no
+canonical conversation peer supplies a verified title. Requiring
+an exact contiguous mail marker, intervening field, primary ID,
+and repeated text in both prefix-zero and prefix-two copies
+finds five gaps with the same single value. The cross-format
+match also requires the exact mailbox, folder, both clocks,
+and the observed network ID in the prefix-two copy. There are
+zero known-subject controls with the same dual-layout match.
+This confirms shared text across physical layouts without
+verifying its subject role.
