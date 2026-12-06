@@ -6992,3 +6992,13 @@ The compressed length is 3,552 bytes and the index span is
 The physical compressed payload ends on a slot boundary, so
 there are zero bytes of in-slot slack to test as a continuation.
 The index evidence gives no additional bytes for this decode.
+
+Across all 194 inventoried 0x102f0 slots, the inner length rule
+observed in 0x0190 does not apply: the word at offset four plus
+eight matches neither the decoded length nor outer declaration
+in any slot. A bounded check of little-endian 2-, 4-, and 8-byte
+words in the first 128 decoded bytes found no position and
+constant adjustment within 64 bytes supported by more than
+two of the 192 complete controls. This excludes that specific
+short-header length pattern for the two incomplete 0x102f0
+slots, leaving other encodings and offsets open.
