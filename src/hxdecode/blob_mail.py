@@ -95,10 +95,15 @@ class PrefixFiveMeetingBody:
     sender_witness: MeetingSenderWitness | None = None
 
 
-def decode_prefix_five_meeting_body(payload, record_id):
+def decode_prefix_five_meeting_body(payload, record_id, *, slot_format=None):
     """Decode the envelope and closed HTML of a referenced prefix-five meeting body."""
-    if not payload.startswith(b"\x05\0\0\0") or decode_repeated_blob_record_id(payload) != record_id:
+    if not record_id or not payload.startswith(b"\x05\0\0\0"):
         return None
+    if decode_repeated_blob_record_id(payload) != record_id:
+        if slot_format != 0x05B0 or len(payload) < 111 or payload[10:15] != bytes(5):
+            return None
+        if any(struct.unpack_from("<I", payload, offset)[0] != record_id for offset in (39, 59, 67, 87, 107)):
+            return None
     strings = extract_utf16le_strings(payload)
     ids = message_id_candidates(strings)
     message_class = meeting_message_class(strings)

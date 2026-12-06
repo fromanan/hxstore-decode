@@ -188,6 +188,12 @@ def test_prefix_five_meeting_body_requires_matching_repeated_record_id(monkeypat
     strings[18] = "Conflicting label"
     assert blob_mail.decode_prefix_five_meeting_body(payload, 123).sender_witness is None
     assert blob_mail.decode_prefix_five_meeting_body(payload, 456) is None
+    payload[14] = 0
+    assert blob_mail.decode_prefix_five_meeting_body(payload, 123) is None
+    assert blob_mail.decode_prefix_five_meeting_body(payload, 123, slot_format=0x05B0) is not None
+    assert blob_mail.decode_prefix_five_meeting_body(payload, 123, slot_format=0x02B0) is None
+    assert blob_mail.decode_prefix_five_meeting_body(payload, 456, slot_format=0x05B0) is None
+    payload[14] = 1
     payload.extend(b"<html>conflicting copy</html>")
     assert blob_mail.decode_prefix_five_meeting_body(payload, 123) is None
 

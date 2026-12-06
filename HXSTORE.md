@@ -4943,3 +4943,11 @@ independent folder agreement but fails the complete meeting decoder.
 The 13 validated bodies are candidates for a scoped import with
 physical and folder provenance. Body equality alone does not resolve
 the identities of the other 16.
+
+The remaining complete `0x05B0` meeting slot preserves all five
+repetitions of its outer slot ID, at offsets 39, 59, 67, 87, and
+107. Its byte at offset 14 is zero, unlike the one used to
+validate blob identity. The decoder now accepts that zero form
+only for typed `0x05B0` slots, with all five copies agreeing.
+The unique message ID, closed HTML, three timestamps, and
+independent folder-section agreement remain required for import.
