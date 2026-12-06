@@ -5076,3 +5076,15 @@ root and folder. The cache records the peer offsets in
 `explorer_local_id_physical_witnesses`. These witnesses support
 the distinct later ID without adding new canonical mail or
 assigning a parent relationship to the earlier ID.
+
+### Internet Message-IDs in additional rich slot formats
+
+The same anchored and paired ID layouts recur in complete local
+mail slots outside format `0x02B0`. Applying the established
+checks to `0x03B0`, `0x0360`, `0x30FF1`, and `0x310F4`
+yielded 33 additional IDs without withdrawing prior recoveries.
+For a paired envelope, the cached candidate list may preserve
+both fields or just the later field. The raw pair must still be
+complete and the later value must satisfy the existing uniqueness
+and peer checks. The added records consist of three singly anchored
+IDs and 30 primary IDs in independently corroborated pairs.
