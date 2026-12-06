@@ -5088,3 +5088,13 @@ both fields or just the later field. The raw pair must still be
 complete and the later value must satisfy the existing uniqueness
 and peer checks. The added records consist of three singly anchored
 IDs and 30 primary IDs in independently corroborated pairs.
+
+### Local IDs in complete inline meeting slots
+
+Ten older inline meeting rows lacked a verified Internet Message-ID
+even though their complete slots pass the prefix-five decoder.
+The repeated self-ID, meeting class, closed HTML and account
+folder agree with the existing canonical row. Their previously
+listed single candidate is now preserved as a typed local
+identity. A length-mismatched meeting slot and a slot that fails
+the full envelope check remain outside this recovery.
