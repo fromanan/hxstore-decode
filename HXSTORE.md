@@ -7024,3 +7024,12 @@ physical sources, but both IDs also have conflicting interval
 candidates and neither has an exception date on those
 observations. Keep those intervals as candidates rather than
 promoting either interval to an event instance.
+
+The current interval view has 12 candidates across four full
+Global Object IDs. Two candidates share one full ID with
+synced event observations. Both agree with an observed event
+duration, but neither starts on the same UTC weekday or
+at the same UTC time of day as any observation for that ID.
+No candidate matches both synced endpoints. Duration
+agreement alone leaves the local timestamp fields' event
+semantics unverified.
