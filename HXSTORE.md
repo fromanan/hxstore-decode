@@ -4728,3 +4728,16 @@ immutable item ID. This rules out promoting those matches on size and
 time alone. The download records do not expose bytes for comparison,
 and these observations cannot establish whether two attachments had
 identical content.
+
+### Address positions in sender-gap headers
+
+A read-only control audit compared standalone addresses around the
+first `IPM.Note` in verified mixed headers. At three printable runs
+before the class marker, 32 sender-gap header observations had an
+address, but no labeled control populated that position. Six gap
+observations also populated the position two runs before the class.
+At that position, labeled controls included 76 sender-only matches
+and 256 recipient-only matches. All six gap observations at that
+position lacked an exact control counterpart in the tested absolute
+start offset and adjacent byte signatures. Neither address position
+currently identifies a verified sender for the gap records.
