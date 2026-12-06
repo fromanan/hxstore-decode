@@ -358,3 +358,17 @@ def test_prefix_one_0190_back_reference_requires_the_self_id_and_all_peer_words(
     assert decode_prefix_one_0190_back_reference(bytes(payload[:-1]), 42) is None
     payload[431] ^= 1
     assert decode_prefix_one_0190_back_reference(bytes(payload), 42) is None
+
+
+def test_prefix_six_catalog_id_requires_all_repeated_fields():
+    from hxdecode.blob import decode_prefix_six_catalog_id
+
+    payload = bytearray(143)
+    payload[0] = 6
+    assert decode_prefix_six_catalog_id(payload) is None
+    for offset in (39, 59, 67, 87, 107, 139):
+        payload[offset:offset + 4] = (1234).to_bytes(4, "little")
+    assert decode_prefix_six_catalog_id(payload) == 1234
+    assert decode_prefix_six_catalog_id(payload[:-1]) is None
+    payload[139] ^= 1
+    assert decode_prefix_six_catalog_id(payload) is None

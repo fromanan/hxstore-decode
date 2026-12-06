@@ -211,6 +211,18 @@ def decode_011a_folder_reference_section(payload: bytes, account_root_id: int) -
     return targets if frames == expected else None
 
 
+def decode_prefix_six_catalog_id(payload: bytes) -> int | None:
+    """Read the repeated self ID in the observed prefix-six catalog layout."""
+    if len(payload) < 143 or payload[:4] != b"\x06\0\0\0":
+        return None
+    record_id, = struct.unpack_from("<I", payload, 39)
+    if not record_id:
+        return None
+    if any(struct.unpack_from("<I", payload, offset)[0] != record_id for offset in (59, 67, 87, 107, 139)):
+        return None
+    return record_id
+
+
 def decode_prefix_eight_header_id(payload: bytes) -> int | None:
     """Read a repeated header ID without assuming physical ownership."""
     if (len(payload) < 71 or not payload.startswith(b"\x08\0\0\0")
