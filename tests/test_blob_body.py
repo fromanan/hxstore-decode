@@ -378,3 +378,19 @@ def test_prefix_two_subject_requires_address_boundary_and_contiguous_fields():
     assert decode_prefix_two_mail_subject(encoded(fields, bytes(4)), identity) is None
     separated = encoded(fields).replace("Marker\0".encode("utf-16le"), "Marker\0\0".encode("utf-16le"))
     assert decode_prefix_two_mail_subject(separated, identity) is None
+
+
+def test_prefix_zero_subject_rejects_unanchored_or_conflicting_titles():
+    from hxdecode.blob_body import decode_prefix_zero_mail_subject
+
+    identity = "<primary@example.test>"
+    fields = ["recipient@example.test", "Context", "IPM.Note", identity, "Marker", "Title", "Title"]
+
+    def encoded(parts):
+        return bytes(4) + ("\0".join(parts) + "\0").encode("utf-16le")
+
+    assert decode_prefix_zero_mail_subject(encoded(fields), identity) == "Title"
+    assert decode_prefix_zero_mail_subject(encoded(["Earlier subject", *fields[1:]]), identity) is None
+    assert decode_prefix_zero_mail_subject(encoded([*fields[:-1], "Other title"]), identity) is None
+    conflict = encoded(fields + fields[:-2] + ["Other title", "Other title"])
+    assert decode_prefix_zero_mail_subject(conflict, identity) is None

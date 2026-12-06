@@ -56,6 +56,30 @@ def decode_local_mail_message_id(strings: list[str], *, allow_adjacent_pair: boo
     return anchors[0] if len(anchors) == 1 else None
 
 
+_ENVELOPE_ADDRESS = re.compile(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+")
+
+
+def decode_prefix_zero_mail_subject(
+    payload: bytes, message_id: str, *, strings: list[str] | None = None,
+) -> str | None:
+    """Read a repeated title from an address-delimited prefix-zero envelope."""
+    if payload[:4] != bytes(4):
+        return None
+    fields = extract_utf16le_strings(payload) if strings is None else strings
+    candidates = set()
+    for pos in range(3, len(fields) - 3):
+        if (fields[pos] != message_id or fields[pos - 1] != "IPM.Note"
+                or not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 3])):
+            continue
+        subject = fields[pos + 2]
+        if not subject.strip() or subject != fields[pos + 3] or message_id_candidates([subject]):
+            continue
+        envelope = ("\0".join(fields[pos - 1:pos + 4]) + "\0").encode("utf-16le")
+        if envelope in payload:
+            candidates.add(subject)
+    return candidates.pop() if len(candidates) == 1 else None
+
+
 def decode_prefix_two_mail_subject(
     payload: bytes, message_id: str, *, strings: list[str] | None = None,
 ) -> str | None:
@@ -66,7 +90,7 @@ def decode_prefix_two_mail_subject(
     if fields.count(message_id) != 1:
         return None
     pos = fields.index(message_id)
-    if pos < 7 or pos + 3 >= len(fields) or not re.fullmatch(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+", fields[pos - 7]):
+    if pos < 7 or pos + 3 >= len(fields) or not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 7]):
         return None
     subject = fields[pos + 2]
     if not subject.strip() or subject != fields[pos + 3] or message_id_candidates([subject]):
