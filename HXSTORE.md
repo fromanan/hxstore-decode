@@ -6417,3 +6417,18 @@ The cache records blob provenance in
 `explorer_dual_id_subject_recovery` and direct-slot provenance
 in `explorer_inline_slot_subject_recovery`. The second Internet
 Message-ID field is not used as identity or reply evidence.
+
+### Subjects before the primary ID in a doubled mail-class envelope
+
+A separate prefix-two layout repeats text immediately after the
+primary Internet Message-ID. Although it covers many remaining
+gaps, the repeated text disagrees with 161 known canonical
+subjects in the matched blob population. In the two regular
+variants, the actual subject appears two fields after the second
+mail-class marker, one or two fields before the primary ID.
+After deduplicating by canonical message and checking both
+verified IDs, mailbox, folder, and both clocks, that earlier
+field matches 156 known subjects with zero disagreements.
+It supplies one distinct candidate for each of 35 blank
+subjects. The variant with the class only two fields before
+the primary ID is outside that verified layout.
