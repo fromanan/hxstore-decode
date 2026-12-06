@@ -5289,3 +5289,16 @@ folder. The same-folder comparison produces 8,041 pairs. Zero of
 those pairs has a matching display, send, or receive clock, a
 matching observed conversation ID, or a matching account and item
 ID. Reused opening text cannot establish ownership for this set.
+
+### Exact identity and physical subject coverage
+
+All 774 current canonical subject gaps have a confirmed or independently
+corroborated local Internet Message-ID. Sync headers match 739 IDs and
+supply zero nonempty subjects. Exact account and item ID joins supply
+zero subjects in either the sync header or pre-canonical mail inventory.
+Subject-bearing physical rows contain 168 of these IDs as candidates.
+Eighty-one gaps also share the same mailbox root and folder with a
+candidate. One of those has identical HTML and plain text. None has
+an agreeing display, local send, or local receive clock, or an explicit
+pointer from the candidate to the gap's physical body slot. Those
+candidate associations do not establish message-level subject ownership.
