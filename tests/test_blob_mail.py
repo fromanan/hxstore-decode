@@ -191,6 +191,7 @@ def test_prefix_five_meeting_body_requires_matching_repeated_record_id(monkeypat
     payload[14] = 0
     assert blob_mail.decode_prefix_five_meeting_body(payload, 123) is None
     assert blob_mail.decode_prefix_five_meeting_body(payload, 123, slot_format=0x05B0) is not None
+    assert blob_mail.decode_prefix_five_meeting_body(payload, 123, slot_format=0x50FF1) is not None
     assert blob_mail.decode_prefix_five_meeting_body(payload, 123, slot_format=0x02B0) is None
     assert blob_mail.decode_prefix_five_meeting_body(payload, 456, slot_format=0x05B0) is None
     payload[14] = 1

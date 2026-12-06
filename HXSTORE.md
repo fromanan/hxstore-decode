@@ -5098,3 +5098,15 @@ folder agree with the existing canonical row. Their previously
 listed single candidate is now preserved as a typed local
 identity. A length-mismatched meeting slot and a slot that fails
 the full envelope check remain outside this recovery.
+
+The two remaining inline `0x50FF1` meeting slots both preserve
+all five self-ID words and the complete cached HTML. One uses
+the same zero flag as the verified `0x05B0` slot variant. The
+other has the standard prefix-five flag and stops at input
+exhaustion nine bytes before its declared length. For that
+partial slot, a typed three-reference folder section independently
+identifies its record ID and folder. Both slots have the same
+unique Internet Message-ID candidate as their complete meeting
+envelope. The cache preserves their local IDs with separate
+complete and partial evidence and leaves the short slot's
+physical length mismatch recorded.
