@@ -6236,3 +6236,16 @@ timestamp, or display time within one second. There are zero
 verified search-to-body ownership links for these items. The
 peers supply related-message evidence, with the actual body
 ownership and original folder name still unresolved.
+
+### Mail identity inside slots without the standard marker
+
+A read-only audit checked 3,016 complete or recovered-tail slots
+without the standard mail marker or an imported physical mail
+row. Nine contain an exact standalone known Internet Message-ID.
+One of those nine, a 0x02b0 slot, contains unique closed HTML and
+two known Message-IDs. Its formatted HTML exactly matches one
+canonical mail body. The slot also contains the canonical owner's
+verified Message-ID and matches its mailbox root, folder, send
+time, and receive time. The slot currently lacks an explicit
+physical body link, giving a corroborated candidate for
+preserving the additional source.
