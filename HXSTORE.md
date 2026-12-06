@@ -5381,3 +5381,13 @@ occurrences, all adjacent to additional hexadecimal characters and
 none bounded by NUL bytes. Both binary byte orders matched every
 complete mail source. The shared account tag and the unbounded
 identifier matches supply no category-specific assignment evidence.
+
+A refreshed standalone-label scan found all six account labels only
+in the previously identified untyped 10,989-byte blob. None occurred
+as a decoded standalone label in the 4,983 complete physical mail
+sources checked. In the untyped blob the shared 23-byte label prefix
+has 12 other occurrences, each with a distinct following 16-byte
+sequence. Testing 1-, 2-, 4-, and 8-byte little-endian fields within
+96 bytes of both ends of each label found zero common offsets that
+encode the six corresponding local IDs. The observed prefix alone
+is insufficient to pair the other entries with category labels.
