@@ -6226,3 +6226,13 @@ unnamed entries have a combined sync-reported count of 216 and
 zero cached message headers or search results. Their empty
 canonical lists reflect local coverage, while the reported counts
 describe the original folder observations.
+
+Each of the three search-observed items in that unnamed folder
+has an exact verified Internet Message-ID peer among canonical
+messages. All three peers have closed HTML, the same observed
+account and mail class, and a local send time within one second.
+None shares the immutable item ID, folder ID, exact send
+timestamp, or display time within one second. There are zero
+verified search-to-body ownership links for these items. The
+peers supply related-message evidence, with the actual body
+ownership and original folder name still unresolved.
