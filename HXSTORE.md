@@ -5762,3 +5762,17 @@ nor its color has an exact match in the visible account list.
 None of the eight events has a verified message-to-calendar link.
 These verified event assignments provide neither category
 labels nor a category assignment for any canonical mail item.
+
+### Small 0x0150 variants outside the metadata-reference decoder
+
+The current inventory contains five 0x0150 slots without a
+typed metadata reference. One is the already corroborated
+25,670-byte extended root. The other four consist of one
+720-byte slot and three 1,185-byte slots, the latter with
+two distinct self IDs and payloads. All four have verified
+self IDs and no closed HTML. Three slots repeat the known
+0x811f3 root ID at bytes 87 and 107. All three 1,185-byte
+slots repeat a second value at bytes 199 and 227. In two
+physical copies that value resolves to the same typed
+0x00e8 object. The third resolves to no 0x10013 slot.
+No peer links to canonical mail.
