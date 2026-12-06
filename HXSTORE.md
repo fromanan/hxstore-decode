@@ -5159,3 +5159,21 @@ with at least 40 normalized characters. It has no recognized
 repeated body hash, compact body pointer, or decoded folder
 member reference. The fragment remains available as a physical
 artifact with no verified message identity.
+
+### Category label and color source coverage
+
+All seven readable successful master category-list snapshots repeat
+the same 13 account-scoped diagnostic IDs. All 91 observations have
+redacted IDs and labels. The three successful account category-list
+snapshots contain six distinct visible IDs and 18 redacted labels.
+None of the retained snapshots has a visible label for those IDs.
+All six labels independently agree between the OMC catalog and the
+decoded HxStore catalog. None of the eight legacy labels overlaps
+those six after case folding and trimming.
+
+The latest master list's 13 color tokens are distinct and none
+matches the account-list color values. The six OMC color codes
+equal their respective numeric IDs, so they do not supply an
+independent color crosswalk for the redacted master entries.
+No additional master label or mail category assignment was
+recovered from these catalog comparisons.
