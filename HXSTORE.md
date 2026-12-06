@@ -6870,3 +6870,10 @@ as `address_not_decoded` with zero verified alternate candidates. Its
 address is within a complete, nonzero page with no inventoried slot or
 blob starting anywhere in that page. This is a physical lead for further
 decoding, without verified body bytes or a verified object identity.
+
+The in-file rejected address falls inside a decoded blob that starts
+before the address. The blob's verified record ID differs from the
+preview pointer, and its body provenance links it to one different
+canonical message. The target page has no byte-identical copy elsewhere
+in the store. This explains the nonzero bytes at the address and rules
+out using the overlapping blob to fill the preview's missing body.
