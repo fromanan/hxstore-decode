@@ -6974,3 +6974,12 @@ inventory. One short slot has an index link corroborating the
 address, size, and envelope ID. It has no corroborated decoded
 message payload or alternate target. Keep structural identity
 and payload completeness separate for this case.
+
+The cache exposes this distinction as `slot_envelope_record_id` and
+`has_exact_index_address` in `hxstore_decode_gap_coverage`. Across
+all 37 short slots, eight have exact index addresses. Two have cached
+bodies, four have unique metadata targets, one has a verified metadata
+target, and one has no separately corroborated payload or owner.
+None of the 13 incomplete blob observations has an exact index
+address under its own prefix identity in this snapshot. Two still
+have independently corroborated indexed payload evidence.
