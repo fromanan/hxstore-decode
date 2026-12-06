@@ -6849,3 +6849,14 @@ observation of those items. Across all HFL category observations,
 the 73 bounded hits are the known fixed-field collision. The four
 unbounded hits lack any item context in the same frame or under the
 same request GUID.
+
+### Current preview body reference coverage
+
+The canonical count is now 50 preview-only messages. Forty-seven
+have typed body record references. The SQLite coverage view has
+zero verified blob or slot targets, zero unverified targets carried
+into the joined index-link table, and zero external file references
+for those previews. The out-of-file level-zero address observations
+described earlier are raw index evidence and are outside that
+index-link join. Neither complete local bodies nor retained bodies
+have a matching hash for any of the 50 previews.
