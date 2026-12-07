@@ -10,7 +10,7 @@ from hxdecode.blob_mail import (
     corroborate_blob_mail, corroborate_mixed_header_rich_times, decode_blob_header, meeting_message_class,
 )
 from hxdecode.blob_body import (
-    corroborate_rich_blob_envelope, corroborate_rich_meeting_reference, decode_blob_body_reference,
+    OUT_OF_OFFICE_CLASS, corroborate_rich_blob_envelope, corroborate_rich_meeting_reference, decode_blob_body_reference,
     decode_rich_blob_record_id, rich_blob_message_class,
 )
 from hxdecode.body import (
@@ -77,11 +77,11 @@ def _typed_slot_mention_witness(record_id, payload, mid, observation, sync):
     }
 
 
-def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format, external_body=None):
+def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format, external_body=None, *, subtype=None):
     payload = blob.payload
     metadata = observed.metadata
     strings = extract_utf16le_strings(payload)
-    subtype = meeting_message_class(strings)
+    subtype = subtype or meeting_message_class(strings)
     if subtype:
         strings = ["IPM.Note" if value == subtype else value for value in strings]
     address, sender, subject = extract_email_fields(strings, record_format)
@@ -92,6 +92,8 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
     subject = suppress_identifier_subject(
         strings, subject, metadata.internet_message_id, data.network_message_id if data else None,
     ) or metadata.subject
+    if subtype == OUT_OF_OFFICE_CLASS and subject and not subject.casefold().startswith("automatic reply:"):
+        subject = f"Automatic reply: {subject}"
     inline = extract_html_body(payload)
     html = inline or external_body
     text = html_to_text(html) if html else extract_body_preview(strings, record_format)
@@ -176,10 +178,15 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
         ids = sorted(message_id_candidates(strings))
         display = extract_dotnet_timestamp(payload)
         times = decode_rich_message_times(0x02B0, payload)
-        if not ids or display is None or times is None:
+        if not ids or times is None:
             continue
         observed = sync.resolve_with_message_times(ids, times.sent_at, times.received_at, display)
-        if observed is None or observed.display_time != display:
+        requires_folder_bridge = display is None
+        alternate = False
+        if not requires_folder_bridge and (observed is None or observed.display_time != display):
+            observed = sync.resolve_with_message_times(ids, times.sent_at, times.received_at) if html else None
+            alternate = observed is not None
+        if observed is None or (requires_folder_bridge and (len(ids) != 1 or not html or subtype != "IPM.Note")):
             continue
         display_match = sync.resolve(ids, display)
         if display_match is not None and display_match != observed:
@@ -191,12 +198,20 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
         network = state.network_message_id if state else None
         body_hash = state.full_body_hash_key if state else None
         network_matches = bool(network and network in strings)
+        if alternate and not network_matches:
+            continue
+        if requires_folder_bridge and (
+            not network_matches or strings.count(network) != 1 or not body_hash
+            or known_network_ids.intersection(strings) != {network}
+            or not message_folder_pointer(ident, payload, 0x02B0)
+        ):
+            continue
         meeting = subtype.startswith("IPM.Schedule.")
         calendar_match = (subtype == "IPM.Schedule.Meeting.Request" and not network and not body_hash
                           and corroborate_rich_meeting_reference(payload, sync.meeting_reference(observed)))
         if subtype != "IPM.Note" and not calendar_match and (not html or not network_matches):
             continue
-        exact_times = bool(not network_matches and html and times.sent_at != times.received_at
+        exact_times = bool(display == observed.display_time and not network_matches and html and times.sent_at != times.received_at
                            and (subtype == "IPM.Note" or calendar_match) and not known_network_ids.intersection(strings))
         envelope_only = not network and not body_hash
         mail_strings = ["IPM.Note" if value == subtype else value for value in strings] if calendar_match else strings
@@ -229,12 +244,17 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
                     source_file = path.relative_to(store.path.parent.resolve()).as_posix()
         if not html and not external:
             continue
-        row = _blob_mail_record(blob, ident, message_id, observed, sync, 0x02B0, external_body=external)
+        row = _blob_mail_record(blob, ident, message_id, observed, sync, 0x02B0, external_body=external,
+                                subtype=subtype if subtype != "IPM.Note" else None)
+        row["display_time"] = display.isoformat() if display else None
         signature = hashlib.sha256(json.dumps([ident, strings, html, source_file, external]).encode()).hexdigest()
         row.update({
-            "kind": "rich_blob_candidate", "requires_folder_page": envelope_only or exact_times or subtype != "IPM.Note",
+            "kind": "rich_blob_candidate",
+            "requires_folder_page": envelope_only or exact_times or subtype != "IPM.Note" or alternate or requires_folder_bridge,
+            "requires_folder_bridge": requires_folder_bridge,
             "slot_message_id_conflict": message_id in slot_message_ids,
-            "indexed": has_index, "envelope_only": envelope_only, "unique_item_required": calendar_match or (envelope_only and not has_index),
+            "indexed": has_index, "envelope_only": envelope_only,
+            "unique_item_required": requires_folder_bridge or calendar_match or (envelope_only and not has_index),
             "duplicate_signature": signature, "message_id_candidates": ids,
             "local_sent_at": times.sent_at.isoformat(), "local_received_at": times.received_at.isoformat(),
             "local_sender": sender, "local_subject": subject, "body_source_file": source_file,
