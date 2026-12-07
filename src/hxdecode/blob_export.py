@@ -17,6 +17,7 @@ from hxdecode.extract import (
 )
 from hxdecode.files import resolve_profile_file
 from hxdecode.mixed import MIXED_FORMAT
+from hxdecode.quoted_export import decode_quote_evidence
 
 
 def iter_typed_blob_mail(store, sync, slot_ids, slot_message_ids):
@@ -36,7 +37,8 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
     payload = blob.payload
     metadata = observed.metadata
     strings = extract_utf16le_strings(payload)
-    if subtype := meeting_message_class(strings):
+    subtype = meeting_message_class(strings)
+    if subtype:
         strings = ["IPM.Note" if value == subtype else value for value in strings]
     address, sender, subject = extract_email_fields(strings, record_format)
     if metadata.from_address:
@@ -49,12 +51,15 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
     inline = extract_html_body(payload)
     html = inline or external_body
     text = html_to_text(html) if html else extract_body_preview(strings, record_format)
+    closed = bool(html and has_closed_html(html))
+    quotes = decode_quote_evidence(html, text, data.full_body_fragment_bounds if data else ()) if closed else None
     return {
         "kind": "mail", "source_kind": "blob", "source_offset": blob.offset,
         "source_sha256": hashlib.sha256(payload).hexdigest(), "record_id": record_id, "record_format": record_format,
+        "message_class": subtype or "IPM.Note",
         "folder": None, "sender_address": address, "sender_name": sender, "subject": subject,
         "display_time": observed.display_time.isoformat(), "body_text": text,
-        "body_html": html, "body_closed_html": bool(html and has_closed_html(html)),
+        "body_html": html, "body_closed_html": closed, "quote_evidence": quotes,
         "body_source": "inline" if inline else "efmdata" if external_body else "preview" if text else None,
         "inline_image_sources": extract_inline_image_sources(html) if html else {},
         "internet_message_id": message_id,

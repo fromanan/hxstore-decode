@@ -330,6 +330,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_mail
     from hxdecode.body import BodyIndex, extract_inline_image_sources, has_closed_html, message_id_candidates
     from hxdecode.omc_categories import read_omc_category_catalogs
+    from hxdecode.quoted_export import decode_quote_evidence
     from hxdecode.sync_actions import iter_calendar_category_updates, iter_folder_message_observations
     from hxdecode.sync_calendar import decode_global_object_id, iter_appointment_observations, iter_calendar_catalog
     from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories, iter_sync_categories
@@ -340,7 +341,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 12}))
+        click.echo(json.dumps({"kind": "schema", "version": 13}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -452,6 +453,10 @@ def mail_jsonl(path: str) -> None:
             identities = list(message_id_candidates(info["utf16_strings"]))
             slot_message_ids.update(identities)
             observation = sync.resolve(identities, timestamp)
+            state = sync.data_observation(observation) if observation else None
+            closed_body = body is not None and body.html and has_closed_html(body.html)
+            quote_evidence = (decode_quote_evidence(body.html, body.text, state.full_body_fragment_bounds if state else ())
+                              if closed_body else None)
             click.echo(json.dumps({
                 "kind": "mail",
                 "source_kind": "record_slot",
@@ -459,6 +464,7 @@ def mail_jsonl(path: str) -> None:
                 "source_sha256": hashlib.sha256(record.raw_data).hexdigest(),
                 "record_id": record_id,
                 "record_format": info["format_type"],
+                "message_class": meeting_message_class(info["utf16_strings"]) or "IPM.Note",
                 "folder": folders.get_folder(info["decompressed"]),
                 "sender_address": info["sender_email"],
                 "sender_name": info["sender_name"],
@@ -466,7 +472,8 @@ def mail_jsonl(path: str) -> None:
                 "display_time": timestamp.isoformat() if timestamp else None,
                 "body_text": body.text if body is not None else None,
                 "body_html": body.html if body is not None else None,
-                "body_closed_html": bool(body and body.html and has_closed_html(body.html)),
+                "body_closed_html": bool(closed_body),
+                "quote_evidence": quote_evidence,
                 "body_source": body.source if body is not None else None,
                 "inline_image_sources": extract_inline_image_sources(body.html)
                     if body is not None and body.html else {},
