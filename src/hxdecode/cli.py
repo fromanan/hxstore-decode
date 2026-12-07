@@ -343,7 +343,10 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
     from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
     from hxdecode.local_mail_export import iter_local_mail_evidence, meeting_body_evidence
-    from hxdecode.blob_body import decode_blob_body_reference, decode_local_mail_message_id
+    from hxdecode.blob_body import (
+        decode_blob_body_reference, decode_local_mail_message_id,
+        decode_prefix_two_dual_id_subject, decode_prefix_two_mail_subject,
+    )
     from hxdecode.index_links import IndexTarget
     from hxdecode.physical_export import external_references, iter_external_body_artifacts, partial_slot_body
     from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
@@ -617,6 +620,19 @@ def mail_jsonl(path: str) -> None:
                     "observed_at": observation.observed_at,
                 } if observation is not None else None,
             }
+            if (complete and record_format == 0x02B0 and body_source == "inline" and mail["folder_pointer"]
+                    and times and times.sent_at and times.received_at):
+                message_id = mail["internet_message_id"] or mail["local_primary_message_id"]
+                network_id = state.network_message_id if state else None
+                if message_id:
+                    title = (decode_prefix_two_mail_subject(payload, message_id, strings=strings, network_id=network_id)
+                             or decode_prefix_two_dual_id_subject(payload, message_id, network_id, strings=strings))
+                    if title:
+                        mail["slot_subject_evidence"] = {
+                            **mail["folder_pointer"],
+                            "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
+                            "internet_message_id": message_id, "network_message_id": network_id, "subject": title,
+                        }
             click.echo(json.dumps(mail))
             if evidence := recover_body_evidence(
                 blob_bodies, profile, mail, identities, observation=observation, state=state, local_times=times,
