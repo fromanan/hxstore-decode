@@ -5,7 +5,7 @@ import hashlib
 from hxdecode.blob_body import decode_local_mail_message_id, rich_blob_message_class
 from hxdecode.blob_mail import meeting_message_class
 from hxdecode.body import (
-    extract_html_body, extract_unique_closed_html, has_closed_html, iter_efm_body_reference_locations,
+    extract_html_body, extract_inline_image_sources, extract_unique_closed_html, has_closed_html, iter_efm_body_reference_locations,
     message_id_candidates, read_efm_body,
 )
 from hxdecode.extract import decode_rich_message_times, extract_utf16le_strings
@@ -77,4 +77,4 @@ def iter_external_body_artifacts(profile):
         html = read_efm_body(path)
         if html and has_closed_html(html):
             yield {"kind": "external_body_artifact", "relative_path": relative, "stored_bytes": size,
-                   "formatted_html": html}
+                   "formatted_html": html, "inline_image_sources": extract_inline_image_sources(html)}
