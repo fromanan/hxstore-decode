@@ -328,7 +328,7 @@ def mail_jsonl(path: str) -> None:
 
     from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
     from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_mail
-    from hxdecode.body import BodyIndex, extract_inline_image_sources, message_id_candidates
+    from hxdecode.body import BodyIndex, extract_inline_image_sources, has_closed_html, message_id_candidates
     from hxdecode.omc_categories import read_omc_category_catalogs
     from hxdecode.sync_actions import iter_calendar_category_updates, iter_folder_message_observations
     from hxdecode.sync_calendar import decode_global_object_id, iter_appointment_observations, iter_calendar_catalog
@@ -340,7 +340,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 11}))
+        click.echo(json.dumps({"kind": "schema", "version": 12}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -466,6 +466,7 @@ def mail_jsonl(path: str) -> None:
                 "display_time": timestamp.isoformat() if timestamp else None,
                 "body_text": body.text if body is not None else None,
                 "body_html": body.html if body is not None else None,
+                "body_closed_html": bool(body and body.html and has_closed_html(body.html)),
                 "body_source": body.source if body is not None else None,
                 "inline_image_sources": extract_inline_image_sources(body.html)
                     if body is not None and body.html else {},
