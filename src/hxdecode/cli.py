@@ -338,6 +338,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
     from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
     from hxdecode.local_mail_export import iter_local_mail_evidence
+    from hxdecode.physical_export import external_references, iter_external_body_artifacts, partial_slot_body
     from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
     from hxdecode.folder_names import FolderNameIndex
     from hxdecode.omc_categories import read_omc_category_catalogs
@@ -352,7 +353,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 20}))
+        click.echo(json.dumps({"kind": "schema", "version": 21}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -493,6 +494,13 @@ def mail_jsonl(path: str) -> None:
                         "sender_address": batch.sender_address, "sender_name": batch.sender_name,
                     }))
             header = decode_mixed_header(record_id, payload) if record_format == MIXED_FORMAT else None
+            if info["decode_status"] == "length_mismatch":
+                evidence = partial_slot_body(record, info, slot_decode_failure(record)[0],
+                                             has_typed_meeting=not header or header.object_name == "message_header")
+                if evidence:
+                    click.echo(json.dumps(evidence))
+            for evidence in external_references(resolved_profile, "record_slot", record.slot_header.file_offset, payload, strings):
+                click.echo(json.dumps(evidence))
             if header and header.object_name not in (None, "message_header"):
                 continue
             subtype = meeting_message_class(strings)
@@ -557,6 +565,7 @@ def mail_jsonl(path: str) -> None:
                 "body_closed_html": closed_body,
                 "quote_evidence": quote_evidence,
                 "body_source": body_source,
+                "body_source_file": body.source_file if body else None,
                 "inline_image_sources": extract_inline_image_sources(html) if html else {},
                 "internet_message_id": metadata.internet_message_id if metadata else None,
                 "message_id_candidates": identities,
@@ -579,6 +588,8 @@ def mail_jsonl(path: str) -> None:
             count += 1
         for message in iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodies):
             click.echo(json.dumps(message))
+        for artifact in iter_external_body_artifacts(resolved_profile):
+            click.echo(json.dumps(artifact))
         for evidence in iter_local_mail_evidence(store):
             click.echo(json.dumps(evidence))
         for evidence in iter_rich_blob_evidence(store, sync, slot_ids, slot_message_ids):

@@ -15,9 +15,11 @@ from hxdecode.extract import (
 )
 from hxdecode.folder_export import message_folder_pointer
 from hxdecode.quoted_export import decode_quote_evidence
+from hxdecode.physical_export import external_references, physical_blob_body
 
 
 def iter_local_mail_evidence(store):
+    profile = store.path.parent.resolve()
     for blob in iter_blob_decodes(store):
         if blob.status != "decoded" or blob.payload is None:
             continue
@@ -26,6 +28,9 @@ def iter_local_mail_evidence(store):
         rich_id = decode_rich_blob_record_id(blob)
         record_id = (decoded[0] if decoded else rich_id or decode_prefix_one_record_id(payload)
                      or decode_repeated_blob_record_id(payload))
+        yield from external_references(profile, "blob", blob.offset, payload)
+        if evidence := physical_blob_body(blob, rich_id):
+            yield evidence
         if not record_id:
             continue
         metadata = decode_prefix_one_metadata_ids(payload)
