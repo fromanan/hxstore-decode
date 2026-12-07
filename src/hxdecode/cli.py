@@ -329,6 +329,7 @@ def mail_jsonl(path: str) -> None:
 
     from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
     from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_evidence
+    from hxdecode.body_export import build_body_index, recover_body_evidence
     from hxdecode.blob_mail import corroborate_mixed_header_rich_times, is_rich_meeting_slot
     from hxdecode.body import (
         BodyIndex, extract_body_preview, extract_html_body, extract_inline_image_sources, has_closed_html,
@@ -351,7 +352,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 18}))
+        click.echo(json.dumps({"kind": "schema", "version": 19}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -458,6 +459,7 @@ def mail_jsonl(path: str) -> None:
                 "kind": "local_attachment", "relative_path": file.relative_path, "local_size_bytes": file.size,
                 "modified_at": file.modified_at, "created_at": file.created_at,
             }))
+        blob_bodies = build_body_index(store)
         count = 0
         slot_ids = set()
         slot_message_ids = set()
@@ -536,7 +538,7 @@ def mail_jsonl(path: str) -> None:
             closed_body = bool(html and has_closed_html(html))
             quote_evidence = (decode_quote_evidence(html, text, state.full_body_fragment_bounds if state else ())
                               if closed_body else None)
-            click.echo(json.dumps({
+            mail = {
                 "kind": "mail",
                 "source_kind": "record_slot",
                 "source_offset": record.slot_header.file_offset,
@@ -568,9 +570,14 @@ def mail_jsonl(path: str) -> None:
                     "name": observation.folder_name,
                     "observed_at": observation.observed_at,
                 } if observation is not None else None,
-            }))
+            }
+            click.echo(json.dumps(mail))
+            if evidence := recover_body_evidence(
+                blob_bodies, profile, mail, identities, observation=observation, state=state, local_times=times,
+            ):
+                click.echo(json.dumps(evidence))
             count += 1
-        for message in iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids):
+        for message in iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodies):
             click.echo(json.dumps(message))
         for evidence in iter_local_mail_evidence(store):
             click.echo(json.dumps(evidence))

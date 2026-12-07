@@ -13,17 +13,18 @@ from hxdecode.body import (
     corroborate_body_hash_offset, extract_body_preview, extract_html_body, extract_inline_image_sources,
     has_closed_html, html_to_text, message_id_candidates, read_efm_body,
 )
+from hxdecode.body_export import recover_body_evidence
 from hxdecode.extract import (
     decode_rich_message_times, extract_dotnet_timestamp, extract_email_fields, extract_utf16le_strings,
     suppress_identifier_subject,
 )
 from hxdecode.files import resolve_profile_file
 from hxdecode.folder_export import message_folder_pointer
-from hxdecode.mixed import MIXED_FORMAT
+from hxdecode.mixed import MIXED_FORMAT, decode_mixed_message_times
 from hxdecode.quoted_export import decode_quote_evidence
 
 
-def iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids):
+def iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodies):
     """Export typed headers and the decoded fields needed to distinguish slot mentions."""
     for blob in iter_blob_decodes(store):
         decoded = decode_blob_header(blob)
@@ -38,6 +39,12 @@ def iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids):
             **row, "kind": "typed_blob_candidate", "slot_record_id_conflict": record_id in slot_ids,
             "slot_message_id_conflict": conflict, "slot_mention_witness": witness,
         }
+        if evidence := recover_body_evidence(
+            blob_bodies, store.path.parent, row, [mid], observation=observation,
+            state=sync.data_observation(observation), local_times=decode_mixed_message_times(record_id, blob.payload),
+        ):
+            yield evidence
+
 
 
 def _typed_slot_mention_witness(record_id, payload, mid, observation, sync):
