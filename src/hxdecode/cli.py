@@ -327,7 +327,7 @@ def mail_jsonl(path: str) -> None:
     from datetime import datetime
 
     from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
-    from hxdecode.blob_export import iter_typed_blob_mail
+    from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_mail
     from hxdecode.body import BodyIndex, extract_inline_image_sources, message_id_candidates
     from hxdecode.omc_categories import read_omc_category_catalogs
     from hxdecode.sync_actions import iter_calendar_category_updates, iter_folder_message_observations
@@ -340,7 +340,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 10}))
+        click.echo(json.dumps({"kind": "schema", "version": 11}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -458,6 +458,7 @@ def mail_jsonl(path: str) -> None:
                 "source_offset": record.slot_header.file_offset,
                 "source_sha256": hashlib.sha256(record.raw_data).hexdigest(),
                 "record_id": record_id,
+                "record_format": info["format_type"],
                 "folder": folders.get_folder(info["decompressed"]),
                 "sender_address": info["sender_email"],
                 "sender_name": info["sender_name"],
@@ -483,6 +484,8 @@ def mail_jsonl(path: str) -> None:
         for message in iter_typed_blob_mail(store, sync, slot_ids, slot_message_ids):
             click.echo(json.dumps(message))
             count += 1
+        for evidence in iter_rich_blob_evidence(store, sync, slot_ids, slot_message_ids):
+            click.echo(json.dumps(evidence))
         click.echo(json.dumps({"kind": "complete", "count": count}))
 
 
