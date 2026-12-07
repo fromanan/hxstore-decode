@@ -2,7 +2,7 @@
 
 import struct
 
-from hxdecode.blob import decode_prefix_one_record_id, iter_blob_decodes
+from hxdecode.blob import decode_011a_folder_reference_section, decode_prefix_one_record_id, iter_blob_decodes
 from hxdecode.blob_mail import decode_blob_header
 from hxdecode.decompress import decode_store_record
 from hxdecode.folder import (
@@ -10,7 +10,7 @@ from hxdecode.folder import (
     iter_prefix_one_folder_identities,
 )
 from hxdecode.folder_names import FolderNameIndex
-from hxdecode.mixed import MIXED_FORMAT, decode_mixed_header
+from hxdecode.mixed import MIXED_FORMAT, decode_mixed_header, iter_mixed_section_headers
 
 
 def message_folder_pointer(record_id, payload, record_format):
@@ -33,6 +33,19 @@ def _folder_listings(ident, payload, remote_ids, source_kind, offset):
         }
 
 
+def _folder_sections(record_id, payload, root, source_kind, offset):
+    for section in iter_mixed_section_headers(record_id, payload):
+        if (section.subtype, section.object_type, section.declared_length) != (0x011A, 0x00D7, 353):
+            continue
+        targets = decode_011a_folder_reference_section(payload[section.offset:section.offset + 353], root)
+        if targets:
+            yield {
+                "kind": "meeting_folder_section", "source_kind": source_kind, "source_offset": offset,
+                "section_offset": section.offset, "local_record_id": record_id, "account_root_id": root,
+                "tag_213_target_id": targets[0], "tag_212_target_id": targets[1], "folder_target_id": targets[2],
+            }
+
+
 def iter_local_folder_objects(store, names, remote_ids):
     """Yield typed folder objects and decoded physical folder listing evidence."""
     strict_folders = set()
@@ -52,6 +65,7 @@ def iter_local_folder_objects(store, names, remote_ids):
             non_folders.add((header.account_root_id, ident))
         if header and header.object_name == "folder" and header.account_root_id and ident:
             yield {"kind": "local_folder_object", "account_root_id": header.account_root_id, "local_folder_id": ident}
+            yield from _folder_sections(ident, data, header.account_root_id, "record_slot", record.slot_header.file_offset)
             if status in ("declared_length", "recovered_slot_tail"):
                 strict_folders.add((header.account_root_id, ident))
                 yield from _folder_listings(ident, data, remote_ids, "record_slot", record.slot_header.file_offset)
@@ -73,5 +87,6 @@ def iter_local_folder_objects(store, names, remote_ids):
                 strict_folders.add((header.account_root_id, ident))
                 yield {"kind": "local_folder_object", "account_root_id": header.account_root_id, "local_folder_id": ident}
                 yield from _folder_listings(ident, blob.payload, remote_ids, "blob", blob.offset)
+                yield from _folder_sections(ident, blob.payload, header.account_root_id, "blob", blob.offset)
     for root, local in sorted(strict_folders - non_folders):
         yield {"kind": "strict_folder_object", "account_root_id": root, "local_folder_id": local}

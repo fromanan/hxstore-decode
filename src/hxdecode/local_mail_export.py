@@ -18,7 +18,7 @@ from hxdecode.quoted_export import decode_quote_evidence
 from hxdecode.physical_export import external_references, physical_blob_body
 
 
-def iter_local_mail_evidence(store):
+def iter_local_mail_evidence(store, sync):
     profile = store.path.parent.resolve()
     for blob in iter_blob_decodes(store):
         if blob.status != "decoded" or blob.payload is None:
@@ -39,8 +39,45 @@ def iter_local_mail_evidence(store):
             "record_id": record_id, "complete": True,
             "metadata_reference_id": metadata[1] if metadata and metadata[0] == record_id else None,
         }
+        if meeting := meeting_body_evidence(sync, "blob", blob.offset, record_id, 0x02B0, payload, payload):
+            yield meeting
         if candidate := _local_mail_candidate(blob, record_id, rich_id):
             yield candidate
+
+
+def meeting_body_evidence(sync, source_kind, offset, record_id, fmt, raw, payload):
+    body = decode_prefix_five_meeting_body(payload, record_id, slot_format=fmt if source_kind == "record_slot" else None)
+    if body is None:
+        return None
+    pointer = message_folder_pointer(record_id, payload, fmt)
+    if not pointer or (pointer["account_root_id"], pointer["local_folder_id"]) != (body.account_root_id, body.folder_id):
+        return None
+    observation = sync.resolve_with_message_times([body.message_id], body.sent_at, body.received_at, body.display_at)
+    state = sync.data_observation(observation) if observation else None
+    metadata = observation.metadata if observation else None
+    witness = body.sender_witness
+    sender, name = (witness.address, witness.name) if witness else ("", "")
+    if metadata and metadata.from_address:
+        name = metadata.from_name or (name if metadata.from_address.casefold() == sender.casefold() else "")
+        sender = metadata.from_address
+    text = html_to_text(body.html)
+    return {
+        "kind": "meeting_body_candidate", "source_kind": source_kind, "source_offset": offset,
+        "source_sha256": hashlib.sha256(raw).hexdigest(), "record_id": record_id, "record_format": fmt,
+        "message_class": body.message_class, "folder": None, "folder_pointer": pointer,
+        "sender_address": sender, "sender_name": name, "subject": None,
+        "display_time": body.display_at.isoformat(), "local_sent_at": body.sent_at.isoformat(),
+        "local_received_at": body.received_at.isoformat(), "body_text": text,
+        "body_html": body.html, "body_closed_html": True, "body_source": "verified_prefix_five_meeting_blob",
+        "inline_image_sources": extract_inline_image_sources(body.html),
+        "quote_evidence": decode_quote_evidence(body.html, text, state.full_body_fragment_bounds if state else ()),
+        "observed_sent_at": metadata.sent_at.isoformat() if metadata and metadata.sent_at else None,
+        "internet_message_id": body.message_id if observation else None, "message_id_candidates": [body.message_id],
+        "folder_observation": {
+            "account_id": observation.account_id, "item_id": observation.item_id, "folder_id": observation.folder_id,
+            "name": observation.folder_name, "observed_at": observation.observed_at,
+        } if observation else None,
+    }
 
 
 def _local_mail_candidate(blob, record_id, rich_id):

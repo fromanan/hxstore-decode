@@ -337,7 +337,7 @@ def mail_jsonl(path: str) -> None:
     )
     from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
     from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
-    from hxdecode.local_mail_export import iter_local_mail_evidence
+    from hxdecode.local_mail_export import iter_local_mail_evidence, meeting_body_evidence
     from hxdecode.index_links import IndexTarget
     from hxdecode.physical_export import external_references, iter_external_body_artifacts, partial_slot_body
     from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
@@ -354,7 +354,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 22}))
+        click.echo(json.dumps({"kind": "schema", "version": 23}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -490,6 +490,11 @@ def mail_jsonl(path: str) -> None:
                     "source_offset": record.slot_header.file_offset, "record_id": record_id,
                     "complete": complete, "metadata_reference_id": reference,
                 }))
+            if complete and payload.startswith(b"\x05\0\0\0"):
+                meeting = meeting_body_evidence(sync, "record_slot", record.slot_header.file_offset, record_id,
+                                                record_format, record.raw_data, payload)
+                if meeting:
+                    click.echo(json.dumps(meeting))
             if info["decode_status"] in ("declared_length", "recovered_slot_tail"):
                 for batch in iter_batch_mail_previews(record_format, payload):
                     click.echo(json.dumps({
@@ -594,7 +599,7 @@ def mail_jsonl(path: str) -> None:
             click.echo(json.dumps(message))
         for artifact in iter_external_body_artifacts(resolved_profile):
             click.echo(json.dumps(artifact))
-        for evidence in iter_local_mail_evidence(store):
+        for evidence in iter_local_mail_evidence(store, sync):
             click.echo(json.dumps(evidence))
         for evidence in iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_ids):
             click.echo(json.dumps(evidence))
