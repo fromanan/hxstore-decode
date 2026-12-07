@@ -16,6 +16,7 @@ from hxdecode.extract import (
     suppress_identifier_subject,
 )
 from hxdecode.files import resolve_profile_file
+from hxdecode.folder_export import message_folder_pointer
 from hxdecode.mixed import MIXED_FORMAT
 from hxdecode.quoted_export import decode_quote_evidence
 
@@ -57,7 +58,8 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
         "kind": "mail", "source_kind": "blob", "source_offset": blob.offset,
         "source_sha256": hashlib.sha256(payload).hexdigest(), "record_id": record_id, "record_format": record_format,
         "message_class": subtype or "IPM.Note",
-        "folder": None, "sender_address": address, "sender_name": sender, "subject": subject,
+        "folder": None, "folder_pointer": message_folder_pointer(record_id, payload, record_format),
+        "sender_address": address, "sender_name": sender, "subject": subject,
         "display_time": observed.display_time.isoformat(), "body_text": text,
         "body_html": html, "body_closed_html": closed, "quote_evidence": quotes,
         "body_source": "inline" if inline else "efmdata" if external_body else "preview" if text else None,

@@ -329,6 +329,8 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
     from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_mail
     from hxdecode.body import BodyIndex, extract_inline_image_sources, has_closed_html, message_id_candidates
+    from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
+    from hxdecode.folder_names import FolderNameIndex
     from hxdecode.omc_categories import read_omc_category_catalogs
     from hxdecode.quoted_export import decode_quote_evidence
     from hxdecode.sync_actions import iter_calendar_category_updates, iter_folder_message_observations
@@ -341,16 +343,23 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 13}))
-        for entry in sync.folder_catalog():
+        click.echo(json.dumps({"kind": "schema", "version": 14}))
+        catalog = list(sync.folder_catalog())
+        names = FolderNameIndex(catalog)
+        for local in iter_local_folder_objects(store, names):
+            click.echo(json.dumps(local))
+        for entry in catalog:
+            recovered = names.resolve(entry.account_id, entry.folder_id) if not entry.name else None
             click.echo(json.dumps({
                 "kind": "folder",
                 "account_id": entry.account_id,
                 "folder_id": entry.folder_id,
                 "parent_id": entry.parent_id,
-                "name": entry.name,
+                "name": entry.name or (recovered[0] if recovered else None),
                 "folder_type": entry.folder_type,
-                "observed_at": entry.observed_at,
+                "observed_at": entry.observed_at, "navigable": entry.navigable, "total_count": entry.total_count,
+                "response_position": entry.response_position, "unread_count": entry.unread_count,
+                "response_order_key": entry.response_order_key,
             }))
         for page in iter_folder_message_observations(store.path.parent):
             click.echo(json.dumps({
@@ -466,6 +475,7 @@ def mail_jsonl(path: str) -> None:
                 "record_format": info["format_type"],
                 "message_class": meeting_message_class(info["utf16_strings"]) or "IPM.Note",
                 "folder": folders.get_folder(info["decompressed"]),
+                "folder_pointer": message_folder_pointer(record_id, info["decompressed"], info["format_type"]),
                 "sender_address": info["sender_email"],
                 "sender_name": info["sender_name"],
                 "subject": info["subject"],
