@@ -2,7 +2,7 @@
 
 import hashlib
 
-from hxdecode.blob_body import rich_blob_message_class
+from hxdecode.blob_body import decode_local_mail_message_id, rich_blob_message_class
 from hxdecode.blob_mail import meeting_message_class
 from hxdecode.body import (
     extract_html_body, extract_unique_closed_html, has_closed_html, iter_efm_body_reference_locations,
@@ -40,7 +40,8 @@ def physical_blob_body(blob, rich_id):
     if not rich_id or not payload:
         return None
     prefix = int.from_bytes(payload[:4], "little")
-    subtype = rich_blob_message_class(prefix, extract_utf16le_strings(payload))
+    strings = extract_utf16le_strings(payload)
+    subtype = rich_blob_message_class(prefix, strings)
     html = extract_unique_closed_html(payload) if subtype else None
     if not html:
         return None
@@ -48,6 +49,8 @@ def physical_blob_body(blob, rich_id):
         "kind": "physical_blob_body", "source_offset": blob.offset, "local_record_id": rich_id,
         "payload_prefix": prefix, "message_class": subtype, "decoded_bytes": len(payload),
         "formatted_html": html, "body_sha256": hashlib.sha256(payload).hexdigest(),
+        "primary_message_id": decode_local_mail_message_id(strings, allow_adjacent_pair=prefix == 3),
+        "message_ids": sorted(message_id_candidates(strings)),
     }
 
 
