@@ -181,7 +181,7 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
         if not ids or times is None:
             continue
         observed = sync.resolve_with_message_times(ids, times.sent_at, times.received_at, display)
-        requires_folder_bridge = display is None
+        requires_folder_bridge = display is None and len(ids) == 1
         alternate = False
         if not requires_folder_bridge and (observed is None or observed.display_time != display):
             observed = sync.resolve_with_message_times(ids, times.sent_at, times.received_at) if html else None
@@ -200,6 +200,10 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
         network_matches = bool(network and network in strings)
         if alternate and not network_matches:
             continue
+        if display is None and not requires_folder_bridge and (
+            not network_matches or strings.count(network) != 1 or known_network_ids.intersection(strings) != {network}
+        ):
+            continue
         if requires_folder_bridge and (
             not network_matches or strings.count(network) != 1 or not body_hash
             or known_network_ids.intersection(strings) != {network}
@@ -216,6 +220,7 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
         envelope_only = not network and not body_hash
         mail_strings = ["IPM.Note" if value == subtype else value for value in strings] if calendar_match else strings
         sender, _, subject = extract_email_fields(mail_strings, 0x02B0)
+        requires_exact_times = False
         if envelope_only:
             if not exact_times or (not has_index and (
                 blob.offset in index_addresses or ident in index_ids
@@ -228,9 +233,14 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
                     or (metadata.subject and metadata.subject != subject)):
                 continue
         elif corroborate_body_hash_offset(
-            0x02B0, payload, body_hash, network_id_matches=network_matches, meeting_blob=meeting, exact_message_times=exact_times,
+            0x02B0, payload, body_hash, network_id_matches=network_matches, meeting_blob=meeting,
         ) is None:
-            continue
+            if not exact_times or corroborate_body_hash_offset(
+                0x02B0, payload, body_hash, network_id_matches=network_matches,
+                meeting_blob=meeting, exact_message_times=True,
+            ) is None:
+                continue
+            requires_exact_times = True
         external = None
         source_file = None
         if not html and network_matches and sender and subject:
@@ -250,7 +260,7 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
         signature = hashlib.sha256(json.dumps([ident, strings, html, source_file, external]).encode()).hexdigest()
         row.update({
             "kind": "rich_blob_candidate",
-            "requires_folder_page": envelope_only or exact_times or subtype != "IPM.Note" or alternate or requires_folder_bridge,
+            "requires_folder_page": envelope_only or requires_exact_times or subtype != "IPM.Note" or alternate or requires_folder_bridge,
             "requires_folder_bridge": requires_folder_bridge,
             "slot_message_id_conflict": message_id in slot_message_ids,
             "indexed": has_index, "envelope_only": envelope_only,
