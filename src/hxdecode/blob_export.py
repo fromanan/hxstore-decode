@@ -5,7 +5,9 @@ import hashlib
 import json
 import struct
 
-from hxdecode.blob import decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes
+from hxdecode.blob import (
+    BlobDecode, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes, read_indexed_blob_payload,
+)
 from hxdecode.blob_mail import (
     corroborate_blob_mail, corroborate_mixed_header_rich_times, decode_blob_header, meeting_message_class,
 )
@@ -20,7 +22,7 @@ from hxdecode.body import (
 from hxdecode.body_export import recover_body_evidence
 from hxdecode.cola_index import iter_index_nodes
 from hxdecode.constants import SLOT_SIZE
-from hxdecode.index_links import IndexTarget, iter_verified_index_links
+from hxdecode.index_links import INDEX_LENGTH_ADJUSTMENT, IndexRejection, IndexTarget, iter_index_entry_checks, iter_verified_index_links
 from hxdecode.extract import (
     decode_rich_message_times, extract_dotnet_timestamp, extract_email_fields, extract_utf16le_strings,
     suppress_identifier_subject,
@@ -274,3 +276,78 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
 
     for row in candidates:
         yield {**row, "physical_record_count": counts[row["record_id"]]}
+
+
+def iter_overlap_body_evidence(store, sync, slot_targets):
+    """Export decoded overlap bodies supported by independent index or envelope evidence."""
+    nodes = list(iter_index_nodes(store))
+    entries = {node.file_offset: node.entries for node in nodes}
+    targets = list(slot_targets)
+    overlaps = []
+    for blob in iter_blob_decodes(store):
+        if blob.status == "overlaps_non_blob" and blob.overlap_has_declared_length:
+            overlaps.append(blob)
+        elif blob.status == "decoded":
+            targets.append(IndexTarget(blob.offset, "blob", blob.compressed_size, None))
+    indexed = set()
+    for result in iter_index_entry_checks(nodes, targets):
+        if isinstance(result, IndexRejection) and result.reason == "address_not_decoded":
+            entry = entries[result.node_offset][result.entry_number]
+            if entry.size_word_b:
+                indexed.add((entry.key * SLOT_SIZE, entry.size_word_a, entry.size_word_b))
+    recognized = set()
+    for offset, span, record_id in sorted(indexed):
+        payload = read_indexed_blob_payload(store, offset, span)
+        if not payload or record_id not in (decode_repeated_blob_record_id(payload), decode_prefix_one_record_id(payload)):
+            continue
+        recognized.add(offset)
+        if row := _overlap_body_witness(sync, offset, record_id, payload, indexed=True):
+            yield row
+    for blob in overlaps:
+        if blob.offset in recognized:
+            continue
+        payload = read_indexed_blob_payload(store, blob.offset, blob.compressed_size + INDEX_LENGTH_ADJUSTMENT)
+        if not payload or len(payload) != blob.declared_size:
+            continue
+        decoded = BlobDecode(blob.offset, blob.compressed_size, blob.declared_size, "decoded", payload)
+        if record_id := decode_rich_blob_record_id(decoded):
+            if row := _overlap_body_witness(sync, blob.offset, record_id, payload, indexed=False):
+                yield row
+
+
+def _overlap_body_witness(sync, offset, record_id, payload, *, indexed):
+    strings = extract_utf16le_strings(payload)
+    if "IPM.Note" not in strings or (not indexed and rich_blob_message_class(struct.unpack_from("<I", payload)[0], strings) != "IPM.Note"):
+        return None
+    ids = sorted(message_id_candidates(strings))
+    times = decode_rich_message_times(0x02B0, payload)
+    display = extract_dotnet_timestamp(payload)
+    if not times or not display or not ids:
+        return None
+    observed = sync.resolve_with_message_times(ids, times.sent_at, times.received_at, display)
+    if not observed:
+        return None
+    state = sync.data_observation(observed)
+    if not state or not state.network_message_id or state.network_message_id not in strings:
+        return None
+    if corroborate_body_hash_offset(0x02B0, payload, state.full_body_hash_key, network_id_matches=indexed) is None:
+        return None
+    sender, _, _ = extract_email_fields(strings, 0x02B0)
+    mid = observed.metadata.internet_message_id
+    if not mid or (not indexed and (
+        not sender or display != observed.display_time or times.sent_at == times.received_at
+        or sync.resolve(ids, display) not in (None, observed)
+        or not corroborate_rich_blob_envelope(payload, strings, mid, times.received_at)
+    )):
+        return None
+    html = extract_html_body(payload)
+    if not html or not has_closed_html(html) or not (text := html_to_text(html)):
+        return None
+    return {
+        "kind": "overlap_body_witness", "blob_offset": offset, "body_record_id": record_id,
+        "body_source": "indexed_overlap_blob" if indexed else "corroborated_overlap_blob",
+        "account_id": observed.account_id, "item_id": observed.item_id, "message_id": mid,
+        "sender": sender, "display_at": display.isoformat(), "body_html": html, "body_text": text,
+        "inline_sources": extract_inline_image_sources(html),
+        "quote_evidence": decode_quote_evidence(html, text, state.full_body_fragment_bounds),
+    }

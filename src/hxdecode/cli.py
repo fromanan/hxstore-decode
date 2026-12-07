@@ -363,7 +363,7 @@ def mail_jsonl(path: str) -> None:
     import re
 
     from hxdecode.attachment import iter_attachment_references, iter_blob_attachment_references, iter_local_attachment_files
-    from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_evidence
+    from hxdecode.blob_export import iter_overlap_body_evidence, iter_rich_blob_evidence, iter_typed_blob_evidence
     from hxdecode.body_export import build_body_index, recover_body_evidence
     from hxdecode.compact_export import iter_compact_copy_evidence
     from hxdecode.blob_mail import corroborate_mixed_header_rich_times, is_rich_meeting_slot
@@ -398,7 +398,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 32}))
+        click.echo(json.dumps({"kind": "schema", "version": 33}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -712,6 +712,8 @@ def mail_jsonl(path: str) -> None:
         for evidence in iter_local_mail_evidence(store, sync):
             click.echo(json.dumps(evidence))
         for evidence in iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_ids):
+            click.echo(json.dumps(evidence))
+        for evidence in iter_overlap_body_evidence(store, sync, slot_targets):
             click.echo(json.dumps(evidence))
         for evidence in iter_compact_copy_evidence(store, compact_entries, slot_targets):
             click.echo(json.dumps(evidence))
