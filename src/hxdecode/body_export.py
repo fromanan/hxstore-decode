@@ -15,21 +15,25 @@ from hxdecode.quoted_export import decode_quote_evidence
 def build_body_index(store):
     index = BlobBodyIndex()
     targets = []
+    rich_offsets = defaultdict(set)
     for blob in iter_blob_decodes(store):
         index.add(blob)
         index.add_external_references(blob, store.path.parent)
         if blob.payload:
-            targets.append(IndexTarget(blob.offset, "blob", blob.compressed_size, decode_rich_blob_record_id(blob)))
+            record_id = decode_rich_blob_record_id(blob)
+            targets.append(IndexTarget(blob.offset, "blob", blob.compressed_size, record_id))
+            if record_id:
+                rich_offsets[record_id].add(blob.offset)
     indexed = defaultdict(set)
     verified = defaultdict(set)
     for link in iter_verified_index_links(iter_index_nodes(store), targets):
         indexed[link.index_record_id].add(link.target.file_offset)
         if link.verification == "address_size_and_record_id":
             verified[link.index_record_id].add(link.target.file_offset)
-    return index, {record_id: offsets for record_id, offsets in verified.items() if indexed[record_id] == offsets}
+    return index, {record_id: offsets for record_id, offsets in verified.items() if indexed[record_id] == offsets}, rich_offsets
 
 
-def recover_body_evidence(index, profile, row, message_ids, *, indexed_offsets=None, observation=None, state=None, local_times=None):
+def recover_body_evidence(index, profile, row, message_ids, *, indexed_offsets=None, rich_offsets=None, observation=None, state=None, local_times=None):
     """Return the first independently corroborated body for a preview record."""
     if row["body_closed_html"] and row["body_source"] not in (None, "preview"):
         return None
@@ -54,6 +58,15 @@ def recover_body_evidence(index, profile, row, message_ids, *, indexed_offsets=N
         if body:
             source = "indexed_blob_body"
             body_record_id = pointer
+    if body is None and pointer and rich_offsets and mid and display and preview and all(observed_times):
+        targets = rich_offsets.get(pointer, ())
+        if len(targets) == 1:
+            body = index.resolve_referenced_meeting_body(
+                next(iter(targets)), row["message_class"], mid, display, *observed_times, preview,
+            )
+            if body:
+                source = "timed_blob_body"
+                body_record_id = pointer
     if body is None and preview and display:
         body = index.resolve_preview(ids, display, preview, mid)
         source = "preview_matched_blob"
