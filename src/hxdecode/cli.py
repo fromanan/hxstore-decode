@@ -325,6 +325,7 @@ def mail_jsonl(path: str) -> None:
     from collections import defaultdict
     from dataclasses import asdict
     from datetime import datetime
+    import re
 
     from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
     from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_mail
@@ -343,10 +344,12 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 14}))
+        click.echo(json.dumps({"kind": "schema", "version": 15}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
-        for local in iter_local_folder_objects(store, names):
+        remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
+                      if re.fullmatch(r"[A-Fa-f0-9]{178}", entry.folder_id)}
+        for local in iter_local_folder_objects(store, names, remote_ids):
             click.echo(json.dumps(local))
         for entry in catalog:
             recovered = names.resolve(entry.account_id, entry.folder_id) if not entry.name else None
@@ -356,6 +359,7 @@ def mail_jsonl(path: str) -> None:
                 "folder_id": entry.folder_id,
                 "parent_id": entry.parent_id,
                 "name": entry.name or (recovered[0] if recovered else None),
+                "name_source": "sync" if entry.name else "hxstore" if recovered else None,
                 "folder_type": entry.folder_type,
                 "observed_at": entry.observed_at, "navigable": entry.navigable, "total_count": entry.total_count,
                 "response_position": entry.response_position, "unread_count": entry.unread_count,
