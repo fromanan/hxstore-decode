@@ -45,6 +45,9 @@ def iter_message_evidence(profile, folders):
             "visible_recipient_count": len(visible) if visible_at else None,
             "redacted_recipient_counts": json.dumps(dict(redacted)) if redacted_at else None,
         }
+        for address in sorted({recipient.address.casefold() for recipient in visible if recipient.address}):
+            yield {"kind": "sync_reply_recipient", "account_id": observation.account_id,
+                   "item_id": observation.item_id, "address": address}
     for row in folders.message_properties():
         yield {"kind": "sync_properties", **_scalars(row)}
     for row in folders.message_mentions():

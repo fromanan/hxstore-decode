@@ -368,7 +368,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.blob_export import iter_overlap_body_evidence, iter_rich_blob_evidence, iter_typed_blob_evidence
     from hxdecode.body_export import build_body_index, recover_body_evidence
     from hxdecode.compact_export import iter_compact_copy_evidence
-    from hxdecode.blob_mail import corroborate_mixed_header_rich_times, is_rich_meeting_slot
+    from hxdecode.blob_mail import corroborate_blob_recipients, corroborate_mixed_header_rich_times, is_rich_meeting_slot
     from hxdecode.body import (
         BodyIndex, extract_body_preview, extract_html_body, extract_inline_image_sources, has_closed_html,
         html_to_text, iter_batch_mail_previews, iter_compact_folder_time_entries, message_id_candidates,
@@ -491,6 +491,13 @@ def mail_jsonl(path: str) -> None:
         for blob in iter_blob_decodes(store):
             for reference in iter_blob_attachment_references(profile, blob):
                 click.echo(json.dumps(attachment_reference_evidence(reference, "blob", resolved_profile)))
+            if evidence := corroborate_blob_recipients(blob, sync):
+                click.echo(json.dumps({
+                    "kind": "blob_reply_recipients", "source_offset": evidence.source_offset,
+                    "account_id": evidence.account_id, "item_id": evidence.item_id,
+                    "addresses": sorted({recipient.address.casefold() for recipient in evidence.recipients}),
+                    "expected_count": evidence.expected_count,
+                }))
         for file in iter_local_attachment_files(profile):
             click.echo(json.dumps({
                 "kind": "local_attachment", "relative_path": file.relative_path, "local_size_bytes": file.size,
@@ -626,6 +633,7 @@ def mail_jsonl(path: str) -> None:
                               if closed_body else None)
             mail = {
                 "kind": "mail",
+                "automatic_reply_recipient": auto_reply.recipient_address.casefold() if auto_reply else None,
                 "source_kind": "record_slot",
                 "source_offset": record.slot_header.file_offset,
                 "source_sha256": hashlib.sha256(record.raw_data).hexdigest(),
