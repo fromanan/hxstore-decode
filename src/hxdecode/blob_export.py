@@ -261,7 +261,8 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
             continue
         row = _blob_mail_record(blob, ident, message_id, observed, sync, 0x02B0, external_body=external,
                                 subtype=subtype if subtype != "IPM.Note" else None)
-        row["display_time"] = display.isoformat() if display else None
+        if display:
+            row["display_time"] = display.isoformat()
         signature = hashlib.sha256(json.dumps([ident, strings, html, source_file, external]).encode()).hexdigest()
         row.update({
             "kind": "rich_blob_candidate",
