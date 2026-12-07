@@ -307,12 +307,13 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.sync_calendar import decode_global_object_id, iter_appointment_observations, iter_calendar_catalog
     from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories, iter_sync_categories
     from hxdecode.sync_folders import SyncFolderIndex, is_diagnostic_token
+    from hxdecode.sync_export import iter_message_evidence
 
     with _open_store(path) as store:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 5}))
+        click.echo(json.dumps({"kind": "schema", "version": 6}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -332,6 +333,8 @@ def mail_jsonl(path: str) -> None:
                 "observed_at": page.observed_at,
             }))
         profile = store.path.parent
+        for evidence in iter_message_evidence(profile, sync):
+            click.echo(json.dumps(evidence))
         category_labels = defaultdict(set)
         for master in iter_master_categories(profile):
             category_labels[master.account_id, master.label].add(master.category_id)
