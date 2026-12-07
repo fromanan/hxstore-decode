@@ -322,6 +322,22 @@ def attachment_bytes(profile: Path, relative_path: str, size: int, file_version)
         raise click.ClickException("Cached attachment is missing or changed.") from exc
 
 
+@cli.command("attachment-witness-jsonl")
+@click.option("--path", type=click.Path(), required=True)
+def attachment_witness_jsonl(path: str) -> None:
+    """Read attachment candidates from stdin and report corroborated physical IDs."""
+    from hxdecode.attachment_witness_export import iter_attachment_witnesses
+
+    try:
+        with _open_store(path) as store:
+            requests = (json.loads(line) for line in sys.stdin)
+            for witness in iter_attachment_witnesses(store, requests):
+                click.echo(json.dumps(witness))
+        click.echo(json.dumps({"complete": True}))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise click.ClickException("Invalid attachment witness input.") from exc
+
+
 @cli.command("mail-jsonl")
 @click.option("--path", type=click.Path(), required=True)
 def mail_jsonl(path: str) -> None:
