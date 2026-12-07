@@ -121,6 +121,7 @@ def test_local_attachment_inventory_excludes_symlinks_and_other_file_kinds(tmp_p
         attachment.LocalAttachmentFile(
             "Files/S0/7/Attachments/0/fixture.txt", 7,
             info.st_mtime, getattr(info, "st_birthtime", None),
+            info.st_ino, info.st_mtime_ns, info.st_ctime_ns,
         )
     ]
 

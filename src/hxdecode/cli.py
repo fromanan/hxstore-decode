@@ -297,12 +297,16 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
 @click.option("--profile", type=click.Path(path_type=Path), required=True)
 @click.option("--relative-path", required=True)
 @click.option("--size", type=click.IntRange(min=0), required=True)
-def attachment_bytes(profile: Path, relative_path: str, size: int) -> None:
+@click.option("--file-version", type=(int, int, int))
+def attachment_bytes(profile: Path, relative_path: str, size: int, file_version) -> None:
     """Write a verified cached attachment to binary standard output."""
-    from hxdecode.attachment_file import open_cached_attachment
+    from hxdecode.attachment_file import attachment_file_version, open_cached_attachment
 
     try:
         with open_cached_attachment(profile, relative_path, size) as stream:
+            before = attachment_file_version(stream)
+            if file_version is not None and before != file_version:
+                raise OSError("Attachment changed before the read.")
             output = click.get_binary_stream("stdout")
             remaining = size
             while remaining:
@@ -311,7 +315,7 @@ def attachment_bytes(profile: Path, relative_path: str, size: int) -> None:
                     raise OSError("Attachment ended early.")
                 output.write(chunk)
                 remaining -= len(chunk)
-            if stream.read(1):
+            if stream.read(1) or attachment_file_version(stream) != before:
                 raise OSError("Attachment grew during the read.")
             output.flush()
     except (OSError, ValueError) as exc:
@@ -354,7 +358,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 23}))
+        click.echo(json.dumps({"kind": "schema", "version": 24}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -460,6 +464,7 @@ def mail_jsonl(path: str) -> None:
             click.echo(json.dumps({
                 "kind": "local_attachment", "relative_path": file.relative_path, "local_size_bytes": file.size,
                 "modified_at": file.modified_at, "created_at": file.created_at,
+                "inode": file.inode, "modified_ns": file.modified_ns, "changed_ns": file.changed_ns,
             }))
         blob_bodies = build_body_index(store)
         count = 0

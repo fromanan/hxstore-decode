@@ -51,6 +51,9 @@ class LocalAttachmentFile:
     size: int
     modified_at: float | None = None
     created_at: float | None = None
+    inode: int | None = None
+    modified_ns: int | None = None
+    changed_ns: int | None = None
 
 
 def iter_local_attachment_files(profile: Path) -> Iterator[LocalAttachmentFile]:
@@ -75,6 +78,7 @@ def iter_local_attachment_files(profile: Path) -> Iterator[LocalAttachmentFile]:
                 yield LocalAttachmentFile(
                     str(file.relative_to(files.parent)), info.st_size,
                     info.st_mtime, getattr(info, "st_birthtime", None),
+                    info.st_ino, info.st_mtime_ns, info.st_ctime_ns,
                 )
 
 

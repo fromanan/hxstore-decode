@@ -24,6 +24,12 @@ def _attachment_parts(relative_path: str) -> tuple[str, ...]:
     return parts
 
 
+def attachment_file_version(stream) -> tuple[int, int, int]:
+    """Identify the opened file and the metadata of its current version."""
+    info = os.fstat(stream.fileno())
+    return info.st_ino, info.st_mtime_ns, info.st_ctime_ns
+
+
 @contextmanager
 def open_cached_attachment(profile: Path, relative_path: str, expected_size: int):
     """Open a regular, unchanged-size attachment by its indexed relative path.
