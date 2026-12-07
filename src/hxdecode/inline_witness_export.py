@@ -25,10 +25,11 @@ def iter_inline_witnesses(store, requests):
                     (name, path): True
                     for _, name, path in iter_inline_attachment_references(payload, {cid}, variable_only=True)
                 }
-                paths.update({
-                    (name, path): False
-                    for _, name, path in iter_inline_attachment_references(payload, {cid})
-                })
+                if not request.get("variable_only"):
+                    paths.update({
+                        (name, path): False
+                        for _, name, path in iter_inline_attachment_references(payload, {cid})
+                    })
                 for (name, path), variable in sorted(paths.items()):
                     yield {"id": request["id"], "filename": name, "relative_path": path[2:], "variable": variable}
                 continue
