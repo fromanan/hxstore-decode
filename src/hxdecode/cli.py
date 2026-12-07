@@ -347,7 +347,8 @@ def mail_jsonl(path: str) -> None:
         decode_blob_body_reference, decode_local_mail_message_id,
         decode_prefix_two_dual_id_subject, decode_prefix_two_mail_subject, decode_prefix_two_pre_id_subject,
     )
-    from hxdecode.index_links import IndexTarget
+    from hxdecode.index_links import IndexTarget, iter_verified_index_links
+    from hxdecode.cola_index import iter_index_nodes
     from hxdecode.physical_export import external_references, iter_external_body_artifacts, partial_slot_body
     from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
     from hxdecode.folder_names import FolderNameIndex
@@ -363,7 +364,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 30}))
+        click.echo(json.dumps({"kind": "schema", "version": 31}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -500,7 +501,7 @@ def mail_jsonl(path: str) -> None:
                 click.echo(json.dumps({
                     "kind": "physical_record_identity", "source_kind": "record_slot",
                     "source_offset": record.slot_header.file_offset, "record_id": record_id,
-                    "complete": complete, "metadata_reference_id": reference,
+                    "complete": complete, "metadata_reference_id": reference, "record_format": record_format,
                 }))
             if complete:
                 for entry, clock, root, folder, header_ref, body_ref in iter_compact_folder_time_entries(
@@ -645,6 +646,11 @@ def mail_jsonl(path: str) -> None:
             ):
                 click.echo(json.dumps(evidence))
             count += 1
+        for link in iter_verified_index_links(iter_index_nodes(store), slot_targets):
+            if link.verification == "address_size_and_record_id":
+                click.echo(json.dumps({
+                    "kind": "verified_slot_index_link", "source_offset": link.target.file_offset,
+                }))
         for message in iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodies):
             click.echo(json.dumps(message))
         for artifact in iter_external_body_artifacts(resolved_profile):

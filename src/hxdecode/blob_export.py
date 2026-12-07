@@ -89,11 +89,10 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
         sender = metadata.from_name or (sender if address.casefold() == metadata.from_address.casefold() else "")
         address = metadata.from_address
     data = sync.data_observation(observed)
+    automatic_reply_title = (subject or metadata.subject) if subtype == OUT_OF_OFFICE_CLASS else None
     subject = suppress_identifier_subject(
         strings, subject, metadata.internet_message_id, data.network_message_id if data else None,
     ) or metadata.subject
-    if subtype == OUT_OF_OFFICE_CLASS and subject and not subject.casefold().startswith("automatic reply:"):
-        subject = f"Automatic reply: {subject}"
     inline = extract_html_body(payload)
     html = inline or external_body
     text = html_to_text(html) if html else extract_body_preview(strings, record_format)
@@ -106,6 +105,7 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
         "message_class": subtype or "IPM.Note",
         "folder": None, "folder_pointer": message_folder_pointer(record_id, payload, record_format),
         "sender_address": address, "sender_name": sender, "subject": subject,
+        "automatic_reply_title": automatic_reply_title,
         "display_time": observed.display_time.isoformat(), "body_text": text,
         "body_html": html, "body_closed_html": closed, "quote_evidence": quotes,
         "body_record_pointer": decode_blob_body_reference(record_id, payload) if record_format == MIXED_FORMAT else None,

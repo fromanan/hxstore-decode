@@ -95,6 +95,12 @@ def meeting_body_evidence(sync, source_kind, offset, record_id, fmt, raw, payloa
     metadata = observation.metadata if observation else None
     witness = body.sender_witness
     sender, name = (witness.address, witness.name) if witness else ("", "")
+    local_envelope = None
+    if source_kind == "record_slot" and observation is None:
+        fields = ["IPM.Note" if value == body.message_class else value for value in extract_utf16le_strings(payload)]
+        local_address, local_name, local_subject = extract_email_fields(fields, fmt)
+        if local_address and local_subject:
+            local_envelope = {"sender_address": local_address, "sender_name": local_name, "subject": local_subject}
     if metadata and metadata.from_address:
         name = metadata.from_name or (name if metadata.from_address.casefold() == sender.casefold() else "")
         sender = metadata.from_address
@@ -103,7 +109,7 @@ def meeting_body_evidence(sync, source_kind, offset, record_id, fmt, raw, payloa
         "kind": "meeting_body_candidate", "source_kind": source_kind, "source_offset": offset,
         "source_sha256": hashlib.sha256(raw).hexdigest(), "record_id": record_id, "record_format": fmt,
         "message_class": body.message_class, "folder": None, "folder_pointer": pointer,
-        "sender_address": sender, "sender_name": name, "subject": None,
+        "sender_address": sender, "sender_name": name, "subject": None, "local_envelope": local_envelope,
         "display_time": body.display_at.isoformat(), "local_sent_at": body.sent_at.isoformat(),
         "local_received_at": body.received_at.isoformat(), "body_text": text,
         "body_html": body.html, "body_closed_html": True, "body_source": "verified_prefix_five_meeting_blob",
@@ -163,4 +169,5 @@ def _local_mail_candidate(blob, record_id, rich_id):
         "quote_evidence": decode_quote_evidence(html, text, ()),
         "inline_image_sources": extract_inline_image_sources(html),
         "internet_message_id": None, "message_id_candidates": [message_id],
+        "local_primary_message_id": decode_local_mail_message_id(strings, allow_adjacent_pair=False),
     }
