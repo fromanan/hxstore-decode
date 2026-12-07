@@ -702,7 +702,10 @@ def mail_jsonl(path: str) -> None:
                 click.echo(json.dumps({
                     "kind": "verified_slot_index_link", "source_offset": link.target.file_offset,
                 }))
-        for message in iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodies):
+        for message in iter_typed_blob_evidence(
+            store, sync, slot_ids, slot_message_ids, blob_bodies,
+            indexed_body_offsets=indexed_body_offsets, rich_body_offsets=rich_body_offsets,
+        ):
             click.echo(json.dumps(message))
         for artifact in iter_external_body_artifacts(resolved_profile):
             click.echo(json.dumps(artifact))

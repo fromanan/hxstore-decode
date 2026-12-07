@@ -31,7 +31,7 @@ from hxdecode.mixed import MIXED_FORMAT, decode_mixed_message_times
 from hxdecode.quoted_export import decode_quote_evidence
 
 
-def iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodies):
+def iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodies, *, indexed_body_offsets, rich_body_offsets):
     """Export typed headers and the decoded fields needed to distinguish slot mentions."""
     for blob in iter_blob_decodes(store):
         decoded = decode_blob_header(blob)
@@ -47,7 +47,8 @@ def iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodie
             "slot_message_id_conflict": conflict, "slot_mention_witness": witness,
         }
         if evidence := recover_body_evidence(
-            blob_bodies, store.path.parent, row, [mid], observation=observation,
+            blob_bodies, store.path.parent, row, [mid], indexed_offsets=indexed_body_offsets,
+            rich_offsets=rich_body_offsets, observation=observation,
             state=sync.data_observation(observation), local_times=decode_mixed_message_times(record_id, blob.payload),
         ):
             yield evidence
