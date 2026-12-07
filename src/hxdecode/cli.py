@@ -293,6 +293,31 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
     click.echo(f"\n{len(rows)} email(s) shown.")
 
 
+@cli.command("attachment-bytes")
+@click.option("--profile", type=click.Path(path_type=Path), required=True)
+@click.option("--relative-path", required=True)
+@click.option("--size", type=click.IntRange(min=0), required=True)
+def attachment_bytes(profile: Path, relative_path: str, size: int) -> None:
+    """Write a verified cached attachment to binary standard output."""
+    from hxdecode.attachment_file import open_cached_attachment
+
+    try:
+        with open_cached_attachment(profile, relative_path, size) as stream:
+            output = click.get_binary_stream("stdout")
+            remaining = size
+            while remaining:
+                chunk = stream.read(min(remaining, 64 * 1024))
+                if not chunk:
+                    raise OSError("Attachment ended early.")
+                output.write(chunk)
+                remaining -= len(chunk)
+            if stream.read(1):
+                raise OSError("Attachment grew during the read.")
+            output.flush()
+    except (OSError, ValueError) as exc:
+        raise click.ClickException("Cached attachment is missing or changed.") from exc
+
+
 @cli.command("mail-jsonl")
 @click.option("--path", type=click.Path(), required=True)
 def mail_jsonl(path: str) -> None:
