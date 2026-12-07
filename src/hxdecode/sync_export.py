@@ -4,7 +4,9 @@ from dataclasses import asdict, fields
 from datetime import datetime
 import json
 
-from hxdecode.sync_actions import iter_draft_save_actions, iter_folder_read_actions, iter_message_actions
+from hxdecode.sync_actions import (
+    iter_attachment_range_observations, iter_draft_save_actions, iter_folder_read_actions, iter_message_actions,
+)
 from hxdecode.sync_folders import iter_search_message_observations
 
 
@@ -55,3 +57,11 @@ def iter_message_evidence(profile, folders):
         yield {"kind": "sync_folder_read", **asdict(row)}
     for row in iter_draft_save_actions(profile):
         yield {"kind": "sync_draft_save", **asdict(row)}
+
+
+def iter_attachment_evidence(profile, folders):
+    """Yield exact sync attachment descriptors and acknowledged response ranges."""
+    for row in folders.attachment_observations():
+        yield {"kind": "sync_attachment", **asdict(row)}
+    for row in set(iter_attachment_range_observations(profile)):
+        yield {"kind": "sync_attachment_range", **asdict(row)}
