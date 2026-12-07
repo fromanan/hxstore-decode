@@ -345,7 +345,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.local_mail_export import iter_local_mail_evidence, meeting_body_evidence
     from hxdecode.blob_body import (
         decode_blob_body_reference, decode_local_mail_message_id,
-        decode_prefix_two_dual_id_subject, decode_prefix_two_mail_subject,
+        decode_prefix_two_dual_id_subject, decode_prefix_two_mail_subject, decode_prefix_two_pre_id_subject,
     )
     from hxdecode.index_links import IndexTarget
     from hxdecode.physical_export import external_references, iter_external_body_artifacts, partial_slot_body
@@ -363,7 +363,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 29}))
+        click.echo(json.dumps({"kind": "schema", "version": 30}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -630,11 +630,14 @@ def mail_jsonl(path: str) -> None:
                 if message_id:
                     title = (decode_prefix_two_mail_subject(payload, message_id, strings=strings, network_id=network_id)
                              or decode_prefix_two_dual_id_subject(payload, message_id, network_id, strings=strings))
+                    needs_blob = title is None
+                    title = title or decode_prefix_two_pre_id_subject(payload, message_id, network_id, strings=strings)
                     if title:
                         mail["slot_subject_evidence"] = {
                             **mail["folder_pointer"],
                             "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
                             "internet_message_id": message_id, "network_message_id": network_id, "subject": title,
+                            "needs_blob": needs_blob,
                         }
             click.echo(json.dumps(mail))
             if evidence := recover_body_evidence(

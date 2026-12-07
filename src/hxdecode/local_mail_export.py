@@ -6,9 +6,12 @@ import re
 from hxdecode.blob import (
     decode_prefix_one_metadata_ids, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes,
 )
-from hxdecode.blob_body import OUT_OF_OFFICE_CLASS, decode_local_mail_message_id, decode_rich_blob_record_id
+from hxdecode.blob_body import (
+    OUT_OF_OFFICE_CLASS, decode_local_mail_message_id, decode_rich_blob_record_id, decode_prefix_zero_mail_subject,
+    decode_prefix_two_mail_subject, decode_prefix_two_dual_id_subject, decode_prefix_two_pre_id_subject,
+)
 from hxdecode.blob_mail import decode_blob_header, decode_prefix_five_meeting_body, meeting_message_class
-from hxdecode.body import extract_inline_image_sources, extract_unique_closed_html, html_to_text
+from hxdecode.body import extract_inline_image_sources, extract_unique_closed_html, html_to_text, message_id_candidates
 from hxdecode.extract import (
     decode_rich_message_times, extract_dotnet_timestamp, extract_email_fields, extract_utf16le_strings,
     suppress_identifier_subject,
@@ -24,6 +27,7 @@ def iter_local_mail_evidence(store, sync):
         if blob.status != "decoded" or blob.payload is None:
             continue
         payload = blob.payload
+        yield from _blob_subject_witnesses(blob.offset, payload)
         decoded = decode_blob_header(blob)
         rich_id = decode_rich_blob_record_id(blob)
         record_id = (decoded[0] if decoded else rich_id or decode_prefix_one_record_id(payload)
@@ -43,6 +47,40 @@ def iter_local_mail_evidence(store, sync):
             yield meeting
         if candidate := _local_mail_candidate(blob, record_id, rich_id):
             yield candidate
+
+
+def _blob_subject_witnesses(offset, payload):
+    prefix = payload[:4]
+    if prefix not in (bytes(4), b"\x02\0\0\0"):
+        return
+    clocks = decode_rich_message_times(0x02B0, payload)
+    if not clocks or not clocks.sent_at or not clocks.received_at:
+        return
+    pointer = message_folder_pointer(0, payload, 0x02B0)
+    if not pointer:
+        return
+    fields = extract_utf16le_strings(payload)
+    _, _, envelope_subject = extract_email_fields(fields, 0x02B0) if prefix == bytes(4) else ("", "", None)
+    network = fields[2] if len(fields) > 2 else None
+    for message_id in sorted(message_id_candidates(fields)):
+        if prefix == bytes(4):
+            layouts = (
+                ("prefix_zero", decode_prefix_zero_mail_subject(payload, message_id, strings=fields), None),
+                ("pre_id_witness", envelope_subject, None),
+            )
+        else:
+            layouts = (
+                ("prefix_two", decode_prefix_two_mail_subject(payload, message_id, strings=fields), None),
+                ("dual_id", decode_prefix_two_dual_id_subject(payload, message_id, network, strings=fields), network),
+                ("pre_id", decode_prefix_two_pre_id_subject(payload, message_id, network, strings=fields), network),
+            )
+        for layout, subject, network_id in layouts:
+            if subject:
+                yield {
+                    "kind": "blob_subject_witness", "layout": layout, "source_offset": offset, "subject": subject,
+                    "internet_message_id": message_id, "network_message_id": network_id,
+                    **pointer, "sent_at": clocks.sent_at.isoformat(), "received_at": clocks.received_at.isoformat(),
+                }
 
 
 def meeting_body_evidence(sync, source_kind, offset, record_id, fmt, raw, payload):
