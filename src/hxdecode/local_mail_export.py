@@ -1,5 +1,6 @@
 """Serialize local mail and typed metadata witnesses for archive consumers."""
 
+from collections import defaultdict
 import hashlib
 import re
 
@@ -8,10 +9,14 @@ from hxdecode.blob import (
 )
 from hxdecode.blob_body import (
     OUT_OF_OFFICE_CLASS, decode_local_mail_message_id, decode_rich_blob_record_id, decode_prefix_zero_mail_subject,
+    corroborate_rich_blob_envelope, corroborate_rich_meeting_reference, rich_blob_message_class,
     decode_prefix_two_mail_subject, decode_prefix_two_dual_id_subject, decode_prefix_two_pre_id_subject,
 )
 from hxdecode.blob_mail import decode_blob_header, decode_prefix_five_meeting_body, meeting_message_class
-from hxdecode.body import extract_inline_image_sources, extract_unique_closed_html, html_to_text, message_id_candidates
+from hxdecode.body import (
+    extract_html_body, extract_inline_image_sources, extract_unique_closed_html, has_closed_html, html_to_text,
+    message_id_candidates,
+)
 from hxdecode.extract import (
     decode_rich_message_times, extract_dotnet_timestamp, extract_email_fields, extract_utf16le_strings,
     suppress_identifier_subject,
@@ -23,6 +28,11 @@ from hxdecode.physical_export import external_references, physical_blob_body
 
 def iter_local_mail_evidence(store, sync):
     profile = store.path.parent.resolve()
+    calendar_headers = defaultdict(list)
+    for observation in sync.header_observations():
+        reference = sync.meeting_reference(observation)
+        if reference and observation.metadata.internet_message_id:
+            calendar_headers[observation.metadata.internet_message_id].append((observation, reference))
     for blob in iter_blob_decodes(store):
         if blob.status != "decoded" or blob.payload is None:
             continue
@@ -35,6 +45,8 @@ def iter_local_mail_evidence(store, sync):
         yield from external_references(profile, "blob", blob.offset, payload)
         if evidence := physical_blob_body(blob, rich_id):
             yield evidence
+        if rich_id and calendar_headers:
+            yield from _calendar_body_witnesses(blob.offset, rich_id, payload, sync, calendar_headers)
         if not record_id:
             continue
         metadata = decode_prefix_one_metadata_ids(payload)
@@ -47,6 +59,44 @@ def iter_local_mail_evidence(store, sync):
             yield meeting
         if candidate := _local_mail_candidate(blob, record_id, rich_id):
             yield candidate
+
+
+def _calendar_body_witnesses(offset, record_id, payload, sync, headers):
+    if not payload.startswith(b"\x04\0\0\0"):
+        return
+    fields = extract_utf16le_strings(payload)
+    message_class = rich_blob_message_class(4, fields)
+    if message_class != "IPM.Schedule.Meeting.Request":
+        return
+    mids = headers.keys() & set(fields)
+    if not mids:
+        return
+    clocks = decode_rich_message_times(0x02B0, payload)
+    display = extract_dotnet_timestamp(payload)
+    if not clocks or not clocks.sent_at or not clocks.received_at or not display or clocks.sent_at == clocks.received_at:
+        return
+    envelope = ["IPM.Note" if value == message_class else value for value in fields]
+    sender, _, _ = extract_email_fields(envelope, 0x02B0)
+    html = extract_html_body(payload)
+    if not sender or not html or not has_closed_html(html) or not (text := html_to_text(html)):
+        return
+    for mid in sorted(mids):
+        if not corroborate_rich_blob_envelope(payload, fields, mid, clocks.received_at, message_class=message_class):
+            continue
+        for observation, reference in headers[mid]:
+            meta = observation.metadata
+            state = sync.data_observation(observation)
+            received = state.received_at if state and state.received_at else meta.received_at
+            if ((clocks.sent_at, clocks.received_at, display) != (meta.sent_at, received, observation.display_time)
+                    or not corroborate_rich_meeting_reference(payload, reference)):
+                continue
+            yield {
+                "kind": "calendar_body_witness", "blob_offset": offset, "body_record_id": record_id,
+                "account_id": observation.account_id, "item_id": observation.item_id, "message_id": mid,
+                "sender": sender, "sent_at": clocks.sent_at.isoformat(), "display_at": display.isoformat(),
+                "body_html": html, "body_text": text, "inline_sources": extract_inline_image_sources(html),
+                "quote_evidence": decode_quote_evidence(html, text, state.full_body_fragment_bounds if state else ()),
+            }
 
 
 def _blob_subject_witnesses(offset, payload):
