@@ -297,15 +297,19 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
 @click.option("--path", type=click.Path(), required=True)
 def mail_jsonl(path: str) -> None:
     """Stream decoded slot-mail metadata and recoverable bodies as JSON lines."""
+    from dataclasses import asdict
+
     from hxdecode.body import BodyIndex, message_id_candidates
+    from hxdecode.omc_categories import read_omc_category_catalogs
     from hxdecode.sync_actions import iter_folder_message_observations
-    from hxdecode.sync_folders import SyncFolderIndex
+    from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories, iter_sync_categories
+    from hxdecode.sync_folders import SyncFolderIndex, is_diagnostic_token
 
     with _open_store(path) as store:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 3}))
+        click.echo(json.dumps({"kind": "schema", "version": 4}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -324,6 +328,29 @@ def mail_jsonl(path: str) -> None:
                 "folder_id": page.folder_id,
                 "observed_at": page.observed_at,
             }))
+        profile = store.path.parent
+        for master in iter_master_categories(profile):
+            click.echo(json.dumps({
+                "kind": "master_category", "account_id": master.account_id, "category_id": master.category_id,
+                "name": master.label, "color_token": master.color, "name_is_redacted": is_diagnostic_token(master.label),
+                "observed_at": master.observed_at, "id_is_redacted": master.id_is_redacted,
+            }))
+        for category in iter_sync_categories(profile):
+            click.echo(json.dumps({"kind": "sync_category", **asdict(category)}))
+        for catalog, category in read_omc_category_catalogs(profile):
+            click.echo(json.dumps({
+                "kind": "omc_category", "catalog_path": catalog, "category_id": category.category_id,
+                "name": category.name, "color_code": category.color_code,
+            }))
+        audit = audit_sync_category_fields(profile)
+        for document_type in ("request", "response"):
+            for scope in ("mail", "mail_action", "calendar"):
+                click.echo(json.dumps({
+                    "kind": "category_field_coverage", "document_type": document_type, "scope": scope,
+                    "documents_with_category_fields": audit[document_type, scope],
+                    "documents_checked": audit[document_type, f"{scope}_documents"],
+                    "named_property_fields": audit[document_type, f"{scope}_named_property_fields"],
+                }))
         count = 0
         for record in store.iter_data_records():
             info = _decompress_and_extract(store, record)
