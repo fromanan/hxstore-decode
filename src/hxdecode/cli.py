@@ -371,7 +371,10 @@ def mail_jsonl(path: str) -> None:
         BodyIndex, extract_body_preview, extract_html_body, extract_inline_image_sources, has_closed_html,
         html_to_text, iter_batch_mail_previews, iter_compact_folder_time_entries, message_id_candidates,
     )
-    from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
+    from hxdecode.extract import (
+        decode_alternate_out_of_office, decode_out_of_office_fields, decode_rich_message_times,
+        extract_dotnet_timestamp, suppress_identifier_subject,
+    )
     from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
     from hxdecode.local_mail_export import iter_local_mail_evidence, meeting_body_evidence
     from hxdecode.blob_body import (
@@ -598,6 +601,12 @@ def mail_jsonl(path: str) -> None:
                 alternative = corroborate_mixed_header_rich_times(record_id, payload, identities, sync)
                 if alternative:
                     observation, times = alternative
+            auto_reply = (decode_out_of_office_fields(strings, record_format, payload)
+                          or decode_alternate_out_of_office(strings, record_format, payload))
+            if auto_reply:
+                subtype = "IPM.Note.Rules.OofTemplate.Microsoft"
+                identities, observation, times = [], None, None
+                timestamp, inline = auto_reply.display_time, None
             slot_message_ids.update(identities)
             state = sync.data_observation(observation) if observation else None
             metadata = observation.metadata if observation else None
@@ -615,6 +624,12 @@ def mail_jsonl(path: str) -> None:
             html = inline or (body.html if body is not None else None)
             text = html_to_text(inline) if inline else (body.text if body else extract_body_preview(mail_strings, record_format))
             body_source = "inline" if inline else body.source if body else "preview" if text else None
+            if auto_reply:
+                sender, sender_name, text = auto_reply.sender_address, auto_reply.sender_name, auto_reply.preview
+                subject = auto_reply.topic
+                if not subject.casefold().startswith("automatic reply:"):
+                    subject = f"Automatic reply: {subject}"
+                html, body, body_source = None, None, "preview"
             closed_body = bool(html and has_closed_html(html))
             quote_evidence = (decode_quote_evidence(html, text, state.full_body_fragment_bounds if state else ())
                               if closed_body else None)
@@ -638,7 +653,7 @@ def mail_jsonl(path: str) -> None:
                 "quote_evidence": quote_evidence,
                 "body_source": body_source,
                 "body_source_file": body.source_file if body else None,
-                "body_source_record_id": record_id if inline else (body.record_id if body else None),
+                "body_source_record_id": record_id if inline or auto_reply else (body.record_id if body else None),
                 "body_source_slot_offset": body.source_offset if body and body.source in ("sibling", "messagedata") else None,
                 "body_record_pointer": decode_blob_body_reference(record_id, payload) if header else None,
                 "local_primary_message_id": decode_local_mail_message_id(strings, allow_adjacent_pair=True) if complete else None,

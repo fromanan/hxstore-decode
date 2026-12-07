@@ -651,6 +651,26 @@ def decode_out_of_office_fields(strings, record_format, payload=b""):
     return OutOfOfficeFields(address, name, topic, preview, recipient, decode_out_of_office_display_time(payload))
 
 
+def decode_alternate_out_of_office(strings, record_format, payload):
+    """Recognize the rich slot with adjacent duplicate sender and subject fields."""
+    marker_text = "IPM.Note.Rules.OofTemplate.Microsoft"
+    if record_format not in (0x108F1, 0x104F5) or strings.count(marker_text) != 1:
+        return None
+    marker = strings.index(marker_text)
+    if marker < 9 or len(strings) < marker + 3:
+        return None
+    (message_class, sender, duplicate_sender, preview, _, _, topic, duplicate_topic,
+     repeated_class, _, recipient, duplicate_recipient) = strings[marker - 9:marker + 3]
+    address = r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+"
+    if (message_class != "IPM.Note" or repeated_class != message_class
+            or sender != duplicate_sender or not re.fullmatch(address, sender)
+            or recipient != duplicate_recipient or not re.fullmatch(address, recipient)
+            or not topic or topic != duplicate_topic or re.fullmatch(address, topic)
+            or not preview or preview == topic or re.fullmatch(address, preview)):
+        return None
+    return OutOfOfficeFields(sender, "", topic, preview, recipient, decode_out_of_office_display_time(payload))
+
+
 def extract_email_fields(
     utf16_strings: list[str], raw_fmt: int
 ) -> tuple[str, str, str]:
