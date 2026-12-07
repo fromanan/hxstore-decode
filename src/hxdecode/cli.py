@@ -327,6 +327,7 @@ def mail_jsonl(path: str) -> None:
     from datetime import datetime
 
     from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
+    from hxdecode.blob_export import iter_typed_blob_mail
     from hxdecode.body import BodyIndex, extract_inline_image_sources, message_id_candidates
     from hxdecode.omc_categories import read_omc_category_catalogs
     from hxdecode.sync_actions import iter_calendar_category_updates, iter_folder_message_observations
@@ -339,7 +340,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 9}))
+        click.echo(json.dumps({"kind": "schema", "version": 10}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -437,17 +438,23 @@ def mail_jsonl(path: str) -> None:
                 "modified_at": file.modified_at, "created_at": file.created_at,
             }))
         count = 0
+        slot_ids = set()
+        slot_message_ids = set()
         for record in store.iter_data_records():
             info = _decompress_and_extract(store, record)
+            record_id = info["record_id"]
+            if len(record.raw_data) >= 12:
+                slot_ids.add(record_id)
             if not info["is_email"]:
                 continue
-            record_id = info["record_id"]
             body = bodies.get_body(record_id)
             timestamp = info["timestamp"]
             identities = list(message_id_candidates(info["utf16_strings"]))
+            slot_message_ids.update(identities)
             observation = sync.resolve(identities, timestamp)
             click.echo(json.dumps({
                 "kind": "mail",
+                "source_kind": "record_slot",
                 "source_offset": record.slot_header.file_offset,
                 "source_sha256": hashlib.sha256(record.raw_data).hexdigest(),
                 "record_id": record_id,
@@ -461,6 +468,9 @@ def mail_jsonl(path: str) -> None:
                 "body_source": body.source if body is not None else None,
                 "inline_image_sources": extract_inline_image_sources(body.html)
                     if body is not None and body.html else {},
+                "internet_message_id": observation.metadata.internet_message_id if observation else None,
+                "observed_sent_at": observation.metadata.sent_at.isoformat()
+                    if observation and observation.metadata.sent_at else None,
                 "folder_observation": {
                     "account_id": observation.account_id,
                     "item_id": observation.item_id,
@@ -469,6 +479,9 @@ def mail_jsonl(path: str) -> None:
                     "observed_at": observation.observed_at,
                 } if observation is not None else None,
             }))
+            count += 1
+        for message in iter_typed_blob_mail(store, sync, slot_ids, slot_message_ids):
+            click.echo(json.dumps(message))
             count += 1
         click.echo(json.dumps({"kind": "complete", "count": count}))
 
