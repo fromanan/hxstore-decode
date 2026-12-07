@@ -546,10 +546,14 @@ def mail_jsonl(path: str) -> None:
                     }
                     compact_entries.append(compact_entry)
                     click.echo(json.dumps(compact_entry))
-            if complete and payload.startswith(b"\x05\0\0\0"):
+            exhausted_meeting = (failure, remaining) == ("input_exhausted", 0)
+            if (complete or exhausted_meeting) and payload.startswith(b"\x05\0\0\0"):
                 meeting = meeting_body_evidence(sync, "record_slot", record.slot_header.file_offset, record_id,
                                                 record_format, record.raw_data, payload)
-                if meeting:
+                if meeting and (complete or meeting["local_envelope"]):
+                    if exhausted_meeting:
+                        meeting.update(decode_failure_reason=failure, decoded_payload_bytes=len(payload),
+                                       declared_payload_bytes=max(0, info["size_b"] - 8))
                     click.echo(json.dumps(meeting))
             if info["decode_status"] in ("declared_length", "recovered_slot_tail"):
                 for batch in iter_batch_mail_previews(record_format, payload):
