@@ -327,7 +327,7 @@ def mail_jsonl(path: str) -> None:
     from datetime import datetime
     import re
 
-    from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
+    from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_blob_attachment_references, iter_local_attachment_files
     from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_evidence
     from hxdecode.body_export import build_body_index, recover_body_evidence
     from hxdecode.blob_mail import corroborate_mixed_header_rich_times, is_rich_meeting_slot
@@ -438,7 +438,7 @@ def mail_jsonl(path: str) -> None:
             click.echo(json.dumps({"kind": "calendar_observation", **record}))
         resolved_profile = profile.resolve()
         references = list(iter_attachment_references(store))
-        for reference in references:
+        def export_reference(reference):
             click.echo(json.dumps({
                 "kind": "attachment_reference", "source_offset": reference.record_offset,
                 "record_id": reference.record_id, "filename_candidate": reference.filename,
@@ -448,6 +448,11 @@ def mail_jsonl(path: str) -> None:
                 "section_size_bytes": reference.section_size, "section_media_type": reference.section_media_type,
                 "section_attachment_id": reference.section_attachment_id,
             }))
+        for reference in references:
+            export_reference(reference)
+        for blob in iter_blob_decodes(store):
+            for reference in iter_blob_attachment_references(profile, blob):
+                export_reference(reference)
         for link in iter_attachment_message_links(store, references=references):
             click.echo(json.dumps({
                 "kind": "attachment_path_witness", "source_offset": link.source.record_offset,
