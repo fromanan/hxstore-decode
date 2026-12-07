@@ -297,11 +297,14 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
 @click.option("--path", type=click.Path(), required=True)
 def mail_jsonl(path: str) -> None:
     """Stream decoded slot-mail metadata and recoverable bodies as JSON lines."""
+    from collections import defaultdict
     from dataclasses import asdict
+    from datetime import datetime
 
     from hxdecode.body import BodyIndex, message_id_candidates
     from hxdecode.omc_categories import read_omc_category_catalogs
-    from hxdecode.sync_actions import iter_folder_message_observations
+    from hxdecode.sync_actions import iter_calendar_category_updates, iter_folder_message_observations
+    from hxdecode.sync_calendar import decode_global_object_id, iter_appointment_observations, iter_calendar_catalog
     from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories, iter_sync_categories
     from hxdecode.sync_folders import SyncFolderIndex, is_diagnostic_token
 
@@ -309,7 +312,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 4}))
+        click.echo(json.dumps({"kind": "schema", "version": 5}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -329,7 +332,9 @@ def mail_jsonl(path: str) -> None:
                 "observed_at": page.observed_at,
             }))
         profile = store.path.parent
+        category_labels = defaultdict(set)
         for master in iter_master_categories(profile):
+            category_labels[master.account_id, master.label].add(master.category_id)
             click.echo(json.dumps({
                 "kind": "master_category", "account_id": master.account_id, "category_id": master.category_id,
                 "name": master.label, "color_token": master.color, "name_is_redacted": is_diagnostic_token(master.label),
@@ -351,6 +356,32 @@ def mail_jsonl(path: str) -> None:
                     "documents_checked": audit[document_type, f"{scope}_documents"],
                     "named_property_fields": audit[document_type, f"{scope}_named_property_fields"],
                 }))
+        for calendar in iter_calendar_catalog(profile):
+            click.echo(json.dumps({"kind": "calendar_catalog", **asdict(calendar)}))
+        for update in iter_calendar_category_updates(profile, category_catalog=category_labels):
+            record = asdict(update)
+            record["category_names"] = json.dumps(update.category_names)
+            click.echo(json.dumps({"kind": "calendar_category_update", **record}))
+        date_fields = ("starts_at", "ends_at", "observed_at", "original_start", "created_at", "last_modified_at")
+        for observation in iter_appointment_observations(profile, category_catalog=category_labels):
+            record = asdict(observation)
+            del record["participants"]
+            for field in date_fields:
+                value = record[field]
+                record[field] = value.isoformat() if isinstance(value, datetime) else None
+            if record["weekly_recurrence"] is not None:
+                for field in ("start_date", "end_date"):
+                    record["weekly_recurrence"][field] = record["weekly_recurrence"][field].isoformat()
+            record["category_names"] = json.dumps(observation.category_names) if observation.category_names else None
+            record["exceptional_properties"] = (json.dumps(observation.exceptional_properties)
+                                                if observation.exceptional_properties else None)
+            global_id = observation.global_object_id
+            decoded = decode_global_object_id(global_id) if global_id else None
+            record["decoded_global_object_id"] = ({
+                "global_object_id": global_id.lower(), "clean_global_object_id": decoded[0],
+                "exception_date": decoded[1].isoformat() if decoded[1] else None,
+            } if decoded else None)
+            click.echo(json.dumps({"kind": "calendar_observation", **record}))
         count = 0
         for record in store.iter_data_records():
             info = _decompress_and_extract(store, record)
