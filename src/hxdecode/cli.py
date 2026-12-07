@@ -338,6 +338,21 @@ def attachment_witness_jsonl(path: str) -> None:
         raise click.ClickException("Invalid attachment witness input.") from exc
 
 
+@cli.command("inline-witness-jsonl")
+@click.option("--path", type=click.Path(), required=True)
+def inline_witness_jsonl(path: str) -> None:
+    """Report decoded inline paths and physical ownership fields from stdin requests."""
+    from hxdecode.inline_witness_export import iter_inline_witnesses
+
+    try:
+        with _open_store(path) as store:
+            for witness in iter_inline_witnesses(store, (json.loads(line) for line in sys.stdin)):
+                click.echo(json.dumps(witness))
+        click.echo(json.dumps({"complete": True}))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise click.ClickException("Invalid inline attachment witness input.") from exc
+
+
 @cli.command("mail-jsonl")
 @click.option("--path", type=click.Path(), required=True)
 def mail_jsonl(path: str) -> None:
