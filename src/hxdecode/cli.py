@@ -329,7 +329,13 @@ def mail_jsonl(path: str) -> None:
 
     from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
     from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_mail
-    from hxdecode.body import BodyIndex, extract_inline_image_sources, has_closed_html, message_id_candidates
+    from hxdecode.blob_mail import corroborate_mixed_header_rich_times, is_rich_meeting_slot
+    from hxdecode.body import (
+        BodyIndex, extract_body_preview, extract_html_body, extract_inline_image_sources, has_closed_html,
+        html_to_text, message_id_candidates,
+    )
+    from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
+    from hxdecode.mixed import decode_mixed_message_times
     from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
     from hxdecode.folder_names import FolderNameIndex
     from hxdecode.omc_categories import read_omc_category_catalogs
@@ -459,16 +465,54 @@ def mail_jsonl(path: str) -> None:
             record_id = info["record_id"]
             if len(record.raw_data) >= 12:
                 slot_ids.add(record_id)
-            if not info["is_email"]:
+            strings = info["utf16_strings"]
+            payload = info["decompressed"]
+            record_format = info["format_type"]
+            header = decode_mixed_header(record_id, payload) if record_format == MIXED_FORMAT else None
+            if header and header.object_name not in (None, "message_header"):
                 continue
-            body = bodies.get_body(record_id)
-            timestamp = info["timestamp"]
-            identities = list(message_id_candidates(info["utf16_strings"]))
-            slot_message_ids.update(identities)
+            subtype = meeting_message_class(strings)
+            ordinary_mail = info["is_email"]
+            if not ordinary_mail and not (
+                subtype and (header and header.object_name == "message_header"
+                             or is_rich_meeting_slot(record_format, payload, strings))
+            ):
+                continue
+            inline = extract_html_body(payload)
+            if info["decode_status"] == "length_mismatch" and strings == ["IPM.Note"] and not inline:
+                continue
+            timestamp = extract_dotnet_timestamp(payload)
+            identities = sorted(message_id_candidates(strings))
+            times = (decode_mixed_message_times(record_id, payload) if record_format == MIXED_FORMAT
+                     else decode_rich_message_times(record_format, payload))
             observation = sync.resolve(identities, timestamp)
+            if observation is None and times:
+                observation = sync.resolve_with_message_times(identities, times.sent_at, times.received_at, timestamp)
+            if not ordinary_mail and observation is None:
+                continue
+            if observation is None and times is None and record_format == MIXED_FORMAT:
+                alternative = corroborate_mixed_header_rich_times(record_id, payload, identities, sync)
+                if alternative:
+                    observation, _ = alternative
+            slot_message_ids.update(identities)
             state = sync.data_observation(observation) if observation else None
-            closed_body = body is not None and body.html and has_closed_html(body.html)
-            quote_evidence = (decode_quote_evidence(body.html, body.text, state.full_body_fragment_bounds if state else ())
+            metadata = observation.metadata if observation else None
+            mail_strings = ["IPM.Note" if value == subtype else value for value in strings] if subtype else strings
+            sender, sender_name, subject = extract_email_fields(mail_strings, record_format)
+            if metadata and metadata.from_address:
+                sender_name = metadata.from_name or (sender_name if sender.casefold() == metadata.from_address.casefold() else "")
+                sender = metadata.from_address
+            if subject:
+                subject = suppress_identifier_subject(
+                    mail_strings, subject, metadata.internet_message_id if metadata else None,
+                    state.network_message_id if state else None,
+                ) or (metadata.subject if metadata else None)
+            body = bodies.get_body(record_id) if not inline else None
+            html = inline or (body.html if body is not None else None)
+            text = html_to_text(inline) if inline else (body.text if body else extract_body_preview(mail_strings, record_format))
+            body_source = "inline" if inline else body.source if body else "preview" if text else None
+            closed_body = bool(html and has_closed_html(html))
+            quote_evidence = (decode_quote_evidence(html, text, state.full_body_fragment_bounds if state else ())
                               if closed_body else None)
             click.echo(json.dumps({
                 "kind": "mail",
@@ -477,23 +521,21 @@ def mail_jsonl(path: str) -> None:
                 "source_sha256": hashlib.sha256(record.raw_data).hexdigest(),
                 "record_id": record_id,
                 "record_format": info["format_type"],
-                "message_class": meeting_message_class(info["utf16_strings"]) or "IPM.Note",
-                "folder": folders.get_folder(info["decompressed"]),
-                "folder_pointer": message_folder_pointer(record_id, info["decompressed"], info["format_type"]),
-                "sender_address": info["sender_email"],
-                "sender_name": info["sender_name"],
-                "subject": info["subject"],
+                "message_class": subtype or "IPM.Note",
+                "folder": folders.get_folder(payload),
+                "folder_pointer": message_folder_pointer(record_id, payload, record_format),
+                "sender_address": sender,
+                "sender_name": sender_name,
+                "subject": subject,
                 "display_time": timestamp.isoformat() if timestamp else None,
-                "body_text": body.text if body is not None else None,
-                "body_html": body.html if body is not None else None,
-                "body_closed_html": bool(closed_body),
+                "body_text": text,
+                "body_html": html,
+                "body_closed_html": closed_body,
                 "quote_evidence": quote_evidence,
-                "body_source": body.source if body is not None else None,
-                "inline_image_sources": extract_inline_image_sources(body.html)
-                    if body is not None and body.html else {},
-                "internet_message_id": observation.metadata.internet_message_id if observation else None,
-                "observed_sent_at": observation.metadata.sent_at.isoformat()
-                    if observation and observation.metadata.sent_at else None,
+                "body_source": body_source,
+                "inline_image_sources": extract_inline_image_sources(html) if html else {},
+                "internet_message_id": metadata.internet_message_id if metadata else None,
+                "observed_sent_at": metadata.sent_at.isoformat() if metadata and metadata.sent_at else None,
                 "folder_observation": {
                     "account_id": observation.account_id,
                     "item_id": observation.item_id,
