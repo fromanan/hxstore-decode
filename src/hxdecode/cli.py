@@ -342,6 +342,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
     from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
     from hxdecode.local_mail_export import iter_local_mail_evidence, meeting_body_evidence
+    from hxdecode.blob_body import decode_blob_body_reference, decode_local_mail_message_id
     from hxdecode.index_links import IndexTarget
     from hxdecode.physical_export import external_references, iter_external_body_artifacts, partial_slot_body
     from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
@@ -358,7 +359,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 25}))
+        click.echo(json.dumps({"kind": "schema", "version": 26}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -490,7 +491,7 @@ def mail_jsonl(path: str) -> None:
             )
             reference = (decode_small_metadata_reference(record_id, payload)
                          if record_format in REPEATED_METADATA_ID_FORMATS and (complete or metadata_prefix) else None)
-            if record_id and (complete or reference):
+            if record_id:
                 click.echo(json.dumps({
                     "kind": "physical_record_identity", "source_kind": "record_slot",
                     "source_offset": record.slot_header.file_offset, "record_id": record_id,
@@ -591,6 +592,10 @@ def mail_jsonl(path: str) -> None:
                 "quote_evidence": quote_evidence,
                 "body_source": body_source,
                 "body_source_file": body.source_file if body else None,
+                "body_source_record_id": record_id if inline else (body.record_id if body else None),
+                "body_source_slot_offset": body.source_offset if body and body.source in ("sibling", "messagedata") else None,
+                "body_record_pointer": decode_blob_body_reference(record_id, payload) if header else None,
+                "local_primary_message_id": decode_local_mail_message_id(strings, allow_adjacent_pair=True) if complete else None,
                 "inline_image_sources": extract_inline_image_sources(html) if html else {},
                 "internet_message_id": metadata.internet_message_id if metadata else None,
                 "message_id_candidates": identities,

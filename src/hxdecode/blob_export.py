@@ -96,6 +96,7 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
     html = inline or external_body
     text = html_to_text(html) if html else extract_body_preview(strings, record_format)
     closed = bool(html and has_closed_html(html))
+    local_times = decode_mixed_message_times(record_id, payload) if record_format == MIXED_FORMAT else None
     quotes = decode_quote_evidence(html, text, data.full_body_fragment_bounds if data else ()) if closed else None
     return {
         "kind": "mail", "source_kind": "blob", "source_offset": blob.offset,
@@ -105,6 +106,11 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
         "sender_address": address, "sender_name": sender, "subject": subject,
         "display_time": observed.display_time.isoformat(), "body_text": text,
         "body_html": html, "body_closed_html": closed, "quote_evidence": quotes,
+        "body_record_pointer": decode_blob_body_reference(record_id, payload) if record_format == MIXED_FORMAT else None,
+        "body_source_record_id": record_id if html else None,
+        "message_id_candidates": [message_id],
+        "local_sent_at": local_times.sent_at.isoformat() if local_times and local_times.sent_at else None,
+        "local_received_at": local_times.received_at.isoformat() if local_times and local_times.received_at else None,
         "body_source": "inline" if inline else "efmdata" if external_body else "preview" if text else None,
         "inline_image_sources": extract_inline_image_sources(html) if html else {},
         "internet_message_id": message_id,
