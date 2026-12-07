@@ -109,24 +109,29 @@ def inline_image_content_id(source: str | None) -> str | None:
 class _InlineImageReferences(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.content_ids: set[str] = set()
+        self.sources: dict[str, str] = {}
 
     def handle_starttag(self, tag, attrs):
         if tag != "img":
             return
         for name, value in attrs:
             if name == "src" and (content_id := inline_image_content_id(value)):
-                self.content_ids.add(content_id)
+                self.sources[value] = content_id
+
+
+def extract_inline_image_sources(html: str) -> dict[str, str]:
+    """Map explicit image sources to validated content IDs without resolving URLs."""
+    if "cid:" not in html.casefold():
+        return {}
+    parser = _InlineImageReferences()
+    parser.feed(html)
+    parser.close()
+    return parser.sources
 
 
 def extract_inline_image_content_ids(html: str) -> frozenset[str]:
     """Return explicit CID references from image sources without resolving any URLs."""
-    if "cid:" not in html.casefold():
-        return frozenset()
-    parser = _InlineImageReferences()
-    parser.feed(html)
-    parser.close()
-    return frozenset(parser.content_ids)
+    return frozenset(extract_inline_image_sources(html).values())
 
 
 def extract_html_body(decompressed: bytes) -> str | None:
