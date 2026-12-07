@@ -328,11 +328,11 @@ def mail_jsonl(path: str) -> None:
     import re
 
     from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
-    from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_mail
+    from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_evidence
     from hxdecode.blob_mail import corroborate_mixed_header_rich_times, is_rich_meeting_slot
     from hxdecode.body import (
         BodyIndex, extract_body_preview, extract_html_body, extract_inline_image_sources, has_closed_html,
-        html_to_text, message_id_candidates,
+        html_to_text, iter_batch_mail_previews, message_id_candidates,
     )
     from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
     from hxdecode.mixed import decode_mixed_message_times
@@ -350,7 +350,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 16}))
+        click.echo(json.dumps({"kind": "schema", "version": 17}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -468,6 +468,13 @@ def mail_jsonl(path: str) -> None:
             strings = info["utf16_strings"]
             payload = info["decompressed"]
             record_format = info["format_type"]
+            if info["decode_status"] in ("declared_length", "recovered_slot_tail"):
+                for batch in iter_batch_mail_previews(record_format, payload):
+                    click.echo(json.dumps({
+                        "kind": "batch_mail_preview", "source_offset": record.slot_header.file_offset,
+                        "message_id": batch.message_id, "preview": batch.preview, "subject": batch.subject,
+                        "sender_address": batch.sender_address, "sender_name": batch.sender_name,
+                    }))
             header = decode_mixed_header(record_id, payload) if record_format == MIXED_FORMAT else None
             if header and header.object_name not in (None, "message_header"):
                 continue
@@ -493,7 +500,7 @@ def mail_jsonl(path: str) -> None:
             if observation is None and times is None and record_format == MIXED_FORMAT:
                 alternative = corroborate_mixed_header_rich_times(record_id, payload, identities, sync)
                 if alternative:
-                    observation, _ = alternative
+                    observation, times = alternative
             slot_message_ids.update(identities)
             state = sync.data_observation(observation) if observation else None
             metadata = observation.metadata if observation else None
@@ -535,6 +542,9 @@ def mail_jsonl(path: str) -> None:
                 "body_source": body_source,
                 "inline_image_sources": extract_inline_image_sources(html) if html else {},
                 "internet_message_id": metadata.internet_message_id if metadata else None,
+                "message_id_candidates": identities,
+                "local_sent_at": times.sent_at.isoformat() if times else None,
+                "local_received_at": times.received_at.isoformat() if times else None,
                 "observed_sent_at": metadata.sent_at.isoformat() if metadata and metadata.sent_at else None,
                 "folder_observation": {
                     "account_id": observation.account_id,
@@ -545,9 +555,8 @@ def mail_jsonl(path: str) -> None:
                 } if observation is not None else None,
             }))
             count += 1
-        for message in iter_typed_blob_mail(store, sync, slot_ids, slot_message_ids):
+        for message in iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids):
             click.echo(json.dumps(message))
-            count += 1
         for evidence in iter_rich_blob_evidence(store, sync, slot_ids, slot_message_ids):
             click.echo(json.dumps(evidence))
         click.echo(json.dumps({"kind": "complete", "count": count}))

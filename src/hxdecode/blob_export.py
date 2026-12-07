@@ -5,8 +5,10 @@ import hashlib
 import struct
 
 from hxdecode.blob import iter_blob_decodes
-from hxdecode.blob_mail import corroborate_blob_mail, decode_blob_header, meeting_message_class, select_blob_mail
-from hxdecode.blob_body import decode_rich_blob_record_id, rich_blob_message_class
+from hxdecode.blob_mail import (
+    corroborate_blob_mail, corroborate_mixed_header_rich_times, decode_blob_header, meeting_message_class,
+)
+from hxdecode.blob_body import decode_blob_body_reference, decode_rich_blob_record_id, rich_blob_message_class
 from hxdecode.body import (
     corroborate_body_hash_offset, extract_body_preview, extract_html_body, extract_inline_image_sources,
     has_closed_html, html_to_text, message_id_candidates, read_efm_body,
@@ -21,17 +23,44 @@ from hxdecode.mixed import MIXED_FORMAT
 from hxdecode.quoted_export import decode_quote_evidence
 
 
-def iter_typed_blob_mail(store, sync, slot_ids, slot_message_ids):
-    """Export already corroborated blob mail, excluding competing slot identities."""
-    def candidates():
-        for blob in iter_blob_decodes(store):
-            decoded = decode_blob_header(blob)
-            if decoded and (candidate := corroborate_blob_mail(blob, *decoded, sync)):
-                yield candidate
+def iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids):
+    """Export typed headers and the decoded fields needed to distinguish slot mentions."""
+    for blob in iter_blob_decodes(store):
+        decoded = decode_blob_header(blob)
+        candidate = corroborate_blob_mail(blob, *decoded, sync) if decoded else None
+        if candidate is None:
+            continue
+        record_id, mid, observation = candidate.record_id, candidate.message_id, candidate.observation
+        row = _blob_mail_record(blob, record_id, mid, observation, sync, MIXED_FORMAT)
+        conflict = mid in slot_message_ids
+        witness = _typed_slot_mention_witness(record_id, blob.payload, mid, observation, sync) if conflict else None
+        yield {
+            **row, "kind": "typed_blob_candidate", "slot_record_id_conflict": record_id in slot_ids,
+            "slot_message_id_conflict": conflict, "slot_mention_witness": witness,
+        }
 
-    for candidate in select_blob_mail(candidates(), slot_ids, slot_message_ids):
-        yield _blob_mail_record(candidate.blob, candidate.record_id, candidate.message_id,
-                                candidate.observation, sync, MIXED_FORMAT)
+
+def _typed_slot_mention_witness(record_id, payload, mid, observation, sync):
+    if not decode_blob_body_reference(record_id, payload):
+        return None
+    strings = extract_utf16le_strings(payload)
+    if "IPM.Note" not in strings or message_id_candidates(strings) != {mid}:
+        return None
+    evidence = corroborate_mixed_header_rich_times(record_id, payload, [mid], sync)
+    if not evidence or evidence[0] != observation:
+        return None
+    sender, name, subject = extract_email_fields(strings, MIXED_FORMAT)
+    preview = extract_body_preview(strings, MIXED_FORMAT)
+    metadata = observation.metadata
+    if (not sender or not subject or not preview.strip()
+            or (metadata.from_address and metadata.from_address.casefold() != sender.casefold())
+            or (metadata.subject and metadata.subject != subject)):
+        return None
+    _, times = evidence
+    return {
+        "sender_address": sender, "sender_name": name, "subject": subject, "preview": preview,
+        "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
+    }
 
 
 def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format, external_body=None):
