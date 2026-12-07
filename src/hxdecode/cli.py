@@ -503,7 +503,7 @@ def mail_jsonl(path: str) -> None:
                 "modified_at": file.modified_at, "created_at": file.created_at,
                 "inode": file.inode, "modified_ns": file.modified_ns, "changed_ns": file.changed_ns,
             }))
-        blob_bodies = build_body_index(store)
+        blob_bodies, indexed_body_offsets = build_body_index(store)
         count = 0
         slot_targets = []
         compact_entries = []
@@ -673,7 +673,8 @@ def mail_jsonl(path: str) -> None:
                         }
             click.echo(json.dumps(mail))
             if evidence := recover_body_evidence(
-                blob_bodies, profile, mail, identities, observation=observation, state=state, local_times=times,
+                blob_bodies, profile, mail, identities, indexed_offsets=indexed_body_offsets,
+                observation=observation, state=state, local_times=times,
             ):
                 click.echo(json.dumps(evidence))
             count += 1
