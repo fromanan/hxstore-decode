@@ -36,6 +36,21 @@ class AttachmentReference:
     section_attachment_id: str | None = None
 
 
+def attachment_reference_evidence(reference: AttachmentReference, source_kind: str, resolved_profile: Path) -> dict:
+    """Serialize attachment evidence for archive consumers."""
+    return {
+        "kind": "attachment_reference", "source_offset": reference.record_offset,
+        "source_kind": source_kind, "cache_reference": reference.cache_reference,
+        "is_message_header": reference.is_message_header,
+        "record_id": reference.record_id, "filename_candidate": reference.filename,
+        "relative_path": reference.disk_path.relative_to(resolved_profile).as_posix(),
+        "local_size_bytes": reference.size, "in_mail_record": reference.in_mail_record,
+        "section_offset": reference.section_offset, "section_filename": reference.section_filename,
+        "section_size_bytes": reference.section_size, "section_media_type": reference.section_media_type,
+        "section_attachment_id": reference.section_attachment_id,
+    }
+
+
 @dataclass(frozen=True, slots=True)
 class AttachmentMessageLink:
     """A non-mail source corroborated by a direct reference in one message header."""

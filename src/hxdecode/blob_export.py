@@ -1,10 +1,12 @@
 """Serialize corroborated mail from typed HxStore header blobs."""
 
 from collections import Counter, defaultdict
+from dataclasses import replace
 import hashlib
 import json
 import struct
 
+from hxdecode.attachment import attachment_reference_evidence, iter_blob_attachment_references
 from hxdecode.blob import (
     BlobDecode, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes, read_indexed_blob_payload,
 )
@@ -312,6 +314,11 @@ def iter_overlap_body_evidence(store, sync, slot_targets):
         decoded = BlobDecode(blob.offset, blob.compressed_size, blob.declared_size, "decoded", payload)
         if record_id := decode_rich_blob_record_id(decoded):
             if row := _overlap_body_witness(sync, blob.offset, record_id, payload, indexed=False):
+                profile = store.path.parent.resolve()
+                row["attachment_references"] = [
+                    attachment_reference_evidence(replace(reference, record_id=record_id), "blob", profile)
+                    for reference in iter_blob_attachment_references(profile, decoded)
+                ]
                 yield row
 
 

@@ -362,7 +362,9 @@ def mail_jsonl(path: str) -> None:
     from datetime import datetime
     import re
 
-    from hxdecode.attachment import iter_attachment_references, iter_blob_attachment_references, iter_local_attachment_files
+    from hxdecode.attachment import (
+        attachment_reference_evidence, iter_attachment_references, iter_blob_attachment_references, iter_local_attachment_files,
+    )
     from hxdecode.blob_export import iter_overlap_body_evidence, iter_rich_blob_evidence, iter_typed_blob_evidence
     from hxdecode.body_export import build_body_index, recover_body_evidence
     from hxdecode.compact_export import iter_compact_copy_evidence
@@ -483,23 +485,11 @@ def mail_jsonl(path: str) -> None:
             } if decoded else None)
             click.echo(json.dumps({"kind": "calendar_observation", **record}))
         resolved_profile = profile.resolve()
-        def export_reference(reference, source_kind):
-            click.echo(json.dumps({
-                "kind": "attachment_reference", "source_offset": reference.record_offset,
-                "source_kind": source_kind, "cache_reference": reference.cache_reference,
-                "is_message_header": reference.is_message_header,
-                "record_id": reference.record_id, "filename_candidate": reference.filename,
-                "relative_path": str(reference.disk_path.relative_to(resolved_profile)),
-                "local_size_bytes": reference.size, "in_mail_record": reference.in_mail_record,
-                "section_offset": reference.section_offset, "section_filename": reference.section_filename,
-                "section_size_bytes": reference.section_size, "section_media_type": reference.section_media_type,
-                "section_attachment_id": reference.section_attachment_id,
-            }))
         for reference in iter_attachment_references(store):
-            export_reference(reference, "record_slot")
+            click.echo(json.dumps(attachment_reference_evidence(reference, "record_slot", resolved_profile)))
         for blob in iter_blob_decodes(store):
             for reference in iter_blob_attachment_references(profile, blob):
-                export_reference(reference, "blob")
+                click.echo(json.dumps(attachment_reference_evidence(reference, "blob", resolved_profile)))
         for file in iter_local_attachment_files(profile):
             click.echo(json.dumps({
                 "kind": "local_attachment", "relative_path": file.relative_path, "local_size_bytes": file.size,
