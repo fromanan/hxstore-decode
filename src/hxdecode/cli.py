@@ -301,6 +301,7 @@ def mail_jsonl(path: str) -> None:
     from dataclasses import asdict
     from datetime import datetime
 
+    from hxdecode.attachment import iter_attachment_message_links, iter_attachment_references, iter_local_attachment_files
     from hxdecode.body import BodyIndex, message_id_candidates
     from hxdecode.omc_categories import read_omc_category_catalogs
     from hxdecode.sync_actions import iter_calendar_category_updates, iter_folder_message_observations
@@ -313,7 +314,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 7}))
+        click.echo(json.dumps({"kind": "schema", "version": 8}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -387,6 +388,29 @@ def mail_jsonl(path: str) -> None:
                 "exception_date": decoded[1].isoformat() if decoded[1] else None,
             } if decoded else None)
             click.echo(json.dumps({"kind": "calendar_observation", **record}))
+        resolved_profile = profile.resolve()
+        references = list(iter_attachment_references(store))
+        for reference in references:
+            click.echo(json.dumps({
+                "kind": "attachment_reference", "source_offset": reference.record_offset,
+                "record_id": reference.record_id, "filename_candidate": reference.filename,
+                "relative_path": str(reference.disk_path.relative_to(resolved_profile)),
+                "local_size_bytes": reference.size, "in_mail_record": reference.in_mail_record,
+                "section_offset": reference.section_offset, "section_filename": reference.section_filename,
+                "section_size_bytes": reference.section_size, "section_media_type": reference.section_media_type,
+                "section_attachment_id": reference.section_attachment_id,
+            }))
+        for link in iter_attachment_message_links(store, references=references):
+            click.echo(json.dumps({
+                "kind": "attachment_path_witness", "source_offset": link.source.record_offset,
+                "message_offset": link.message.record_offset,
+                "relative_path": str(link.source.disk_path.relative_to(resolved_profile)), "method": link.method,
+            }))
+        for file in iter_local_attachment_files(profile):
+            click.echo(json.dumps({
+                "kind": "local_attachment", "relative_path": file.relative_path, "local_size_bytes": file.size,
+                "modified_at": file.modified_at, "created_at": file.created_at,
+            }))
         count = 0
         for record in store.iter_data_records():
             info = _decompress_and_extract(store, record)
