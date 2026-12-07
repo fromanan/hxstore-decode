@@ -1,0 +1,86 @@
+"""Serialize local mail and typed metadata witnesses for archive consumers."""
+
+import hashlib
+import re
+
+from hxdecode.blob import (
+    decode_prefix_one_metadata_ids, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes,
+)
+from hxdecode.blob_body import OUT_OF_OFFICE_CLASS, decode_local_mail_message_id, decode_rich_blob_record_id
+from hxdecode.blob_mail import decode_blob_header, decode_prefix_five_meeting_body, meeting_message_class
+from hxdecode.body import extract_inline_image_sources, extract_unique_closed_html, html_to_text
+from hxdecode.extract import (
+    decode_rich_message_times, extract_dotnet_timestamp, extract_email_fields, extract_utf16le_strings,
+    suppress_identifier_subject,
+)
+from hxdecode.folder_export import message_folder_pointer
+from hxdecode.quoted_export import decode_quote_evidence
+
+
+def iter_local_mail_evidence(store):
+    for blob in iter_blob_decodes(store):
+        if blob.status != "decoded" or blob.payload is None:
+            continue
+        payload = blob.payload
+        decoded = decode_blob_header(blob)
+        rich_id = decode_rich_blob_record_id(blob)
+        record_id = (decoded[0] if decoded else rich_id or decode_prefix_one_record_id(payload)
+                     or decode_repeated_blob_record_id(payload))
+        if not record_id:
+            continue
+        metadata = decode_prefix_one_metadata_ids(payload)
+        yield {
+            "kind": "physical_record_identity", "source_kind": "blob", "source_offset": blob.offset,
+            "record_id": record_id, "complete": True,
+            "metadata_reference_id": metadata[1] if metadata and metadata[0] == record_id else None,
+        }
+        if candidate := _local_mail_candidate(blob, record_id, rich_id):
+            yield candidate
+
+
+def _local_mail_candidate(blob, record_id, rich_id):
+    payload = blob.payload
+    meeting = decode_prefix_five_meeting_body(payload, record_id)
+    prefix_two = payload.startswith(b"\x02\0\0\0")
+    if meeting is None and (rich_id != record_id or (not prefix_two and not payload.startswith(b"\x03\0\0\0"))):
+        return None
+    strings = extract_utf16le_strings(payload)
+    if prefix_two and (OUT_OF_OFFICE_CLASS in strings or meeting_message_class(strings)):
+        return None
+    message_id = meeting.message_id if meeting else decode_local_mail_message_id(strings, allow_adjacent_pair=not prefix_two)
+    pointer = message_folder_pointer(record_id, payload, 0x02B0)
+    if not message_id or not pointer:
+        return None
+    if meeting:
+        times, display, html = meeting, meeting.display_at, meeting.html
+        if extract_inline_image_sources(html):
+            return None
+        witness = meeting.sender_witness
+        sender, name, subject = (witness.address if witness else ""), (witness.name if witness else ""), ""
+    else:
+        times = decode_rich_message_times(0x02B0, payload)
+        display = extract_dotnet_timestamp(payload)
+        sender, name, subject = extract_email_fields(strings, 0x02B0)
+        if not prefix_two and (not re.fullmatch(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+", sender)
+                               or not subject or strings.count(subject) < 2):
+            return None
+        html = extract_unique_closed_html(payload)
+    if not (display and times and times.sent_at and times.received_at and times.sent_at <= times.received_at and html):
+        return None
+    text = html_to_text(html)
+    return {
+        "kind": "local_mail_candidate", "source_kind": "blob", "source_offset": blob.offset,
+        "source_sha256": hashlib.sha256(payload).hexdigest(), "record_id": record_id, "record_format": 0x02B0,
+        "message_class": meeting.message_class if meeting else "IPM.Note",
+        "folder": None, "folder_pointer": pointer, "folder_observation": None,
+        "sender_address": None if prefix_two else sender, "sender_name": None if prefix_two else name,
+        "subject": None if prefix_two else suppress_identifier_subject(strings, subject),
+        "local_subject": subject, "prefix_two": prefix_two,
+        "display_time": display.isoformat(), "local_sent_at": times.sent_at.isoformat(),
+        "local_received_at": times.received_at.isoformat(), "observed_sent_at": None,
+        "body_text": text, "body_html": html, "body_closed_html": True,
+        "body_source": "verified_prefix_five_meeting_blob" if meeting else "inline",
+        "quote_evidence": decode_quote_evidence(html, text, ()),
+        "inline_image_sources": extract_inline_image_sources(html),
+        "internet_message_id": None, "message_id_candidates": [message_id],
+    }

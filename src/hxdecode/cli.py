@@ -335,7 +335,8 @@ def mail_jsonl(path: str) -> None:
         html_to_text, iter_batch_mail_previews, message_id_candidates,
     )
     from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
-    from hxdecode.mixed import decode_mixed_message_times
+    from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
+    from hxdecode.local_mail_export import iter_local_mail_evidence
     from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
     from hxdecode.folder_names import FolderNameIndex
     from hxdecode.omc_categories import read_omc_category_catalogs
@@ -350,7 +351,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 17}))
+        click.echo(json.dumps({"kind": "schema", "version": 18}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -468,6 +469,20 @@ def mail_jsonl(path: str) -> None:
             strings = info["utf16_strings"]
             payload = info["decompressed"]
             record_format = info["format_type"]
+            complete = info["decode_status"] in ("declared_length", "recovered_slot_tail")
+            metadata_prefix = (
+                record_format == 0x0190 and info["decode_status"] == "length_mismatch"
+                and slot_decode_failure(record) == ("input_exhausted", 0)
+                and max(0, info["size_b"] - 8) - len(payload) in (4, 7)
+            )
+            reference = (decode_small_metadata_reference(record_id, payload)
+                         if record_format in REPEATED_METADATA_ID_FORMATS and (complete or metadata_prefix) else None)
+            if record_id and (complete or reference):
+                click.echo(json.dumps({
+                    "kind": "physical_record_identity", "source_kind": "record_slot",
+                    "source_offset": record.slot_header.file_offset, "record_id": record_id,
+                    "complete": complete, "metadata_reference_id": reference,
+                }))
             if info["decode_status"] in ("declared_length", "recovered_slot_tail"):
                 for batch in iter_batch_mail_previews(record_format, payload):
                     click.echo(json.dumps({
@@ -557,6 +572,8 @@ def mail_jsonl(path: str) -> None:
             count += 1
         for message in iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids):
             click.echo(json.dumps(message))
+        for evidence in iter_local_mail_evidence(store):
+            click.echo(json.dumps(evidence))
         for evidence in iter_rich_blob_evidence(store, sync, slot_ids, slot_message_ids):
             click.echo(json.dumps(evidence))
         click.echo(json.dumps({"kind": "complete", "count": count}))
