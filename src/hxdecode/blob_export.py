@@ -1,19 +1,26 @@
 """Serialize corroborated mail from typed HxStore header blobs."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 import hashlib
+import json
 import struct
 
-from hxdecode.blob import iter_blob_decodes
+from hxdecode.blob import decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes
 from hxdecode.blob_mail import (
     corroborate_blob_mail, corroborate_mixed_header_rich_times, decode_blob_header, meeting_message_class,
 )
-from hxdecode.blob_body import decode_blob_body_reference, decode_rich_blob_record_id, rich_blob_message_class
+from hxdecode.blob_body import (
+    corroborate_rich_blob_envelope, corroborate_rich_meeting_reference, decode_blob_body_reference,
+    decode_rich_blob_record_id, rich_blob_message_class,
+)
 from hxdecode.body import (
     corroborate_body_hash_offset, extract_body_preview, extract_html_body, extract_inline_image_sources,
     has_closed_html, html_to_text, message_id_candidates, read_efm_body,
 )
 from hxdecode.body_export import recover_body_evidence
+from hxdecode.cola_index import iter_index_nodes
+from hxdecode.constants import SLOT_SIZE
+from hxdecode.index_links import IndexTarget, iter_verified_index_links
 from hxdecode.extract import (
     decode_rich_message_times, extract_dotnet_timestamp, extract_email_fields, extract_utf16le_strings,
     suppress_identifier_subject,
@@ -109,10 +116,37 @@ def _blob_mail_record(blob, record_id, message_id, observed, sync, record_format
     }
 
 
-def iter_rich_blob_evidence(store, sync, slot_ids, slot_message_ids):
-    """Export rich mail candidates with decoded hash and sync timestamp witnesses."""
+def _rich_index_evidence(store, slot_targets):
+    nodes = list(iter_index_nodes(store))
+    targets = list(slot_targets)
+    for blob in iter_blob_decodes(store):
+        if not blob.payload:
+            continue
+        decoded = decode_blob_header(blob)
+        ident = decoded[0] if decoded else decode_rich_blob_record_id(blob)
+        if ident is None and blob.status == "decoded":
+            ident = decode_prefix_one_record_id(blob.payload) or decode_repeated_blob_record_id(blob.payload)
+        targets.append(IndexTarget(blob.offset, "blob", blob.compressed_size, ident))
+    locations = defaultdict(set)
+    verified = set()
+    for link in iter_verified_index_links(nodes, targets):
+        if link.target.kind == "blob":
+            locations[link.index_record_id].add(link.target.file_offset)
+            if link.verification == "address_size_and_record_id":
+                verified.add(link.index_record_id)
+    return (
+        {(offset, ident) for ident, offsets in locations.items() if ident in verified and len(offsets) == 1
+         for offset in offsets},
+        {entry.key * SLOT_SIZE for node in nodes for entry in node.entries},
+        {entry.size_word_b for node in nodes for entry in node.entries},
+    )
+
+
+def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_ids):
+    """Export rich mail with independently decoded index, time, and envelope witnesses."""
     candidates = []
     counts = Counter()
+    indexed, index_addresses, index_ids = _rich_index_evidence(store, slot_targets)
     known_network_ids = {
         data.network_message_id for observed in sync.header_observations()
         if (data := sync.data_observation(observed)) and data.network_message_id
@@ -122,15 +156,18 @@ def iter_rich_blob_evidence(store, sync, slot_ids, slot_message_ids):
         if not ident:
             continue
         counts[ident] += 1
+        has_index = (blob.offset, ident) in indexed
+        if not has_index and ident in slot_ids:
+            continue
         payload = blob.payload
         strings = extract_utf16le_strings(payload)
-        prefix = struct.unpack_from("<I", payload)[0]
-        if rich_blob_message_class(prefix, strings) != "IPM.Note":
+        subtype = rich_blob_message_class(struct.unpack_from("<I", payload)[0], strings)
+        if not subtype:
             continue
         html = extract_html_body(payload)
         if html and not has_closed_html(html):
             continue
-        ids = list(message_id_candidates(strings))
+        ids = sorted(message_id_candidates(strings))
         display = extract_dotnet_timestamp(payload)
         times = decode_rich_message_times(0x02B0, payload)
         if not ids or display is None or times is None:
@@ -144,32 +181,57 @@ def iter_rich_blob_evidence(store, sync, slot_ids, slot_message_ids):
         message_id = observed.metadata.internet_message_id
         if message_id not in ids:
             continue
-        data = sync.data_observation(observed)
-        if data is None:
+        state = sync.data_observation(observed)
+        network = state.network_message_id if state else None
+        body_hash = state.full_body_hash_key if state else None
+        network_matches = bool(network and network in strings)
+        meeting = subtype.startswith("IPM.Schedule.")
+        calendar_match = (subtype == "IPM.Schedule.Meeting.Request" and not network and not body_hash
+                          and corroborate_rich_meeting_reference(payload, sync.meeting_reference(observed)))
+        if subtype != "IPM.Note" and not calendar_match and (not html or not network_matches):
             continue
-        network_matches = bool(data.network_message_id and data.network_message_id in strings)
         exact_times = bool(not network_matches and html and times.sent_at != times.received_at
-                           and not known_network_ids.intersection(strings))
-        ordinary_hash = corroborate_body_hash_offset(0x02B0, payload, data.full_body_hash_key,
-                                                     network_id_matches=network_matches)
-        clock_hash = None if ordinary_hash is not None or not exact_times else corroborate_body_hash_offset(
-            0x02B0, payload, data.full_body_hash_key, exact_message_times=True,
-        )
-        if ordinary_hash is None and clock_hash is None:
+                           and (subtype == "IPM.Note" or calendar_match) and not known_network_ids.intersection(strings))
+        envelope_only = not network and not body_hash
+        mail_strings = ["IPM.Note" if value == subtype else value for value in strings] if calendar_match else strings
+        sender, _, subject = extract_email_fields(mail_strings, 0x02B0)
+        if envelope_only:
+            if not exact_times or (not has_index and (
+                blob.offset in index_addresses or ident in index_ids
+                or not corroborate_rich_blob_envelope(payload, strings, message_id, times.received_at, message_class=subtype)
+            )):
+                continue
+            metadata = observed.metadata
+            if (not sender or not subject
+                    or (metadata.from_address and metadata.from_address.casefold() != sender.casefold())
+                    or (metadata.subject and metadata.subject != subject)):
+                continue
+        elif corroborate_body_hash_offset(
+            0x02B0, payload, body_hash, network_id_matches=network_matches, meeting_blob=meeting, exact_message_times=exact_times,
+        ) is None:
             continue
         external = None
-        if not html and network_matches:
+        source_file = None
+        if not html and network_matches and sender and subject:
             paths = {path for token in strings if token.endswith(".dat")
                      if (path := resolve_profile_file(store.path.parent, token, "EFMData")) is not None}
             if len(paths) == 1:
-                candidate = read_efm_body(next(iter(paths)))
-                external = candidate if candidate and has_closed_html(candidate) else None
+                path = next(iter(paths))
+                candidate = read_efm_body(path)
+                if candidate and has_closed_html(candidate):
+                    external = candidate
+                    source_file = path.relative_to(store.path.parent.resolve()).as_posix()
         if not html and not external:
             continue
         row = _blob_mail_record(blob, ident, message_id, observed, sync, 0x02B0, external_body=external)
+        signature = hashlib.sha256(json.dumps([ident, strings, html, source_file, external]).encode()).hexdigest()
         row.update({
-            "kind": "rich_blob_candidate", "requires_folder_page": clock_hash is not None,
-            "slot_record_id_conflict": ident in slot_ids, "slot_message_id_conflict": message_id in slot_message_ids,
+            "kind": "rich_blob_candidate", "requires_folder_page": envelope_only or exact_times or subtype != "IPM.Note",
+            "slot_message_id_conflict": message_id in slot_message_ids,
+            "indexed": has_index, "envelope_only": envelope_only, "unique_item_required": calendar_match or (envelope_only and not has_index),
+            "duplicate_signature": signature, "message_id_candidates": ids,
+            "local_sent_at": times.sent_at.isoformat(), "local_received_at": times.received_at.isoformat(),
+            "local_sender": sender, "local_subject": subject, "body_source_file": source_file,
         })
         candidates.append(row)
 

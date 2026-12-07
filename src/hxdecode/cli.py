@@ -338,6 +338,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
     from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
     from hxdecode.local_mail_export import iter_local_mail_evidence
+    from hxdecode.index_links import IndexTarget
     from hxdecode.physical_export import external_references, iter_external_body_artifacts, partial_slot_body
     from hxdecode.folder_export import iter_local_folder_objects, message_folder_pointer
     from hxdecode.folder_names import FolderNameIndex
@@ -353,7 +354,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 21}))
+        click.echo(json.dumps({"kind": "schema", "version": 22}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -462,6 +463,7 @@ def mail_jsonl(path: str) -> None:
             }))
         blob_bodies = build_body_index(store)
         count = 0
+        slot_targets = []
         slot_ids = set()
         slot_message_ids = set()
         for record in store.iter_data_records():
@@ -469,6 +471,8 @@ def mail_jsonl(path: str) -> None:
             record_id = info["record_id"]
             if len(record.raw_data) >= 12:
                 slot_ids.add(record_id)
+                slot_targets.append(IndexTarget(record.slot_header.file_offset, "record_slot", record.slot_header.size_a,
+                                                record_id or None))
             strings = info["utf16_strings"]
             payload = info["decompressed"]
             record_format = info["format_type"]
@@ -592,7 +596,7 @@ def mail_jsonl(path: str) -> None:
             click.echo(json.dumps(artifact))
         for evidence in iter_local_mail_evidence(store):
             click.echo(json.dumps(evidence))
-        for evidence in iter_rich_blob_evidence(store, sync, slot_ids, slot_message_ids):
+        for evidence in iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_ids):
             click.echo(json.dumps(evidence))
         click.echo(json.dumps({"kind": "complete", "count": count}))
 
