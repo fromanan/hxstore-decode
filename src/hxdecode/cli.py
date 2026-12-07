@@ -337,7 +337,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.blob_mail import corroborate_mixed_header_rich_times, is_rich_meeting_slot
     from hxdecode.body import (
         BodyIndex, extract_body_preview, extract_html_body, extract_inline_image_sources, has_closed_html,
-        html_to_text, iter_batch_mail_previews, message_id_candidates,
+        html_to_text, iter_batch_mail_previews, iter_compact_folder_time_entries, message_id_candidates,
     )
     from hxdecode.extract import extract_dotnet_timestamp, decode_rich_message_times, suppress_identifier_subject
     from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
@@ -358,7 +358,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 24}))
+        click.echo(json.dumps({"kind": "schema", "version": 25}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -482,9 +482,10 @@ def mail_jsonl(path: str) -> None:
             payload = info["decompressed"]
             record_format = info["format_type"]
             complete = info["decode_status"] in ("declared_length", "recovered_slot_tail")
+            failure, remaining = slot_decode_failure(record) if info["decode_status"] == "length_mismatch" else (None, None)
             metadata_prefix = (
                 record_format == 0x0190 and info["decode_status"] == "length_mismatch"
-                and slot_decode_failure(record) == ("input_exhausted", 0)
+                and (failure, remaining) == ("input_exhausted", 0)
                 and max(0, info["size_b"] - 8) - len(payload) in (4, 7)
             )
             reference = (decode_small_metadata_reference(record_id, payload)
@@ -495,6 +496,16 @@ def mail_jsonl(path: str) -> None:
                     "source_offset": record.slot_header.file_offset, "record_id": record_id,
                     "complete": complete, "metadata_reference_id": reference,
                 }))
+            if complete:
+                for entry, clock, root, folder, header_ref, body_ref in iter_compact_folder_time_entries(
+                    record_format, payload, record_id=record_id,
+                ):
+                    click.echo(json.dumps({
+                        "kind": "compact_folder_time_entry", "source_offset": record.slot_header.file_offset,
+                        "entry_offset": entry, "local_record_id": record_id, "record_format": record_format,
+                        "timestamp_utc": clock.isoformat(), "account_root_id": root, "local_folder_id": folder,
+                        "header_record_ref": header_ref, "body_record_ref": body_ref,
+                    }))
             if complete and payload.startswith(b"\x05\0\0\0"):
                 meeting = meeting_body_evidence(sync, "record_slot", record.slot_header.file_offset, record_id,
                                                 record_format, record.raw_data, payload)
@@ -509,7 +520,7 @@ def mail_jsonl(path: str) -> None:
                     }))
             header = decode_mixed_header(record_id, payload) if record_format == MIXED_FORMAT else None
             if info["decode_status"] == "length_mismatch":
-                evidence = partial_slot_body(record, info, slot_decode_failure(record)[0],
+                evidence = partial_slot_body(record, info, failure,
                                              has_typed_meeting=not header or header.object_name == "message_header")
                 if evidence:
                     click.echo(json.dumps(evidence))
@@ -583,6 +594,9 @@ def mail_jsonl(path: str) -> None:
                 "inline_image_sources": extract_inline_image_sources(html) if html else {},
                 "internet_message_id": metadata.internet_message_id if metadata else None,
                 "message_id_candidates": identities,
+                "decode_failure_reason": failure,
+                "declared_payload_bytes": max(0, info["size_b"] - 8),
+                "decoded_payload_bytes": len(payload),
                 "local_sent_at": times.sent_at.isoformat() if times else None,
                 "local_received_at": times.received_at.isoformat() if times else None,
                 "observed_sent_at": metadata.sent_at.isoformat() if metadata and metadata.sent_at else None,
