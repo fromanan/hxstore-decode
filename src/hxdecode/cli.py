@@ -334,6 +334,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.attachment import iter_attachment_references, iter_blob_attachment_references, iter_local_attachment_files
     from hxdecode.blob_export import iter_rich_blob_evidence, iter_typed_blob_evidence
     from hxdecode.body_export import build_body_index, recover_body_evidence
+    from hxdecode.compact_export import iter_compact_copy_evidence
     from hxdecode.blob_mail import corroborate_mixed_header_rich_times, is_rich_meeting_slot
     from hxdecode.body import (
         BodyIndex, extract_body_preview, extract_html_body, extract_inline_image_sources, has_closed_html,
@@ -359,7 +360,7 @@ def mail_jsonl(path: str) -> None:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 26}))
+        click.echo(json.dumps({"kind": "schema", "version": 27}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
         remote_ids = {bytes.fromhex(entry.folder_id) for entry in catalog
@@ -470,6 +471,7 @@ def mail_jsonl(path: str) -> None:
         blob_bodies = build_body_index(store)
         count = 0
         slot_targets = []
+        compact_entries = []
         slot_ids = set()
         slot_message_ids = set()
         for record in store.iter_data_records():
@@ -501,12 +503,14 @@ def mail_jsonl(path: str) -> None:
                 for entry, clock, root, folder, header_ref, body_ref in iter_compact_folder_time_entries(
                     record_format, payload, record_id=record_id,
                 ):
-                    click.echo(json.dumps({
+                    compact_entry = {
                         "kind": "compact_folder_time_entry", "source_offset": record.slot_header.file_offset,
                         "entry_offset": entry, "local_record_id": record_id, "record_format": record_format,
                         "timestamp_utc": clock.isoformat(), "account_root_id": root, "local_folder_id": folder,
                         "header_record_ref": header_ref, "body_record_ref": body_ref,
-                    }))
+                    }
+                    compact_entries.append(compact_entry)
+                    click.echo(json.dumps(compact_entry))
             if complete and payload.startswith(b"\x05\0\0\0"):
                 meeting = meeting_body_evidence(sync, "record_slot", record.slot_header.file_offset, record_id,
                                                 record_format, record.raw_data, payload)
@@ -626,6 +630,8 @@ def mail_jsonl(path: str) -> None:
         for evidence in iter_local_mail_evidence(store, sync):
             click.echo(json.dumps(evidence))
         for evidence in iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_ids):
+            click.echo(json.dumps(evidence))
+        for evidence in iter_compact_copy_evidence(store, compact_entries, slot_targets):
             click.echo(json.dumps(evidence))
         click.echo(json.dumps({"kind": "complete", "count": count}))
 
