@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from collections import Counter
 from itertools import islice
+import hashlib
+import json
 import struct
 import sys
 from pathlib import Path
@@ -289,6 +291,42 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
 
     _output(rows, columns, fmt)
     click.echo(f"\n{len(rows)} email(s) shown.")
+
+
+@cli.command("mail-jsonl")
+@click.option("--path", type=click.Path(), required=True)
+def mail_jsonl(path: str) -> None:
+    """Stream decoded slot-mail metadata and recoverable bodies as JSON lines."""
+    from hxdecode.body import BodyIndex
+
+    with _open_store(path) as store:
+        folders = FolderIndex(store)
+        bodies = BodyIndex(store)
+        click.echo(json.dumps({"kind": "schema", "version": 1}))
+        count = 0
+        for record in store.iter_data_records():
+            info = _decompress_and_extract(store, record)
+            if not info["is_email"]:
+                continue
+            record_id = info["record_id"]
+            body = bodies.get_body(record_id)
+            timestamp = info["timestamp"]
+            click.echo(json.dumps({
+                "kind": "mail",
+                "source_offset": record.slot_header.file_offset,
+                "source_sha256": hashlib.sha256(record.raw_data).hexdigest(),
+                "record_id": record_id,
+                "folder": folders.get_folder(info["decompressed"]),
+                "sender_address": info["sender_email"],
+                "sender_name": info["sender_name"],
+                "subject": info["subject"],
+                "display_time": timestamp.isoformat() if timestamp else None,
+                "body_text": body.text if body is not None else None,
+                "body_html": body.html if body is not None else None,
+                "body_source": body.source if body is not None else None,
+            }))
+            count += 1
+        click.echo(json.dumps({"kind": "complete", "count": count}))
 
 
 @mail.command("show")
