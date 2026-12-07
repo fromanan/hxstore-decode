@@ -521,10 +521,13 @@ def mail_jsonl(path: str) -> None:
                     click.echo(json.dumps(meeting))
             if info["decode_status"] in ("declared_length", "recovered_slot_tail"):
                 for batch in iter_batch_mail_previews(record_format, payload):
+                    anchor = batch.bracketed_time_offset
+                    pointer = message_folder_pointer(record_id, payload[anchor - 8:], record_format) if anchor and anchor >= 8 else None
                     click.echo(json.dumps({
                         "kind": "batch_mail_preview", "source_offset": record.slot_header.file_offset,
                         "message_id": batch.message_id, "preview": batch.preview, "subject": batch.subject,
                         "sender_address": batch.sender_address, "sender_name": batch.sender_name,
+                        "member_offset": batch.offset, "folder_pointer": pointer,
                     }))
             header = decode_mixed_header(record_id, payload) if record_format == MIXED_FORMAT else None
             if info["decode_status"] == "length_mismatch":
