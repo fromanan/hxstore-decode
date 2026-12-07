@@ -381,6 +381,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.local_mail_export import iter_local_mail_evidence, meeting_body_evidence
     from hxdecode.blob_body import (
         decode_blob_body_reference, decode_local_mail_message_id,
+        decode_prefix_three_mail_sender,
         decode_prefix_two_dual_id_subject, decode_prefix_two_mail_subject, decode_prefix_two_pre_id_subject,
     )
     from hxdecode.index_links import IndexTarget, iter_verified_index_links
@@ -664,6 +665,15 @@ def mail_jsonl(path: str) -> None:
                     "observed_at": observation.observed_at,
                 } if observation is not None else None,
             }
+            if (complete and record_format == 0x03B0 and not subtype and not sender and mail["folder_pointer"]
+                    and times and times.sent_at and times.received_at):
+                primary = mail["internet_message_id"] or mail["local_primary_message_id"]
+                if primary and (witness := decode_prefix_three_mail_sender(payload, primary)):
+                    mail["slot_sender_evidence"] = {
+                        **mail["folder_pointer"], "message_id": primary,
+                        "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
+                        "sender_address": witness[0], "sender_name": witness[1],
+                    }
             if (complete and record_format == 0x02B0 and body_source == "inline" and mail["folder_pointer"]
                     and times and times.sent_at and times.received_at):
                 message_id = mail["internet_message_id"] or mail["local_primary_message_id"]
