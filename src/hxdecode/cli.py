@@ -298,13 +298,14 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
 def mail_jsonl(path: str) -> None:
     """Stream decoded slot-mail metadata and recoverable bodies as JSON lines."""
     from hxdecode.body import BodyIndex, message_id_candidates
+    from hxdecode.sync_actions import iter_folder_message_observations
     from hxdecode.sync_folders import SyncFolderIndex
 
     with _open_store(path) as store:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
-        click.echo(json.dumps({"kind": "schema", "version": 2}))
+        click.echo(json.dumps({"kind": "schema", "version": 3}))
         for entry in sync.folder_catalog():
             click.echo(json.dumps({
                 "kind": "folder",
@@ -314,6 +315,14 @@ def mail_jsonl(path: str) -> None:
                 "name": entry.name,
                 "folder_type": entry.folder_type,
                 "observed_at": entry.observed_at,
+            }))
+        for page in iter_folder_message_observations(store.path.parent):
+            click.echo(json.dumps({
+                "kind": "folder_page_item",
+                "account_id": page.account_id,
+                "item_id": page.item_id,
+                "folder_id": page.folder_id,
+                "observed_at": page.observed_at,
             }))
         count = 0
         for record in store.iter_data_records():
