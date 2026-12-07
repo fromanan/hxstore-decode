@@ -297,12 +297,24 @@ def mail(ctx: click.Context, limit: int, fmt: str, sort_order: str,
 @click.option("--path", type=click.Path(), required=True)
 def mail_jsonl(path: str) -> None:
     """Stream decoded slot-mail metadata and recoverable bodies as JSON lines."""
-    from hxdecode.body import BodyIndex
+    from hxdecode.body import BodyIndex, message_id_candidates
+    from hxdecode.sync_folders import SyncFolderIndex
 
     with _open_store(path) as store:
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
-        click.echo(json.dumps({"kind": "schema", "version": 1}))
+        sync = SyncFolderIndex(store.path.parent)
+        click.echo(json.dumps({"kind": "schema", "version": 2}))
+        for entry in sync.folder_catalog():
+            click.echo(json.dumps({
+                "kind": "folder",
+                "account_id": entry.account_id,
+                "folder_id": entry.folder_id,
+                "parent_id": entry.parent_id,
+                "name": entry.name,
+                "folder_type": entry.folder_type,
+                "observed_at": entry.observed_at,
+            }))
         count = 0
         for record in store.iter_data_records():
             info = _decompress_and_extract(store, record)
@@ -311,6 +323,8 @@ def mail_jsonl(path: str) -> None:
             record_id = info["record_id"]
             body = bodies.get_body(record_id)
             timestamp = info["timestamp"]
+            identities = list(message_id_candidates(info["utf16_strings"]))
+            observation = sync.resolve(identities, timestamp)
             click.echo(json.dumps({
                 "kind": "mail",
                 "source_offset": record.slot_header.file_offset,
@@ -324,6 +338,13 @@ def mail_jsonl(path: str) -> None:
                 "body_text": body.text if body is not None else None,
                 "body_html": body.html if body is not None else None,
                 "body_source": body.source if body is not None else None,
+                "folder_observation": {
+                    "account_id": observation.account_id,
+                    "item_id": observation.item_id,
+                    "folder_id": observation.folder_id,
+                    "name": observation.folder_name,
+                    "observed_at": observation.observed_at,
+                } if observation is not None else None,
             }))
             count += 1
         click.echo(json.dumps({"kind": "complete", "count": count}))
