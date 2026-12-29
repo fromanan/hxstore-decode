@@ -7400,3 +7400,16 @@ sync header schema does not expose the physical message-class
 field. A scheduling-only count for these headers is therefore
 unverified, and the 32-record physical coverage check cannot
 supply that denominator.
+
+### Remaining physical body pointers after publication
+
+The live archive contained 111 physical rows without closed
+HTML. Eighteen had nonzero body pointers, which reduced to
+four distinct target IDs. Twelve of those rows had both a
+confirmed Internet Message-ID and an observed account/item
+identity. None of the four targets matched another archived
+mail record, an archived complete body source ID, or an
+inventoried unowned blob body. A separate read-only pass over
+the next copied profile found zero slot or blob self-ID
+matches using the sequential decoders. Index-only targets and
+unrecognized layouts remain open.
