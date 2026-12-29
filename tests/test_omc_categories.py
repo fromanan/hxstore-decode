@@ -131,6 +131,10 @@ def test_category_pair_mailbox_guid_requires_framed_adjacent_value():
     assert counts["blob", "pair_observations"] == 2
     assert counts["blob", "pairs_with_mailbox_guid"] == 1
     assert counts["slot", "pairs_with_mailbox_guid"] == 1
+    assert counts["blob", "noncatalog_pairs_with_mailbox_guid"] == 1
+    assert counts["slot", "noncatalog_pairs_with_mailbox_guid"] == 1
+    assert counts["slot", "pairs_outside_catalog_entries"] == 2
+    assert counts["slot", "distinct_noncatalog_category_ids"] == 1
     assert counts["blob", "distinct_pair_record_ids"] == 1
     assert counts["all", "distinct_pair_record_ids"] == 1
     assert counts["slot", "pair_payloads_without_record_id"] == 1

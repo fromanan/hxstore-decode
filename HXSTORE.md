@@ -7085,6 +7085,12 @@ blob payloads, with zero adjacent GUIDs in the recognized layout.
 This audit includes complete sequentially decoded payloads and local
 catalog definitions available to the CLI at the time of the run.
 
+The audit also counts pairs outside exact catalog entry offsets,
+the subset with an adjacent mailbox GUID, and distinct category
+IDs among those pairs. A payload can contain both a catalog entry
+and a separate candidate pair. Count the individual offsets
+when estimating which references still need an ownership link.
+
 A follow-up pass classified the 146 pairs by their containing
 payloads. Seven fall in blobs with recognized embedded category
 catalog framing. The other 139 have no such framing, and none
