@@ -7112,3 +7112,10 @@ Seven of the eight groups have both slot and blob witnesses.
 The distinct full payloads are therefore variants within each
 record ID, and the repeated pair counts cannot be interpreted
 as counts of distinct item assignments.
+
+The category audit also reports distinct local record IDs per
+source kind and counts pair-bearing payloads without a known ID.
+The current read-only run found five IDs among the slots and
+five among the blobs, with one additional blob lacking a
+decoded ID. These are per-kind counts: the same record ID
+can occur in both counts.

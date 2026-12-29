@@ -123,7 +123,8 @@ def audit_omc_category_tokens(payloads, categories):
         for order in ("little", "big")
     }
     counts = Counter()
-    for scope, payload in payloads:
+    record_ids = {}
+    for scope, record_id, payload in payloads:
         counts[scope, "payloads"] += 1
         if any(word in payload for word in words):
             counts[scope, "id_word"] += 1
@@ -131,10 +132,16 @@ def audit_omc_category_tokens(payloads, categories):
             if pairs:
                 counts[scope, "id_pair"] += 1
                 counts[scope, "pair_observations"] += len(pairs)
+                if record_id:
+                    record_ids.setdefault(scope, set()).add(record_id)
+                else:
+                    counts[scope, "pair_payloads_without_record_id"] += 1
                 counts[scope, "pairs_with_mailbox_guid"] += sum(
                     decode_hxstore_category_pair_mailbox_guid(payload, offset) is not None
                     for _, offset in pairs
                 )
+    for scope, ids in record_ids.items():
+        counts[scope, "distinct_pair_record_ids"] = len(ids)
     return counts
 
 

@@ -866,22 +866,28 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
             for label, count in sorted(object_counts.items()):
                 click.echo(f"{label}: {count}")
         if binary_categories:
+            from hxdecode.blob import decode_prefix_one_record_id, decode_repeated_blob_record_id
             from hxdecode.omc_categories import audit_omc_category_tokens, read_omc_category_catalogs
 
             def category_payloads():
                 for record in store.iter_data_records():
-                    _, payload, status = decode_store_record(store, record)
+                    record_id, payload, status = decode_store_record(store, record)
                     if status in ("declared_length", "recovered_slot_tail"):
-                        yield "slot", payload
+                        yield "slot", record_id, payload
                 for blob in iter_blob_decodes(store):
                     if blob.status == "decoded" and blob.payload is not None:
-                        yield "blob", blob.payload
+                        record_id = (decode_repeated_blob_record_id(blob.payload)
+                                     or decode_prefix_one_record_id(blob.payload))
+                        yield "blob", record_id, blob.payload
 
             counts = audit_omc_category_tokens(
                 category_payloads(), (entry for _, entry in read_omc_category_catalogs(store.path.parent)),
             )
             for scope in ("slot", "blob"):
-                for metric in ("payloads", "id_word", "id_pair", "pair_observations", "pairs_with_mailbox_guid"):
+                for metric in (
+                    "payloads", "id_word", "id_pair", "pair_observations", "pairs_with_mailbox_guid",
+                    "distinct_pair_record_ids", "pair_payloads_without_record_id",
+                ):
                     click.echo(f"binary_category_{scope}_{metric}: {counts[scope, metric]}")
         if sync_categories:
             from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories
