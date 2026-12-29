@@ -7222,3 +7222,12 @@ slots and 14 complete blobs, including one typed slot.
 None of those occurrences passes the checked structured
 metadata-reference decoders for that target. The literal
 hits leave the identifier's role in those records open.
+
+The typed slot containing the unresolved overlap target is a
+message header. The ID occurs at offsets 334 and 354, plus
+13 later positions. The words at 334 and 354 agree in 1,239
+of 1,241 decoded message headers. In none do those matching
+words equal the recognized body pointer at 294, the header's
+own ID, or its account root. This gives the unresolved target
+a consistent location in a second record family and rules
+out interpreting those fields as any of those three known IDs.
