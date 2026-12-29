@@ -7632,3 +7632,13 @@ importer applies this last, narrower rule, rejects
 conflicting visible senders, and requires an existing
 observed folder. A disposable archive test placed 151
 previously unfiled physical rows.
+
+The deployed rule placed 151 canonical messages in the
+live archive and left 16 unfiled. Fourteen lacked a verified
+local primary Internet Message-ID. Thirteen of those had
+sync candidates at matching clocks, but none was unique
+across accounts and item IDs before root scoping. A
+read-only probe found no exact candidate network ID in
+those 14 slots and no filed sibling sharing their body
+blob offset. These remaining placements need independent
+item evidence beyond a candidate ID found in the payload.
