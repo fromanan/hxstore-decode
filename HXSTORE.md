@@ -7296,3 +7296,10 @@ layout. Existing recovery still checks item identity, class,
 network ID, and clocks. On the live archive's incomplete meeting
 rows, the same read-only resolver comparison finds zero matches
 without the field and three with it.
+
+A full isolated C# import using the updated decoder produced
+four complete network-matched meeting bodies with physical blob
+offsets. The running archive still held one under the same
+criteria at the time of verification, while its watcher was
+retrying source refresh. The isolated result verifies the
+decoder-to-importer path. Live publication is tracked separately.
