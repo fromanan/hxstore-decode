@@ -7241,3 +7241,18 @@ IDs there is also a complete HTML copy. This strongly supports
 testing the repeated field as an additional body reference.
 A recovery rule still needs to require agreement on the same
 physical copy and reject competing candidates.
+
+The repeated reference decoder checks the typed header, both equal
+nonzero words, and separation from the primary pointer, envelope ID,
+and account root. It exports the value as
+`repeated_body_record_pointer` alongside the existing pointer.
+
+The same-copy audit found 694 headers whose candidate has both
+complete HTML and a matching Internet Message-ID. No audited header
+had multiple distinct HTML candidates under that check. Of the 542
+sources linked by exact physical identity and confirmed Internet
+Message-ID to the running archive, eight lack complete HTML there.
+A trial restricted to the existing rich-blob resolver produced
+zero linked body exports through the alternate pointer. Further
+recovery needs to cover slot candidates and validate the candidate
+against the archive's ownership rules.

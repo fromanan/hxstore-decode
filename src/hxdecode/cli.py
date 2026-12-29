@@ -380,7 +380,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.mixed import decode_mixed_message_times, decode_small_metadata_reference
     from hxdecode.local_mail_export import iter_local_mail_evidence, meeting_body_evidence
     from hxdecode.blob_body import (
-        decode_blob_body_reference, decode_local_mail_message_id,
+        decode_blob_body_reference, decode_local_mail_message_id, decode_repeated_body_reference,
         decode_prefix_three_mail_sender,
         decode_prefix_two_dual_id_subject, decode_prefix_two_mail_subject, decode_prefix_two_pre_id_subject,
     )
@@ -655,6 +655,7 @@ def mail_jsonl(path: str) -> None:
                 "body_source_record_id": record_id if inline or auto_reply else (body.record_id if body else None),
                 "body_source_slot_offset": body.source_offset if body and body.source in ("sibling", "messagedata") else None,
                 "body_record_pointer": decode_blob_body_reference(record_id, payload) if header else None,
+                "repeated_body_record_pointer": decode_repeated_body_reference(record_id, payload) if header else None,
                 "local_primary_message_id": decode_local_mail_message_id(strings, allow_adjacent_pair=True) if complete else None,
                 "inline_image_sources": extract_inline_image_sources(html) if html else {},
                 "internet_message_id": metadata.internet_message_id if metadata else None,

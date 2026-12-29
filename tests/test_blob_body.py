@@ -493,3 +493,17 @@ def test_prefix_three_sender_requires_the_address_after_the_second_marker():
     assert decode_prefix_three_mail_sender_address(encoded(shifted), identity) is None
     assert decode_prefix_three_mail_sender_address(encoded(fields[:-2] + [sender, "IPM.Note"]),
                                                    identity) is None
+
+
+def test_repeated_body_reference_requires_matching_words_and_typed_header():
+    from hxdecode.blob_body import decode_repeated_body_reference
+
+    data = bytearray(358)
+    struct.pack_into("<IIHHI", data, 8, 1, len(data), 6, 0x0570, 123)
+    struct.pack_into("<H", data, 44, 0x00BF)
+    struct.pack_into("<I", data, 334, 456)
+    struct.pack_into("<I", data, 354, 456)
+    assert decode_repeated_body_reference(123, data) == 456
+    assert decode_repeated_body_reference(124, data) is None
+    struct.pack_into("<I", data, 354, 457)
+    assert decode_repeated_body_reference(123, data) is None

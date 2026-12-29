@@ -311,6 +311,19 @@ def decode_blob_body_reference(record_id: int, payload: bytes) -> int | None:
     return struct.unpack_from("<I", payload, 294)[0] or None
 
 
+def decode_repeated_body_reference(record_id: int, payload: bytes) -> int | None:
+    """Read the alternate body reference only from a validated message header."""
+    header = decode_mixed_header(record_id, payload)
+    if header is None or header.object_name != "message_header" or len(payload) < 358:
+        return None
+    first = struct.unpack_from("<I", payload, 334)[0]
+    second = struct.unpack_from("<I", payload, 354)[0]
+    primary = struct.unpack_from("<I", payload, 294)[0]
+    if first == second and first not in (0, record_id, header.account_root_id, primary):
+        return first
+    return None
+
+
 class BlobBodyIndex:
     def __init__(self):
         self._external: dict[tuple[frozenset[str], datetime], set[tuple[int, Path]]] = {}
