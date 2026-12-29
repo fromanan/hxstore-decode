@@ -7605,3 +7605,14 @@ label, catalog ID pair, closed HTML, or Internet Message-ID.
 The target blob also had no known category label. This
 establishes a metadata-to-mail reference but does not yet
 identify the marker's field semantics or any category value.
+
+A follow-up comparison found the exact word Categories in
+the linked message's rendered body. All four neighboring
+metadata strings around the standalone marker also occur
+in the body, as do 22 of 88 distinct metadata strings
+of eight or more characters. None matches the subject.
+The marker has neither the tested UTF-16 length framing
+nor paired NUL delimiters. These observations support the
+existing body-text interpretation of variable-length
+`0x0190` metadata and remove this marker as independent
+category-assignment evidence.
