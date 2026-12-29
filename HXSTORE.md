@@ -7285,3 +7285,14 @@ network resolver. For that candidate the message class, network ID,
 and sent and received clocks agree, but the observed body hash does
 not occur in the supported body-hash fields. None passes the existing
 resolver. The other two have incomplete sync corroboration.
+
+The missing observed key appears twice as adjacent signed
+little-endian words at offsets 1687 and 1691 in the prefix-four
+meeting blob. Eight independently matched Internet Message-ID
+and network-ID controls with that duplicate field all agree
+with the observed sync key. The meeting decoder accepts the
+new offset only for a nonzero repeated word in the prefix-four
+layout. Existing recovery still checks item identity, class,
+network ID, and clocks. On the live archive's incomplete meeting
+rows, the same read-only resolver comparison finds zero matches
+without the field and three with it.

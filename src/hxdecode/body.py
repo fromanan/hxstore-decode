@@ -63,7 +63,7 @@ def iter_repeated_body_hash_fields(payload: bytes, *, meeting_blob: bool = False
     """Yield offsets and signed keys from duplicated hash fields in rich layouts."""
     offsets = (1671, 2441, 2449, 2457)
     if meeting_blob and payload.startswith(b"\x04\x00\x00\x00"):
-        offsets += (2344, 2350)
+        offsets += (1687, 2344, 2350)
     for offset in offsets:
         if offset + 8 <= len(payload):
             first, second = struct.unpack_from("<ii", payload, offset)

@@ -333,3 +333,15 @@ def test_referenced_slot_body_requires_exact_identity_and_unique_html(tmp_path, 
     conflicting = payload + b"<html><p>Different</p></html>"
     store = fake_store(monkeypatch, tmp_path, [(0x02B0, 42, conflicting)])
     assert body.BodyIndex(store).get_referenced_slot_body(42, mid) is None
+
+
+def test_meeting_blob_early_hash_requires_both_words_and_network_identity():
+    payload = bytearray(1695)
+    payload[:4] = b"\x04\x00\x00\x00"
+    struct.pack_into("<ii", payload, 1687, -42, -42)
+    assert body.corroborate_body_hash_offset(0x02B0, payload, "-42", meeting_blob=True) is None
+    assert body.corroborate_body_hash_offset(
+        0x02B0, payload, "-42", meeting_blob=True, network_id_matches=True,
+    ) == 1687
+    struct.pack_into("<i", payload, 1691, -43)
+    assert list(body.iter_repeated_body_hash_fields(payload, meeting_blob=True)) == []
