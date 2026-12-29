@@ -7179,3 +7179,11 @@ The sync category audit now reports the capture-file denominator
 and skipped XML captures, including skipped files with recognized
 mail operation names. The live read-only run parsed all 10,035
 request and 14,605 response captures with supported suffixes.
+
+The object audit retries overlapping blob candidates at their
+declared compressed span and reports bounded payloads, recognized
+IDs, and closed HTML separately from sequential decode status.
+A current read-only run found four overlap candidates. Three
+decoded within their bounds and had recognized IDs, with zero
+closed HTML bodies. Three invalid-LZ4 candidates remained
+outside this overlap classification.

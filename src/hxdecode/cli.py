@@ -845,8 +845,18 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
         for reason, count in sorted(failures.items()):
             click.echo(f"slot_failure_{reason}: {count}")
         if objects:
+            from hxdecode.blob import decode_prefix_one_record_id, decode_repeated_blob_record_id, read_indexed_blob_payload
+
             for blob in iter_blob_decodes(store):
                 object_counts[f"blob_status_{blob.status}"] += 1
+                if blob.status == "overlaps_non_blob":
+                    payload = read_indexed_blob_payload(store, blob.offset, blob.compressed_size + 40)
+                    if payload is not None:
+                        object_counts["blob_overlap_with_bounded_payload"] += 1
+                        if decode_prefix_one_record_id(payload) or decode_repeated_blob_record_id(payload):
+                            object_counts["blob_overlap_with_bounded_record_id"] += 1
+                        if extract_unique_closed_html(payload):
+                            object_counts["blob_overlap_with_bounded_closed_html"] += 1
                 if blob.failure_reason:
                     object_counts[f"blob_failure_{blob.failure_reason}"] += 1
                 if blob.prefix_record_id is not None:
@@ -863,6 +873,12 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
                 if parsed:
                     record_id, header = parsed
                     count_object("blob", record_id, blob.payload, header)
+            for label in (
+                "blob_overlap_with_bounded_payload",
+                "blob_overlap_with_bounded_record_id",
+                "blob_overlap_with_bounded_closed_html",
+            ):
+                object_counts.setdefault(label, 0)
             for label, count in sorted(object_counts.items()):
                 click.echo(f"{label}: {count}")
         if binary_categories:
