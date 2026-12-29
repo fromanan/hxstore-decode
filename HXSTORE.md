@@ -7104,3 +7104,11 @@ neighborhood beginning 64 bytes before the pair is identical.
 That distinguishes repeated local framing from duplicate whole
 records. The shared neighborhood supplies no item identity for
 distinguishing the different records in each group.
+
+The eight largest groups each resolve to one local record ID,
+using slot envelopes and the existing repeated-ID blob decoders.
+All 103 observations in these groups are prefix-one payloads.
+Seven of the eight groups have both slot and blob witnesses.
+The distinct full payloads are therefore variants within each
+record ID, and the repeated pair counts cannot be interpreted
+as counts of distinct item assignments.
