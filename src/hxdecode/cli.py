@@ -407,6 +407,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories, iter_sync_categories
     from hxdecode.sync_folders import SyncFolderIndex, is_diagnostic_token
     from hxdecode.sync_export import iter_attachment_evidence, iter_message_evidence
+    from hxdecode.recipient_token_export import iter_token_recipient_evidence
 
     with _open_store(path) as store:
         folders = FolderIndex(store)
@@ -499,10 +500,12 @@ def mail_jsonl(path: str) -> None:
         resolved_profile = profile.resolve()
         for reference in iter_attachment_references(store):
             click.echo(json.dumps(attachment_reference_evidence(reference, "record_slot", resolved_profile)))
+        recipient_blob_evidence = []
         for blob in iter_blob_decodes(store):
             for reference in iter_blob_attachment_references(profile, blob):
                 click.echo(json.dumps(attachment_reference_evidence(reference, "blob", resolved_profile)))
             if evidence := corroborate_blob_recipients(blob, sync):
+                recipient_blob_evidence.append(evidence)
                 click.echo(json.dumps({
                     "kind": "blob_reply_recipients", "source_offset": evidence.source_offset,
                     "account_id": evidence.account_id, "item_id": evidence.item_id,
@@ -513,6 +516,8 @@ def mail_jsonl(path: str) -> None:
                         for r in sorted(set(evidence.recipients), key=lambda r: (r.kind, r.address.casefold(), r.name))
                     ],
                 }))
+        for recovered in iter_token_recipient_evidence(sync, recipient_blob_evidence):
+            click.echo(json.dumps(recovered))
         for file in iter_local_attachment_files(profile):
             click.echo(json.dumps({
                 "kind": "local_attachment", "relative_path": file.relative_path, "local_size_bytes": file.size,

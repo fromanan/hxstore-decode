@@ -1,0 +1,50 @@
+"""Resolve redacted recipients for archive consumers without exporting tokens."""
+
+from collections import Counter, defaultdict
+
+from hxdecode.sync_folders import resolve_recipient_token_sets
+
+
+def iter_token_recipient_evidence(folders, blob_evidence):
+    """Use agreeing rich recipient lists and at least two witness items per token."""
+    by_item = defaultdict(set)
+    for evidence in blob_evidence:
+        entries = frozenset((r.kind, r.address.casefold()) for r in evidence.recipients if r.address)
+        by_item[evidence.account_id, evidence.item_id].add(entries)
+
+    witnesses = []
+    pending = []
+    for observation in folders.header_observations():
+        account, item = observation.account_id, observation.item_id
+        _, visible = folders.recipients(observation)
+        _, redactions = folders.recipient_redactions(observation)
+        tokens = folders.recipient_tokens(account, item)
+        if visible or not tokens or Counter(role for role, _ in tokens) != dict(redactions):
+            continue
+        if len({token for _, token in tokens}) != len(tokens):
+            continue
+        sets = by_item[account, item]
+        if len(sets) > 1:
+            continue
+        direct = next(iter(sets), frozenset())
+        addresses = frozenset(address for _, address in direct)
+        if len(addresses) == len(direct) == len(tokens):
+            witnesses.extend((account, item, token, addresses) for _, token in tokens)
+        pending.append((account, item, tokens, direct, addresses))
+
+    verified = resolve_recipient_token_sets(witnesses)
+    for account, item, tokens, direct, addresses in pending:
+        matched = [(role, verified[account, token]) for role, token in tokens if (account, token) in verified]
+        recovered = {address for _, address in matched}
+        if not recovered or len(recovered) != len(matched) or not addresses <= recovered:
+            continue
+        if recovered == addresses and (len(recovered) != len(tokens) or set(matched) == direct):
+            continue
+        if any((role, address) not in matched for role, address in direct if role != "recipient"):
+            continue
+        for role, address in sorted(matched):
+            yield {
+                "kind": "sync_reply_recipient", "account_id": account, "item_id": item,
+                "address": address, "recipient_evidence": "corroborated_token",
+                "recipients": [{"kind": role, "name": "", "address": address}],
+            }

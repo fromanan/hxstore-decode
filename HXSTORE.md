@@ -7528,3 +7528,16 @@ profile audit found corroborated rich-blob recipient evidence
 for 294 item identities, with zero directly visible recipient
 roles in that sync capture. The scoped archive views are
 `explorer_item_recipients` and `explorer_message_recipients`.
+
+### Redacted recipient tokens corroborated across items
+
+The decoder now applies the account-scoped recipient-token
+resolver to agreeing rich-blob recipient lists. A witness
+must supply the complete set of addresses for a redacted
+item, and each token assignment requires observations on
+at least two distinct items. The export contains the
+corroborated address and the observed role, without the
+diagnostic token. A read-only copied-profile test added
+177 distinct item/address pairs beyond direct blob evidence:
+176 To entries and one Cc entry. The test does not measure
+addresses missing from sync observations or unresolved tokens.
