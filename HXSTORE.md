@@ -7393,3 +7393,10 @@ These live totals show complete HTML for that publication's
 physical scheduling rows. They do not demonstrate that those
 rows are the same candidates as the isolated network-recovery
 fixture or that other scheduling items have complete bodies.
+
+The same published archive had 2,329 sync headers with no
+physical mail row joined by exact account and item IDs. The
+sync header schema does not expose the physical message-class
+field. A scheduling-only count for these headers is therefore
+unverified, and the 32-record physical coverage check cannot
+supply that denominator.
