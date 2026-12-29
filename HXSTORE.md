@@ -7262,3 +7262,10 @@ for a complete, unambiguous slot with exactly the corroborated
 Internet Message-ID and one complete HTML body. The fallback
 preserves the target slot offset and record ID. A counts-only
 export verified one complete slot body through this path.
+
+The C# watcher published one complete mail body using the repeated
+slot reference. Reopening the physical source verified the header
+ID, both reference words, the target slot offset and ID, and exact
+recovered text. The stored HTML differs from the raw decoded markup,
+so this check establishes provenance and text equality rather than
+byte-identical HTML.
