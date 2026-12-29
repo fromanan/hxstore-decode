@@ -7655,3 +7655,14 @@ a unique Internet Message-ID or a verified primary ID
 under the current decoder. The importer leaves these rows
 unfiled because the candidate fields cannot independently
 identify the owning item.
+
+### Reciprocal mixed-record links in the C# archive
+
+The decoder exports a link only when a child has one verified
+type and parent backlink across its validated physical variants,
+and a validated parent repeats the child ID at the offsets
+required by the existing layout. On a copied profile this
+produced 71 physical witnesses: 37 with child type `0x02bd`
+and 34 with child type `0x0288`. The C# importer stores them
+in `hxstore_mixed_chain_member_links` with their source offsets.
+The records' application-level semantics remain unverified.
