@@ -7135,3 +7135,11 @@ to an ID absent from both the complete slot IDs and the
 recognized blob IDs, including the IDs of pair-bearing blobs.
 The remaining 86 blobs have decoded IDs and do not have the
 recognized catalog framing.
+
+A raw index pass found no match for the catalog reference in
+2,167 ordinary Cola nodes or in incomplete blob prefix IDs.
+The level-zero decoder found no admissible tail nodes in that
+snapshot. One of the 92 decoded fixed-stride prefix-one index
+entries does carry the catalog reference ID. This independently
+corroborates the identifier within index metadata. It does not
+yet establish a physical target or a message owner.
