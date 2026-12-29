@@ -7359,3 +7359,16 @@ corroborates the 193-byte stride. The index entry's words at
 offsets 120 and 136 disagree, so it supplies no verified account
 root or message owner. The reverse lookup does not require a
 containing ID decoded from the payload envelope.
+
+The catalog reference is in a contiguous index run with 95
+neighboring entries. Of those, 88 target decoded local folder
+IDs and zero target local mail record IDs in the contemporaneous
+archive. For all 88 folder controls, the word at offset 136
+matches a typed root for the corresponding folder ID. In 76
+controls both words match, and in 12 only offset 136 matches.
+The catalog entry likewise has a known typed root at offset
+136 only, but that root has zero observed account mappings in
+the published folder bridge. This supports a folder-index
+context and a candidate local root without proving a mailbox
+or message-level category assignment. The comparison uses a
+copied profile and the last published archive, which can differ.
