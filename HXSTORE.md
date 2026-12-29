@@ -7321,3 +7321,12 @@ mailbox GUID in the recognized layout. There are five distinct
 record IDs among payloads containing any pair. One blob payload
 with a pair has no decoded record ID. These counts do not
 establish category ownership for any message.
+
+A read-only cross-check of the next copied profile found seven
+slot payloads and 25 blob payloads with a pair outside an exact
+catalog entry. All seven slots and 24 of the blobs have the
+prefix-one marker. None of their decoded local record IDs occurs
+as a local record ID in the contemporaneous published 4,200-row
+mail archive. This compares consecutive snapshots and tests only
+direct local ID equality. It leaves alternate references and
+account-scoped ownership unresolved.
