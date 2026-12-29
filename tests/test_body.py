@@ -319,3 +319,17 @@ def test_compact_folder_time_entry_requires_repeated_clock_and_folder_root():
     ]
     payload[anchor - 8] = 0
     assert list(iter_compact_folder_time_entries(0x108F1, payload)) == []
+
+
+def test_referenced_slot_body_requires_exact_identity_and_unique_html(tmp_path, monkeypatch):
+    mid = "<fixture@example.test>"
+    payload = utf16_strings("IPM.Note", mid) + b"<html><p>Fixture</p></html>"
+    store = fake_store(monkeypatch, tmp_path, [(0x02B0, 42, payload)])
+    index = body.BodyIndex(store)
+    result = index.get_referenced_slot_body(42, mid)
+    assert (result.record_id, result.source_offset, result.text) == (42, 4096, "Fixture")
+    assert index.get_referenced_slot_body(42, "<unrelated@example.test>") is None
+
+    conflicting = payload + b"<html><p>Different</p></html>"
+    store = fake_store(monkeypatch, tmp_path, [(0x02B0, 42, conflicting)])
+    assert body.BodyIndex(store).get_referenced_slot_body(42, mid) is None

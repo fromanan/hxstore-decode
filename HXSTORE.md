@@ -7256,3 +7256,9 @@ A trial restricted to the existing rich-blob resolver produced
 zero linked body exports through the alternate pointer. Further
 recovery needs to cover slot candidates and validate the candidate
 against the archive's ownership rules.
+
+The mail exporter now uses the repeated reference as a fallback
+for a complete, unambiguous slot with exactly the corroborated
+Internet Message-ID and one complete HTML body. The fallback
+preserves the target slot offset and record ID. A counts-only
+export verified one complete slot body through this path.

@@ -619,6 +619,12 @@ def mail_jsonl(path: str) -> None:
                     state.network_message_id if state else None,
                 ) or (metadata.subject if metadata else None)
             body = bodies.get_body(record_id) if not inline else None
+            repeated_pointer = decode_repeated_body_reference(record_id, payload) if complete and header else None
+            if repeated_pointer and not inline and not auto_reply and (not body or body.source == "preview"):
+                primary = (metadata.internet_message_id if metadata else
+                           decode_local_mail_message_id(strings, allow_adjacent_pair=True))
+                if primary and primary in identities:
+                    body = bodies.get_referenced_slot_body(repeated_pointer, primary) or body
             html = inline or (body.html if body is not None else None)
             text = html_to_text(inline) if inline else (body.text if body else extract_body_preview(mail_strings, record_format))
             body_source = "inline" if inline else body.source if body else "preview" if text else None
@@ -655,7 +661,7 @@ def mail_jsonl(path: str) -> None:
                 "body_source_record_id": record_id if inline or auto_reply else (body.record_id if body else None),
                 "body_source_slot_offset": body.source_offset if body and body.source in ("sibling", "messagedata") else None,
                 "body_record_pointer": decode_blob_body_reference(record_id, payload) if header else None,
-                "repeated_body_record_pointer": decode_repeated_body_reference(record_id, payload) if header else None,
+                "repeated_body_record_pointer": repeated_pointer,
                 "local_primary_message_id": decode_local_mail_message_id(strings, allow_adjacent_pair=True) if complete else None,
                 "inline_image_sources": extract_inline_image_sources(html) if html else {},
                 "internet_message_id": metadata.internet_message_id if metadata else None,

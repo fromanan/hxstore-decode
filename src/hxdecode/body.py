@@ -249,6 +249,7 @@ class BodyIndex:
         self._store = store
         self._all_records: dict[int, tuple[int, bytes, list[str]]] = {}
         self._physical_offsets: dict[int, int] = {}
+        self._complete_offsets: dict[int, int] = {}
         self._html_by_rid: dict[int, str] = {}
         self._efm_by_rid: dict[int, list[Path]] = {}
         self._rids_by_msgid: dict[str, list[int]] = {}
@@ -266,7 +267,9 @@ class BodyIndex:
             if len(rec.raw_data) < 12:
                 continue
             raw_ft = struct.unpack_from("<I", rec.raw_data, 8)[0]
-            rid, decompressed, _ = decode_store_record(self._store, rec)
+            rid, decompressed, status = decode_store_record(self._store, rec)
+            if status in ("declared_length", "recovered_slot_tail"):
+                self._complete_offsets.setdefault(rid, rec.slot_header.file_offset)
             utf16 = extract_utf16le_strings(decompressed)
             previous = self._all_records.get(rid)
             if rid in ambiguous_ids:
@@ -350,6 +353,20 @@ class BodyIndex:
         if preview:
             return EmailBody(record_id, "", preview, "preview")
         return None
+
+    def get_referenced_slot_body(self, target: int, message_id: str) -> EmailBody | None:
+        """Require a complete, unambiguous slot with the same exact message ID."""
+        self.build()
+        entry = self._all_records.get(target)
+        if target not in self._complete_offsets or entry is None or not message_id:
+            return None
+        _, payload, strings = entry
+        if message_id_candidates(strings) != {message_id}:
+            return None
+        html = extract_unique_closed_html(payload)
+        if not html or not (text := html_to_text(html)):
+            return None
+        return EmailBody(target, html, text, "messagedata", source_offset=self._complete_offsets[target])
 
     def _message_data_body(self, record_id: int, data: bytes, strings: list[str]) -> EmailBody | None:
         source_message_id = message_id_candidate(strings)
