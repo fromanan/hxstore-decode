@@ -7642,3 +7642,16 @@ read-only probe found no exact candidate network ID in
 those 14 slots and no filed sibling sharing their body
 blob offset. These remaining placements need independent
 item evidence beyond a candidate ID found in the payload.
+
+Of the 16 unfiled messages, the two with unique primary
+Internet Message-IDs lack a local display timestamp,
+closed HTML, retained body, and a matching search
+observation. Of the 14 without primary IDs, 13 have a
+candidate sync item at the matching display clock under
+the corroborated account root. None of those candidate
+headers supplies a body-hash key or network ID. Ten of the
+14 have a matched body blob, but none of those blobs yields
+a unique Internet Message-ID or a verified primary ID
+under the current decoder. The importer leaves these rows
+unfiled because the candidate fields cannot independently
+identify the owning item.
