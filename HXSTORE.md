@@ -7204,3 +7204,12 @@ Neither overlap source offset is selected as a canonical body
 source. This corroborates the cached target of one reference
 while leaving the role and mailbox ownership of the referring
 record unresolved.
+
+The bounded overlap payload for the cached target contains
+neither its independently observed local folder ID nor its
+account root as a literal little-endian word. The decoded
+target slot does not point back to the overlap ID in either
+of the two recognized metadata-reference layouts checked.
+Neither of the two overlap records has a known category
+pair. The reference supplies a physical link without
+independent folder, account, or category evidence.
