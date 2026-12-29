@@ -127,8 +127,14 @@ def audit_omc_category_tokens(payloads, categories):
         counts[scope, "payloads"] += 1
         if any(word in payload for word in words):
             counts[scope, "id_word"] += 1
-            if next(iter_omc_category_id_pairs(payload, categories), None) is not None:
+            pairs = tuple(iter_omc_category_id_pairs(payload, categories))
+            if pairs:
                 counts[scope, "id_pair"] += 1
+                counts[scope, "pair_observations"] += len(pairs)
+                counts[scope, "pairs_with_mailbox_guid"] += sum(
+                    decode_hxstore_category_pair_mailbox_guid(payload, offset) is not None
+                    for _, offset in pairs
+                )
     return counts
 
 

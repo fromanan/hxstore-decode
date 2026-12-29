@@ -103,7 +103,7 @@ def test_decodes_length_framed_hxstore_category_without_companion_catalog():
 
 
 def test_category_pair_mailbox_guid_requires_framed_adjacent_value():
-    from hxdecode.omc_categories import decode_hxstore_category_pair_mailbox_guid
+    from hxdecode.omc_categories import OmcCategory, audit_omc_category_tokens, decode_hxstore_category_pair_mailbox_guid
 
     guid = b"01234567-89ab-cdef-0123-456789abcdef"
     pair = bytes.fromhex(
@@ -113,6 +113,15 @@ def test_category_pair_mailbox_guid_requires_framed_adjacent_value():
     assert decode_hxstore_category_pair_mailbox_guid(payload, 6) == guid.decode()
     assert decode_hxstore_category_pair_mailbox_guid(payload, 5) is None
     assert decode_hxstore_category_pair_mailbox_guid(payload[:-1], 6) is None
+    counts = audit_omc_category_tokens(
+        [("blob", payload + pair), ("slot", payload[:-1])],
+        [OmcCategory("0000000000000001", "Fixture", 0)],
+    )
+    assert counts["blob", "id_pair"] == 1
+    assert counts["blob", "pair_observations"] == 2
+    assert counts["blob", "pairs_with_mailbox_guid"] == 1
+    assert counts["slot", "pairs_with_mailbox_guid"] == 0
+
 
 
 def test_repeated_category_regions_require_both_complete_identical_windows():

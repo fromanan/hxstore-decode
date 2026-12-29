@@ -7073,3 +7073,14 @@ finds zero canonical candidates. It yields 1,598 attachment/path
 pairs for 88 header-only attachment IDs. Every candidate path
 already belongs to a cached message. The wider window adds
 collisions without supplying an independently verified path.
+
+### Reproducible category pair counts
+
+The read-only `hxdecode audit --binary-categories` command counts
+payloads containing a pair, individual pair observations, and pairs
+with a structurally decoded adjacent mailbox GUID. The latter counts
+describe physical evidence and do not establish message ownership.
+A fresh run found 27 pairs in 18 slot payloads and 119 pairs in 82
+blob payloads, with zero adjacent GUIDs in the recognized layout.
+This audit includes complete sequentially decoded payloads and local
+catalog definitions available to the CLI at the time of the run.

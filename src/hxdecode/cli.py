@@ -881,7 +881,7 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
                 category_payloads(), (entry for _, entry in read_omc_category_catalogs(store.path.parent)),
             )
             for scope in ("slot", "blob"):
-                for metric in ("payloads", "id_word", "id_pair"):
+                for metric in ("payloads", "id_word", "id_pair", "pair_observations", "pairs_with_mailbox_guid"):
                     click.echo(f"binary_category_{scope}_{metric}: {counts[scope, metric]}")
         if sync_categories:
             from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories
