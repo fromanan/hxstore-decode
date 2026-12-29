@@ -7231,3 +7231,13 @@ words equal the recognized body pointer at 294, the header's
 own ID, or its account root. This gives the unresolved target
 a consistent location in a second record family and rules
 out interpreting those fields as any of those three known IDs.
+
+Across 1,239 headers with matching nonzero words at 334 and
+354, the field identifies 1,236 distinct IDs. Of those, 696
+resolve to complete decoded slots or blobs. None resolves to a
+typed mixed object. For 694 IDs, a decoded copy shares an
+Internet Message-ID candidate with a referring header. For 692
+IDs there is also a complete HTML copy. This strongly supports
+testing the repeated field as an additional body reference.
+A recovery rule still needs to require agreement on the same
+physical copy and reject competing candidates.
