@@ -7372,3 +7372,14 @@ the published folder bridge. This supports a folder-index
 context and a candidate local root without proving a mailbox
 or message-level category assignment. The comparison uses a
 copied profile and the last published archive, which can differ.
+
+The candidate root has 24 typed local folders. The published
+archive has zero rows for that root in physical mail, canonical
+mail, unidentified mail fragments, mailbox folders, folder bridges,
+prefix-one folder bridges or aliases, compact folder time entries,
+folder listing evidence, and decoded folder reference sections.
+None of its 24 folder IDs has a bridge under a different root.
+The catalog's local folder-index context therefore supplies no
+verified observed account or message relationship through these
+archive paths. This audit uses a copied profile and the last
+published archive.
