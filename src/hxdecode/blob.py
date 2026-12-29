@@ -435,3 +435,26 @@ def iter_prefix_one_index_entries(payload: bytes, index_record_id: int) -> Itera
     for offset, entry in entries.items():
         if offset - 193 in entries or offset + 193 in entries:
             yield entry
+
+
+def find_prefix_one_index_references(
+    payload: bytes, target_record_id: int,
+) -> Iterator[tuple[int, PrefixOneIndexEntry]]:
+    """Find index references to a known ID without assuming the containing ID."""
+    if not payload.startswith(b"\x01\0\0\0") or not 0 < target_record_id <= 0xffffffff:
+        return
+    target = struct.pack("<I", target_record_id)
+    containing_ids = set()
+    cursor = 88
+    while (position := payload.find(target, cursor)) >= 0:
+        cursor = position + 1
+        start = position - 88
+        if all(payload[start + part:start + part + 4] == target for part in (108, 128)):
+            word = payload[start:start + 4]
+            if any(word) and all(payload[start + part:start + part + 4] == word for part in (16, 36, 64)):
+                containing_ids.add(int.from_bytes(word, "little"))
+
+    for containing_id in sorted(containing_ids):
+        for entry in iter_prefix_one_index_entries(payload, containing_id):
+            if entry.repeated_record_id == entry.record_id_at_128 == target_record_id:
+                yield containing_id, entry

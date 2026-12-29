@@ -7350,3 +7350,12 @@ earlier positive index observation remains evidence from its own
 snapshot. A complete target or a cross-snapshot link is still
 unverified. This pass did not cover index regions without a decoded
 containing record ID.
+
+Starting from the verified catalog reference and working backward
+from the three target-ID positions found one fixed-stride blob
+index entry and zero slot entries in a subsequent copied profile.
+The four containing-ID words agree and a neighboring entry
+corroborates the 193-byte stride. The index entry's words at
+offsets 120 and 136 disagree, so it supplies no verified account
+root or message owner. The reverse lookup does not require a
+containing ID decoded from the payload envelope.

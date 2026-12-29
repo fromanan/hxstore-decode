@@ -251,7 +251,7 @@ def test_shared_slot_header_requires_matching_store_and_both_lengths():
 
 
 def test_prefix_one_index_entries_require_repeated_ids_and_stride():
-    from hxdecode.blob import iter_prefix_one_index_entries
+    from hxdecode.blob import find_prefix_one_index_references, iter_prefix_one_index_entries
 
     record_id = 0x12345678
     payload = bytearray(b"\x01\0\0\0" + bytes(193 * 4))
@@ -262,8 +262,11 @@ def test_prefix_one_index_entries_require_repeated_ids_and_stride():
             struct.pack_into("<I", payload, start + part, candidate)
     entries = list(iter_prefix_one_index_entries(bytes(payload), record_id))
     assert [(entry.offset, entry.repeated_record_id) for entry in entries] == [(4, 21), (197, 22)]
+    assert list(find_prefix_one_index_references(bytes(payload), 21)) == [(record_id, entries[0])]
+    assert not list(find_prefix_one_index_references(bytes(payload), 24))
     struct.pack_into("<I", payload, 197 + 108, 0)
     assert not list(iter_prefix_one_index_entries(bytes(payload), record_id))
+    assert not list(find_prefix_one_index_references(bytes(payload), 21))
 
 
 def test_prefix_one_016a_references_require_root_and_unique_framed_members():
