@@ -7573,3 +7573,20 @@ its reported slot count. That leaves 4,554 slots unfilled.
 A repeated copied-profile check still found zero corroborated
 matches among 27 redacted Reply-To items after adding slot
 witnesses to the token resolver.
+
+For quoted-recipient evidence, 30 parsed quote headers were
+present in the live archive, including 17 with a matched
+source item and thread. Fifteen shared a sent minute with a
+candidate sync header, but none had independently verified
+fragment bounds. A separate pass over 35 retained same-item
+bodies with multiple sync fragment ranges found 31 with
+parsed quoted headers and zero with a corroborated quote.
+The retained HTML may differ from the original used to
+record fragment offsets. No quoted recipient addresses were
+promoted by these checks.
+
+The archive query `explorer_recipient_address_coverage`
+reports the observed redacted slot count, corroborated
+address count, addresses whose roles remain unknown, and
+unfilled slots per item. An item without a positive observed
+redaction count is outside this view's denominator.
