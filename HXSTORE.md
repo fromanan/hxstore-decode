@@ -7666,3 +7666,11 @@ produced 71 physical witnesses: 37 with child type `0x02bd`
 and 34 with child type `0x0288`. The C# importer stores them
 in `hxstore_mixed_chain_member_links` with their source offsets.
 The records' application-level semantics remain unverified.
+
+For the upstream `0x02a9` to `0x02a8` segment, a copied
+profile had 15 distinct children with one validated parent
+backlink. Seven also appeared in the required repeated-ID
+fields of their parent: one slot witness and six blob
+witnesses. The eight backlink-only children lack reciprocal
+corroboration in this snapshot. This scan does not identify
+a relationship to a mail item or to category assignments.
