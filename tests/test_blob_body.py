@@ -255,6 +255,32 @@ def test_network_body_without_display_time_requires_unique_index_target(monkeypa
     assert index.resolve_network_body(MSG_ID, network, "43", WHEN, sent, received, indexed_offsets={512}) is None
 
 
+def test_prefix_four_early_hash_resolves_only_matching_meeting(monkeypatch):
+    from datetime import timedelta
+    from hxdecode.extract import MessageTimes
+
+    marker = "IPM.Schedule.Meeting.Request"
+    network = "12345678-1234-4abc-8def-1234567890ab"
+    sent = WHEN - timedelta(seconds=1)
+    monkeypatch.setattr("hxdecode.blob_body.decode_rich_message_times", lambda *_: MessageTimes(sent, WHEN))
+    fixture = blob(ids=f"{MSG_ID}\0{network}", marker=marker)
+    header, html = fixture.payload.split(b"<html>", 1)
+    payload = bytearray(header.ljust(1700, b"\0"))
+    struct.pack_into("<I", payload, 0, 4)
+    struct.pack_into("<ii", payload, 1687, -42, -42)
+    payload.extend(b"<html>" + html)
+    index = BlobBodyIndex()
+    index.add(BlobDecode(fixture.offset, 20, len(payload), "decoded", bytes(payload)))
+
+    resolve = index.resolve_network_body
+    args = MSG_ID, network, "-42", WHEN, sent, WHEN
+    assert resolve(*args, message_class=marker).offset == fixture.offset
+    assert resolve(*args, message_class="IPM.Note") is None
+    assert resolve(MSG_ID, network, "-43", WHEN, sent, WHEN, message_class=marker) is None
+    assert resolve(MSG_ID, network, "-42", WHEN, WHEN, sent, message_class=marker) is None
+    assert resolve(MSG_ID, network.replace("ab", "ac"), "-42", WHEN, sent, WHEN, message_class=marker) is None
+
+
 def test_referenced_meeting_requires_class_times_and_full_preview_phrase(monkeypatch):
     from dataclasses import replace
     from datetime import timedelta
