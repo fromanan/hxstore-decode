@@ -14,12 +14,15 @@ from hxdecode.decompress import decode_store_record
 def iter_attachment_witnesses(store, requests):
     candidates = defaultdict(list)
     header_candidates = defaultdict(list)
+    report_ambiguity = set()
     for request in requests:
         identifier = bytes.fromhex(request["attachment_id"])
         if len(identifier) != 72:
             raise ValueError("Expected a 72-byte attachment identifier.")
         if request.get("header_only"):
             header_candidates[request["message_id"]].append((request, identifier))
+            if request.get("report_ambiguity"):
+                report_ambiguity.add(request["id"])
         else:
             candidates[request["source_offset"]].append((request, identifier))
     if not candidates and not header_candidates:
@@ -67,6 +70,8 @@ def iter_attachment_witnesses(store, requests):
         if len(witnesses) == 1:
             offset, layout = witnesses[0]
             yield {"id": request_id, "source_offset": offset, "layout": layout}
+        elif request_id in report_ambiguity:
+            yield {"id": request_id, "layout": "ambiguous"}
     for slot in store.iter_data_records():
         offset = slot.slot_header.file_offset
         if offset not in candidates:

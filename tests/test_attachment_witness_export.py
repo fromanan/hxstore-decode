@@ -23,3 +23,6 @@ def test_header_attachment_witness_requires_matching_message_and_unique_blob(mon
     ]
     records.append(SimpleNamespace(offset=1536, status="decoded", payload=good.payload))
     assert list(export.iter_attachment_witnesses(store, [request])) == []
+    assert list(export.iter_attachment_witnesses(store, [{**request, "report_ambiguity": True}])) == [
+        {"id": 1, "layout": "ambiguous"},
+    ]
