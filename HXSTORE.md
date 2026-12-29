@@ -7468,3 +7468,11 @@ none, and eight had a single size match. The eight descriptors
 had no visible filename. None of their candidate paths supplied
 a typed attachment ID or a matching section filename. Size
 alone does not establish ownership for those eight files.
+
+Of the remaining header attachment descriptors, 16 match
+verified retained inline-image identities by exact account,
+item, and attachment ID. Fifteen also agree with the recorded
+download length and the header's body hash. An isolated viewer
+using a copy of the live archive served all 15 byte for byte,
+raising the eligible header attachment count to 690 in that test.
+The unmatched descriptor was excluded by the length check.
