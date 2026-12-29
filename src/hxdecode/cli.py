@@ -671,6 +671,9 @@ def mail_jsonl(path: str) -> None:
                 "message_class": subtype or "IPM.Note",
                 "folder": folders.get_folder(payload),
                 "folder_pointer": message_folder_pointer(record_id, payload, record_format),
+                "physical_header_root_id": (
+                    header.account_root_id if complete and header and header.object_name == "message_header" else None
+                ),
                 "sender_address": sender,
                 "sender_name": sender_name,
                 "subject": subject,
