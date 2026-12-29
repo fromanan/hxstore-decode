@@ -7496,3 +7496,13 @@ witness export now reports these blob offsets when the
 message-ID and layout agree and the witness is unique.
 The integration still needs to verify and expose the files
 under these header identities.
+
+A broader read-only search compared 7,338 same-length path
+candidates for 190 exact attachment IDs against decoded rich
+blobs. It first matched the expected Internet Message-ID, then
+checked the framed attachment ID beside each candidate path.
+Two single-path descriptors and nine descriptors with multiple
+same-length paths had exactly one framed witness. The latter
+nine are outside the integration's current single-size-path
+prefilter. They remain candidates pending file validation and
+cross-attachment path-ownership checks in the importer.
