@@ -7514,3 +7514,17 @@ had 157 category-bearing documents out of 594, and the
 archive contained 914 calendar category links. The archive
 had 26 New Outlook catalog entries. None of these checks
 verifies a mail category assignment.
+
+### Recipient evidence in the C# archive
+
+The decoder exports visible sync recipients and Reply-To
+observations alongside corroborated rich-blob recipient sets.
+The archive joins them by exact account and item IDs. An
+unambiguous blob set can supply addresses, and a role is
+reported only when the evidence gives one. A direct sync role
+takes precedence over a role-free blob observation of the
+same address. Conflicting blob sets are excluded. A copied
+profile audit found corroborated rich-blob recipient evidence
+for 294 item identities, with zero directly visible recipient
+roles in that sync capture. The scoped archive views are
+`explorer_item_recipients` and `explorer_message_recipients`.
