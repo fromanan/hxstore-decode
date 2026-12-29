@@ -7213,3 +7213,12 @@ of the two recognized metadata-reference layouts checked.
 Neither of the two overlap records has a known category
 pair. The reference supplies a physical link without
 independent folder, account, or category evidence.
+
+The second overlap reference's unresolved target ID has no
+match in the decoded Cola entries, level-zero tails,
+prefix-one index entries, or incomplete blob prefix IDs.
+A literal little-endian scan found the word in six complete
+slots and 14 complete blobs, including one typed slot.
+None of those occurrences passes the checked structured
+metadata-reference decoders for that target. The literal
+hits leave the identifier's role in those records open.
