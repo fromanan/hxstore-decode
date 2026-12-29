@@ -7187,3 +7187,11 @@ A current read-only run found four overlap candidates. Three
 decoded within their bounds and had recognized IDs, with zero
 closed HTML bodies. Three invalid-LZ4 candidates remained
 outside this overlap classification.
+
+None of the three bounded overlap decodes has a same-ID copy
+in the complete sequential slot or blob inventory. Two carry
+a verified prefix-one metadata reference. One of those
+references reaches a complete decoded record, but the target
+has no recognized typed mixed header. The overlap scan
+therefore adds physical identity and reference evidence
+without establishing a message owner.
