@@ -559,6 +559,13 @@ def mail_jsonl(path: str, include_inventory: bool) -> None:
             )):
                 recipient_slot_candidates.append(recipient_witness)
             failure, remaining = slot_decode_failure(record) if info["decode_status"] == "length_mismatch" else (None, None)
+            metadata_prefix = (
+                record_format == 0x0190 and info["decode_status"] == "length_mismatch"
+                and (failure, remaining) == ("input_exhausted", 0)
+                and max(0, info["size_b"] - 8) - len(payload) in (4, 7)
+            )
+            reference = (decode_small_metadata_reference(record_id, payload)
+                         if record_format in REPEATED_METADATA_ID_FORMATS and (complete or metadata_prefix) else None)
             if include_inventory:
                 mixed = decode_mixed_header(record_id, payload) if record_format == MIXED_FORMAT else None
                 click.echo(json.dumps({
@@ -568,15 +575,8 @@ def mail_jsonl(path: str, include_inventory: bool) -> None:
                     "object_type": mixed.object_type if mixed else None,
                     "decode_status": info["decode_status"], "complete": complete,
                     "compressed_bytes": info["size_a"], "declared_bytes": max(0, info["size_b"] - 8),
-                    "decoded_bytes": len(payload), "failure_reason": failure, "compressed_bytes_remaining": remaining,
+                    "decoded_bytes": len(payload), "metadata_reference_id": reference, "failure_reason": failure, "compressed_bytes_remaining": remaining,
                 }))
-            metadata_prefix = (
-                record_format == 0x0190 and info["decode_status"] == "length_mismatch"
-                and (failure, remaining) == ("input_exhausted", 0)
-                and max(0, info["size_b"] - 8) - len(payload) in (4, 7)
-            )
-            reference = (decode_small_metadata_reference(record_id, payload)
-                         if record_format in REPEATED_METADATA_ID_FORMATS and (complete or metadata_prefix) else None)
             if record_id:
                 click.echo(json.dumps({
                     "kind": "physical_record_identity", "source_kind": "record_slot",
@@ -789,7 +789,7 @@ def mail_jsonl(path: str, include_inventory: bool) -> None:
             click.echo(json.dumps(evidence))
         for evidence in iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_ids):
             click.echo(json.dumps(evidence))
-        for evidence in iter_overlap_body_evidence(store, sync, slot_targets):
+        for evidence in iter_overlap_body_evidence(store, sync, slot_targets, include_inventory=include_inventory):
             click.echo(json.dumps(evidence))
         for evidence in iter_compact_copy_evidence(store, compact_entries, slot_targets):
             click.echo(json.dumps(evidence))

@@ -18,7 +18,7 @@ from hxdecode.blob_body import (
     decode_rich_blob_record_id, rich_blob_message_class,
 )
 from hxdecode.body import (
-    corroborate_body_hash_offset, extract_body_preview, extract_html_body, extract_inline_image_sources,
+    corroborate_body_hash_offset, extract_body_preview, extract_html_body, extract_inline_image_sources, extract_unique_closed_html,
     has_closed_html, html_to_text, message_id_candidates, read_efm_body,
 )
 from hxdecode.body_export import recover_body_evidence
@@ -281,7 +281,7 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
         yield {**row, "physical_record_count": counts[row["record_id"]]}
 
 
-def iter_overlap_body_evidence(store, sync, slot_targets):
+def iter_overlap_body_evidence(store, sync, slot_targets, *, include_inventory=False):
     """Export bounded overlap metadata and independently supported bodies."""
     nodes = list(iter_index_nodes(store))
     entries = {node.file_offset: node.entries for node in nodes}
@@ -298,18 +298,25 @@ def iter_overlap_body_evidence(store, sync, slot_targets):
             entry = entries[result.node_offset][result.entry_number]
             if entry.size_word_b:
                 indexed.add((entry.key * SLOT_SIZE, entry.size_word_a, entry.size_word_b))
-    recognized = set()
+    recognized = defaultdict(set)
     for offset, span, record_id in sorted(indexed):
         payload = read_indexed_blob_payload(store, offset, span)
         if not payload or record_id not in (decode_repeated_blob_record_id(payload), decode_prefix_one_record_id(payload)):
             continue
-        recognized.add(offset)
+        recognized[offset].add(record_id)
         if row := _overlap_body_witness(sync, offset, record_id, payload, indexed=True):
             yield row
     for blob in overlaps:
         payload = read_indexed_blob_payload(store, blob.offset, blob.compressed_size + INDEX_LENGTH_ADJUSTMENT)
         if not payload or len(payload) != blob.declared_size:
             continue
+        if include_inventory:
+            bounded_id = decode_prefix_one_record_id(payload) or decode_repeated_blob_record_id(payload)
+            yield {
+                "kind": "bounded_blob_decode", "source_offset": blob.offset, "decoded_bytes": len(payload),
+                "record_id": bounded_id, "has_closed_html": bool(extract_unique_closed_html(payload)),
+                "index_corroborated": recognized.get(blob.offset) == {bounded_id},
+            }
         if metadata := decode_prefix_one_metadata_ids(payload):
             record_id, target_id = metadata
             yield {

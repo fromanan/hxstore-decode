@@ -7714,3 +7714,14 @@ The C# archive stores these rows in `hxstore_physical_inventory`.
 separately corroborated slot HTML or cached bodies. Completeness here
 describes a decoder result for the observed physical framing. Coverage
 does not establish undiscovered slot or blob framing or object semantics.
+
+A bounded overlap retry is stored independently in
+`hxstore_bounded_blob_decodes` when the declared compressed span produces
+exactly the declared output length. It records any recognized embedded
+ID and whether an exact index entry agrees with that ID. An overlap
+remains incomplete in the sequential inventory even when this bounded
+retry succeeds. The gap view also shows framed metadata target IDs from
+short slots and overlapping blobs, with the number of complete physical
+records matching each reference. These are physical observations. They
+do not by themselves establish a canonical message, mailbox, or category
+assignment.
