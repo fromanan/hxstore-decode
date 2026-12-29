@@ -7143,3 +7143,10 @@ snapshot. One of the 92 decoded fixed-stride prefix-one index
 entries does carry the catalog reference ID. This independently
 corroborates the identifier within index metadata. It does not
 yet establish a physical target or a message owner.
+
+The catalog reference matches all three record-ID positions
+in its fixed-stride index entry. Its words at offsets 120 and
+136 disagree, unlike the corroborated account-root controls
+described above. The entry verifies repeated identity but
+does not support an account-root assignment under the
+existing rule.
