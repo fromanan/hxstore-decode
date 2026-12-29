@@ -889,6 +889,7 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
                     "distinct_pair_record_ids", "pair_payloads_without_record_id",
                 ):
                     click.echo(f"binary_category_{scope}_{metric}: {counts[scope, metric]}")
+            click.echo(f"binary_category_distinct_pair_record_ids: {counts['all', 'distinct_pair_record_ids']}")
         if sync_categories:
             from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories
 

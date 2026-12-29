@@ -7119,3 +7119,10 @@ The current read-only run found five IDs among the slots and
 five among the blobs, with one additional blob lacking a
 decoded ID. These are per-kind counts: the same record ID
 can occur in both counts.
+
+Across both physical source kinds the identified observations
+reduce to six distinct record IDs. None is a typed mixed header.
+A separate read-only pass found zero incoming or outgoing references
+using the small-metadata and reciprocal prefix-one reference
+decoders. These checks leave other reference layouts and ownership
+semantics open.

@@ -114,14 +114,15 @@ def test_category_pair_mailbox_guid_requires_framed_adjacent_value():
     assert decode_hxstore_category_pair_mailbox_guid(payload, 5) is None
     assert decode_hxstore_category_pair_mailbox_guid(payload[:-1], 6) is None
     counts = audit_omc_category_tokens(
-        [("blob", 42, payload + pair), ("slot", None, payload[:-1])],
+        [("blob", 42, payload + pair), ("slot", 42, payload), ("slot", None, payload[:-1])],
         [OmcCategory("0000000000000001", "Fixture", 0)],
     )
     assert counts["blob", "id_pair"] == 1
     assert counts["blob", "pair_observations"] == 2
     assert counts["blob", "pairs_with_mailbox_guid"] == 1
-    assert counts["slot", "pairs_with_mailbox_guid"] == 0
+    assert counts["slot", "pairs_with_mailbox_guid"] == 1
     assert counts["blob", "distinct_pair_record_ids"] == 1
+    assert counts["all", "distinct_pair_record_ids"] == 1
     assert counts["slot", "pair_payloads_without_record_id"] == 1
 
 

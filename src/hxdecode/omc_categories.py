@@ -142,6 +142,7 @@ def audit_omc_category_tokens(payloads, categories):
                 )
     for scope, ids in record_ids.items():
         counts[scope, "distinct_pair_record_ids"] = len(ids)
+    counts["all", "distinct_pair_record_ids"] = len(set().union(*record_ids.values()))
     return counts
 
 
