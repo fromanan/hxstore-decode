@@ -99,6 +99,8 @@ def test_decodes_length_framed_hxstore_category_without_companion_catalog():
     assert counts["blob", "pair_payloads_with_catalog"] == 1
     assert counts["blob", "pair_observations"] == 2
     assert counts["blob", "pairs_in_catalog_entries"] == 1
+    assert counts["blob", "pairs_outside_catalog_entries"] == 1
+    assert counts["blob", "distinct_noncatalog_category_ids"] == 1
     header = bytearray(prefix + bytes(60))
     for offset in (39, 59):
         header[offset:offset + 4] = (91).to_bytes(4, "little")

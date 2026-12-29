@@ -124,6 +124,7 @@ def audit_omc_category_tokens(payloads, categories):
     }
     counts = Counter()
     record_ids = {}
+    noncatalog_category_ids = {}
     for scope, record_id, payload in payloads:
         counts[scope, "payloads"] += 1
         if any(word in payload for word in words):
@@ -143,10 +144,16 @@ def audit_omc_category_tokens(payloads, categories):
                     record_ids.setdefault(scope, set()).add(record_id)
                 else:
                     counts[scope, "pair_payloads_without_record_id"] += 1
-                counts[scope, "pairs_with_mailbox_guid"] += sum(
-                    decode_hxstore_category_pair_mailbox_guid(payload, offset) is not None
-                    for _, offset in pairs
-                )
+                for pair in pairs:
+                    category_id, offset = pair
+                    has_mailbox_guid = decode_hxstore_category_pair_mailbox_guid(payload, offset) is not None
+                    counts[scope, "pairs_with_mailbox_guid"] += has_mailbox_guid
+                    if pair not in catalog_pairs:
+                        counts[scope, "pairs_outside_catalog_entries"] += 1
+                        counts[scope, "noncatalog_pairs_with_mailbox_guid"] += has_mailbox_guid
+                        noncatalog_category_ids.setdefault(scope, set()).add(category_id)
+    for scope, ids in noncatalog_category_ids.items():
+        counts[scope, "distinct_noncatalog_category_ids"] = len(ids)
     for scope, ids in record_ids.items():
         counts[scope, "distinct_pair_record_ids"] = len(ids)
     counts["all", "distinct_pair_record_ids"] = len(set().union(*record_ids.values()))
