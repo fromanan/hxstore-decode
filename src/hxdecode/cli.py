@@ -158,6 +158,17 @@ def cli() -> None:
 # info
 # ---------------------------------------------------------------------------
 
+@cli.command("build-fingerprint")
+def build_fingerprint() -> None:
+    """Identify the installed decoder code without opening a store."""
+    root = Path(__file__).resolve().parent
+    digest = hashlib.sha256()
+    for source in sorted(root.rglob("*.py")):
+        digest.update(source.relative_to(root).as_posix().encode() + b"\0")
+        digest.update(hashlib.sha256(source.read_bytes()).digest())
+    click.echo(digest.hexdigest())
+
+
 @cli.command()
 @click.option("--path", default=None, type=click.Path(), help="Path to HxStore.hxd file.")
 def info(path: str | None) -> None:
