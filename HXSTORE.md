@@ -7338,3 +7338,15 @@ context. None of the 32 had an Internet Message-ID candidate
 under the existing string decoders. The new counts-only metric
 makes the repeated-ID context reproducible and leaves the
 relationship from its containing record to a mail item open.
+
+### Catalog reference resolution on the refreshed profile
+
+The refreshed copied profile yielded one distinct catalog reference.
+It did not match a decoded self ID in any complete sequential slot
+or blob. Scanning the fixed-stride prefix-one index regions using
+only containing record IDs from the slot envelopes and the two
+existing blob ID decoders also found zero matching entries. The
+earlier positive index observation remains evidence from its own
+snapshot. A complete target or a cross-snapshot link is still
+unverified. This pass did not cover index regions without a decoded
+containing record ID.
