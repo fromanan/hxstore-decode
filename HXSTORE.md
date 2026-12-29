@@ -7421,3 +7421,14 @@ The reverse fixed-stride index search also found zero matches
 in complete slots and blobs. This covers the currently decoded
 index layouts and leaves unsupported nodes, alternate identity
 fields, and bytes absent from the local cache unresolved.
+
+The four unresolved IDs occur in the primary body-reference
+field of 1,214 decoded mixed-header slots. The counts per
+value are 7, 7, 15, and 1,185, corresponding to 7, 7, 15,
+and 1,181 distinct local header IDs. None of those values
+matches a typed account root or the matching header's root.
+No matching repeated alternate body references or framed small
+metadata references were found, and none of the matching slots
+contained a unique closed HTML body. These shared values are
+not sufficient evidence for assigning one body to a header.
+Their role and physical targets remain unverified.
