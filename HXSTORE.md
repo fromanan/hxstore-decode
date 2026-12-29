@@ -7590,3 +7590,18 @@ reports the observed redacted slot count, corroborated
 address count, addresses whose roles remain unknown, and
 unfilled slots per item. An item without a positive observed
 redaction count is outside this view's denominator.
+
+### Standalone Categories marker in metadata
+
+A read-only text-field audit of a copied profile found one
+complete format `0x190` slot with a standalone UTF-16
+`Categories` marker. No complete blob had a standalone
+category-property marker in the same scan. The slot's framed
+metadata reference matched one decoded blob and the same
+physical blob offset in the published mail archive. The
+blob also contained the archive's confirmed Internet
+Message-ID. The property-bearing slot had no known category
+label, catalog ID pair, closed HTML, or Internet Message-ID.
+The target blob also had no known category label. This
+establishes a metadata-to-mail reference but does not yet
+identify the marker's field semantics or any category value.
