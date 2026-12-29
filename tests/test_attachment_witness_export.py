@@ -11,7 +11,7 @@ def test_header_attachment_witness_requires_matching_message_and_unique_blob(mon
         "id": 1, "header_only": True, "attachment_id": identifier.hex(),
         "relative_path": path, "message_id": message_id,
     }
-    good = SimpleNamespace(offset=512, status="decoded", payload=message_id.encode("utf-16-le"))
+    good = SimpleNamespace(offset=512, status="decoded", payload=message_id.encode("utf-16-le") + b"\0\0" + identifier)
     unrelated = SimpleNamespace(offset=1024, status="decoded", payload="<other@example.test>".encode("utf-16-le"))
     records = [good, unrelated]
     monkeypatch.setattr(export, "iter_blob_decodes", lambda _: iter(records))

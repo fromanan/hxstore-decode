@@ -13,13 +13,13 @@ from hxdecode.decompress import decode_store_record
 
 def iter_attachment_witnesses(store, requests):
     candidates = defaultdict(list)
-    header_candidates = []
+    header_candidates = defaultdict(list)
     for request in requests:
         identifier = bytes.fromhex(request["attachment_id"])
         if len(identifier) != 72:
             raise ValueError("Expected a 72-byte attachment identifier.")
         if request.get("header_only"):
-            header_candidates.append((request, identifier))
+            header_candidates[request["message_id"]].append((request, identifier))
         else:
             candidates[request["source_offset"]].append((request, identifier))
     if not candidates and not header_candidates:
@@ -54,15 +54,15 @@ def iter_attachment_witnesses(store, requests):
             continue
         if blob.offset in candidates:
             yield from matches(blob.offset, blob.payload, is_blob=True)
-        strings = None
-        for request, identifier in header_candidates:
-            layout = corroborate_rich_body_attachment_id(blob.payload, request["relative_path"], identifier)
-            if layout is None:
-                continue
-            if strings is None:
-                strings = message_id_candidates(extract_utf16le_strings(blob.payload))
-            if request["message_id"] in strings:
-                header_matches[request["id"]].append((blob.offset, layout))
+        if header_candidates:
+            message_ids = message_id_candidates(extract_utf16le_strings(blob.payload))
+            for message_id in message_ids:
+                for request, identifier in header_candidates.get(message_id, ()):
+                    if identifier not in blob.payload:
+                        continue
+                    layout = corroborate_rich_body_attachment_id(blob.payload, request["relative_path"], identifier)
+                    if layout is not None:
+                        header_matches[request["id"]].append((blob.offset, layout))
     for request_id, witnesses in header_matches.items():
         if len(witnesses) == 1:
             offset, layout = witnesses[0]
