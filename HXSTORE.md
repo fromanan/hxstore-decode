@@ -7616,3 +7616,19 @@ nor paired NUL delimiters. These observations support the
 existing body-text interpretation of variable-length
 `0x0190` metadata and remove this marker as independent
 category-assignment evidence.
+
+### Folder placement from typed message-header account roots
+
+The live archive had 167 unfiled canonical format-`0x10013`
+slots. None had a verified folder pointer. A copied-profile
+audit matched the source offsets and local IDs to typed
+message headers and found one physical account root shared
+by those slots. Independently filed headers uniquely
+corroborated the root's observed account. Within that
+account, 153 local primary Internet Message-IDs matched
+unique sync items and 151 also matched both the observed
+display clock and either the sent or received clock. The
+importer applies this last, narrower rule, rejects
+conflicting visible senders, and requires an existing
+observed folder. A disposable archive test placed 151
+previously unfiled physical rows.
