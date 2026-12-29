@@ -7446,3 +7446,9 @@ corroboration and are not offered by that download path. A
 loopback test against a copy of the archive verified a rendered
 download link, byte-for-byte payload parity, a HEAD response, and
 rejection of a mismatched identity token.
+
+All six excluded retained files had zero current download
+observations for their account and attachment ID. None had a
+conflicting recorded length. Their stored byte lengths are
+internally consistent, but this download path requires a
+current corroborating length as well as the exact identity.
