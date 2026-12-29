@@ -7476,3 +7476,9 @@ download length and the header's body hash. An isolated viewer
 using a copy of the live archive served all 15 byte for byte,
 raising the eligible header attachment count to 690 in that test.
 The unmatched descriptor was excluded by the length check.
+
+The excluded inline descriptor had zero observed downloads,
+no agreement between the descriptor length and retained byte
+length, and no current local file of the retained length at
+the known path. The missing download length is an absence of
+corroboration, not a recorded conflicting download length.
