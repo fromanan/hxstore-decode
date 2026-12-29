@@ -7126,3 +7126,12 @@ A separate read-only pass found zero incoming or outgoing references
 using the small-metadata and reciprocal prefix-one reference
 decoders. These checks leave other reference layouts and ownership
 semantics open.
+
+A later read-only snapshot had 87 pair-bearing decoded blobs.
+The one without a decoded self ID was the only one with
+recognized catalog framing. All six embedded ID/name entries
+matched the OMC catalog exactly. Its framed reference points
+to an ID absent from both the complete slot IDs and the
+recognized blob IDs, including the IDs of pair-bearing blobs.
+The remaining 86 blobs have decoded IDs and do not have the
+recognized catalog framing.
