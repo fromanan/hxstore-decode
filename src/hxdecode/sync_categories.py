@@ -150,7 +150,14 @@ def audit_sync_category_fields(profile: Path):
         suffix = parts[-2]
         file_operation = parts[-4] if len(parts) >= 4 else ""
         document_type = {"req": "request", "res": "response"}.get(suffix)
-        if document_type is None or (root := read_response(path, document_type=document_type)) is None:
+        if document_type is None:
+            continue
+        counts[document_type, "capture_files"] += 1
+        root = read_response(path, document_type=document_type)
+        if root is None:
+            counts[document_type, "unparsed_captures"] += 1
+            if file_operation.removesuffix("_Substrate") in mail_tags | mail_actions:
+                counts[document_type, "unparsed_mail_operation_captures"] += 1
             continue
         counts[document_type, "parsed_documents"] += 1
         scopes = set()

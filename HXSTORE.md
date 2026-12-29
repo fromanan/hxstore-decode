@@ -7174,3 +7174,8 @@ GetCalendarInfo (13), and GetCategoryList (3). The other
 category-bearing documents were appointment body or header
 responses and event update requests. This leaves no
 category-bearing mail operation among the parsed captures.
+
+The sync category audit now reports the capture-file denominator
+and skipped XML captures, including skipped files with recognized
+mail operation names. The live read-only run parsed all 10,035
+request and 14,605 response captures with supported suffixes.

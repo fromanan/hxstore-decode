@@ -129,7 +129,13 @@ def test_category_audit_counts_mail_actions_separately_from_calendar_and_catalog
     with gzip.open(folder / "fixture.GetMessageHeaders.0.res.xmlgz", "wt") as stream:
         stream.write("<response><Content><Keywords/></Content></response>")
 
+    with gzip.open(folder / "fixture.GetMessageHeaders.1.res.xmlgz", "wt") as stream:
+        stream.write("<response><Content>")
+
     counts = audit_sync_category_fields(tmp_path)
+    assert counts["response", "capture_files"] == counts["response", "parsed_documents"] + 1
+    assert counts["response", "unparsed_captures"] == 1
+    assert counts["response", "unparsed_mail_operation_captures"] == 1
     assert counts["request", "mail_action_documents"] == 2
     assert counts["request", "mail_action"] == 1
     assert counts["request", "mail"] == 0

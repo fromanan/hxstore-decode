@@ -900,6 +900,7 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
             click.echo(f"sync_master_category_redacted_ids: {sum(entry.id_is_redacted for entry in master_entries)}")
             for direction in ("request", "response"):
                 for scope in (
+                    "capture_files", "unparsed_captures", "unparsed_mail_operation_captures",
                     "parsed_documents", "mail_documents", "mail", "mail_action_documents",
                     "mail_action", "mail_adjacent_category_documents",
                     "calendar_documents", "calendar", "other",
