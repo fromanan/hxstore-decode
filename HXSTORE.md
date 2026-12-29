@@ -7195,3 +7195,12 @@ references reaches a complete decoded record, but the target
 has no recognized typed mixed header. The overlap scan
 therefore adds physical identity and reference evidence
 without establishing a message owner.
+
+In the refreshed C# SQLite archive, one of the two overlap
+metadata references matches exactly one canonical mail row on
+both its local record ID and body-source record ID. That target
+is a slot with closed HTML and has no observed sync item ID.
+Neither overlap source offset is selected as a canonical body
+source. This corroborates the cached target of one reference
+while leaving the role and mailbox ownership of the referring
+record unresolved.
