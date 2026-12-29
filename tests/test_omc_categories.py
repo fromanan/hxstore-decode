@@ -177,7 +177,7 @@ def test_category_token_audit_distinguishes_words_from_pairs():
 
 
 def test_prefix_one_category_context_keeps_distinct_words_in_the_same_layout():
-    from hxdecode.omc_categories import decode_prefix_one_category_context
+    from hxdecode.omc_categories import OmcCategory, audit_omc_category_tokens, decode_prefix_one_category_context
 
     payload = bytearray(1304)
     payload[0] = 1
@@ -187,5 +187,11 @@ def test_prefix_one_category_context_keeps_distinct_words_in_the_same_layout():
     payload[1252:1260] = (8).to_bytes(8, "little")
     payload[1296:1304] = (19).to_bytes(8, "big")
     assert decode_prefix_one_category_context(payload, local_id) == ("0000000000000008", "0000000000000013")
+    categories = [OmcCategory("0000000000000008", "Fixture", 0)]
+    payload[1296:1304] = (8).to_bytes(8, "big")
+    valid = bytes(payload)
     payload[1284] = 0
     assert decode_prefix_one_category_context(payload, local_id) is None
+    counts = audit_omc_category_tokens([("slot", local_id, valid), ("slot", local_id, bytes(payload))], categories)
+    assert counts["slot", "pairs_outside_catalog_entries"] == 2
+    assert counts["slot", "noncatalog_pairs_in_repeated_id_context"] == 1

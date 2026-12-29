@@ -144,12 +144,15 @@ def audit_omc_category_tokens(payloads, categories):
                     record_ids.setdefault(scope, set()).add(record_id)
                 else:
                     counts[scope, "pair_payloads_without_record_id"] += 1
+                context = decode_prefix_one_category_context(payload, record_id)
                 for pair in pairs:
                     category_id, offset = pair
                     has_mailbox_guid = decode_hxstore_category_pair_mailbox_guid(payload, offset) is not None
                     counts[scope, "pairs_with_mailbox_guid"] += has_mailbox_guid
                     if pair not in catalog_pairs:
                         counts[scope, "pairs_outside_catalog_entries"] += 1
+                        if offset == 1252 and context == (category_id, category_id):
+                            counts[scope, "noncatalog_pairs_in_repeated_id_context"] += 1
                         counts[scope, "noncatalog_pairs_with_mailbox_guid"] += has_mailbox_guid
                         noncatalog_category_ids.setdefault(scope, set()).add(category_id)
     for scope, ids in noncatalog_category_ids.items():
@@ -238,7 +241,7 @@ def decode_hxstore_category_pair_mailbox_guid(payload: bytes, pair_offset: int) 
     return guid.decode("ascii").lower() if _MAILBOX_GUID.fullmatch(guid) else None
 
 
-def decode_prefix_one_category_context(payload: bytes, record_id: int):
+def decode_prefix_one_category_context(payload: bytes, record_id: int | None):
     """Read the two words in the repeated-ID context at decoded offset 1252."""
     if not record_id or len(payload) < 1304 or payload[:4] != b"\x01\0\0\0":
         return None

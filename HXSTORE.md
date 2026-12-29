@@ -7330,3 +7330,11 @@ as a local record ID in the contemporaneous published 4,200-row
 mail archive. This compares consecutive snapshots and tests only
 direct local ID equality. It leaves alternate references and
 account-scoped ownership unresolved.
+
+The prefix-one context at pair offset 1252 independently repeats
+the containing record ID in six positions. Of the 32 candidate
+payloads, two slots and ten blobs had a catalog pair in that
+context. None of the 32 had an Internet Message-ID candidate
+under the existing string decoders. The new counts-only metric
+makes the repeated-ID context reproducible and leaves the
+relationship from its containing record to a mail item open.
