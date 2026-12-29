@@ -7564,3 +7564,12 @@ view. The slot path skips items with existing blob evidence
 and items with conflicting slot sets. Verified slot addresses
 can also supply independent witnesses for the account-scoped
 token resolver.
+
+The first live publication using rich-slot recipients retained
+422 entries across 94 physical mail records. The archive had
+6,373 observed redacted To/Cc/Bcc slots and 1,819 recovered
+addresses after capping each item's distinct address count by
+its reported slot count. That leaves 4,554 slots unfilled.
+A repeated copied-profile check still found zero corroborated
+matches among 27 redacted Reply-To items after adding slot
+witnesses to the token resolver.
