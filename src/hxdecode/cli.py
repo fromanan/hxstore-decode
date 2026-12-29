@@ -508,6 +508,10 @@ def mail_jsonl(path: str) -> None:
                     "account_id": evidence.account_id, "item_id": evidence.item_id,
                     "addresses": sorted({recipient.address.casefold() for recipient in evidence.recipients}),
                     "expected_count": evidence.expected_count,
+                    "recipients": [
+                        {"kind": r.kind, "name": r.name, "address": r.address.casefold()}
+                        for r in sorted(set(evidence.recipients), key=lambda r: (r.kind, r.address.casefold(), r.name))
+                    ],
                 }))
         for file in iter_local_attachment_files(profile):
             click.echo(json.dumps({
