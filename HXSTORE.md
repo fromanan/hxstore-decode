@@ -7084,3 +7084,13 @@ A fresh run found 27 pairs in 18 slot payloads and 119 pairs in 82
 blob payloads, with zero adjacent GUIDs in the recognized layout.
 This audit includes complete sequentially decoded payloads and local
 catalog definitions available to the CLI at the time of the run.
+
+A follow-up pass classified the 146 pairs by their containing
+payloads. Seven fall in blobs with recognized embedded category
+catalog framing. The other 139 have no such framing, and none
+of the 146 belongs to a typed mixed-header payload. One catalog
+ID accounts for 134 observations. Several exact combinations of
+pair offset and intervening bytes recur 16 or 17 times. The
+concentration makes those repeated byte layouts a priority for
+classification before interpreting the raw pair count as
+item-level evidence.
