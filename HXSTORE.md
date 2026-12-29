@@ -7452,3 +7452,11 @@ observations for their account and attachment ID. None had a
 conflicting recorded length. Their stored byte lengths are
 internally consistent, but this download path requires a
 current corroborating length as well as the exact identity.
+
+All six retained paths also existed in a completed copied profile.
+Each copied file was byte-for-byte identical to the corresponding
+retained payload. No current typed attachment section, owner-evidence
+row, or response range supplied the missing length. The integration
+can now use exact retained identity plus a fresh snapshot byte
+match when no download observation exists. A conflicting recorded
+length continues to disqualify that fallback.
