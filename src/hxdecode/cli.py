@@ -379,7 +379,8 @@ def inline_witness_jsonl(path: str) -> None:
 
 @cli.command("mail-jsonl")
 @click.option("--path", type=click.Path(), required=True)
-def mail_jsonl(path: str) -> None:
+@click.option("--include-inventory", is_flag=True, help="Include counts-only physical decoding metadata.")
+def mail_jsonl(path: str, include_inventory: bool) -> None:
     """Stream decoded slot-mail metadata and recoverable bodies as JSON lines."""
     from collections import defaultdict
     from dataclasses import asdict
@@ -558,6 +559,17 @@ def mail_jsonl(path: str) -> None:
             )):
                 recipient_slot_candidates.append(recipient_witness)
             failure, remaining = slot_decode_failure(record) if info["decode_status"] == "length_mismatch" else (None, None)
+            if include_inventory:
+                mixed = decode_mixed_header(record_id, payload) if record_format == MIXED_FORMAT else None
+                click.echo(json.dumps({
+                    "kind": "physical_inventory", "source_kind": "record_slot",
+                    "source_offset": record.slot_header.file_offset,
+                    "record_id": record_id or None, "record_format": record_format if len(record.raw_data) >= 12 else None,
+                    "object_type": mixed.object_type if mixed else None,
+                    "decode_status": info["decode_status"], "complete": complete,
+                    "compressed_bytes": info["size_a"], "declared_bytes": max(0, info["size_b"] - 8),
+                    "decoded_bytes": len(payload), "failure_reason": failure, "compressed_bytes_remaining": remaining,
+                }))
             metadata_prefix = (
                 record_format == 0x0190 and info["decode_status"] == "length_mismatch"
                 and (failure, remaining) == ("input_exhausted", 0)
@@ -773,7 +785,7 @@ def mail_jsonl(path: str) -> None:
             click.echo(json.dumps(message))
         for artifact in iter_external_body_artifacts(resolved_profile):
             click.echo(json.dumps(artifact))
-        for evidence in iter_local_mail_evidence(store, sync):
+        for evidence in iter_local_mail_evidence(store, sync, include_inventory=include_inventory):
             click.echo(json.dumps(evidence))
         for evidence in iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_ids):
             click.echo(json.dumps(evidence))

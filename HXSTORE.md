@@ -7697,3 +7697,20 @@ different snapshot from the compact-slot findings above.
 The reference establishes a physical catalog relationship. Its account-root
 word remains a local record ID. Mailbox ownership and message-category
 assignment require additional independent evidence.
+
+### Physical decode inventory in the C# archive
+
+`mail-jsonl --include-inventory` emits one metadata row per yielded data
+slot and scanned blob candidate, including incomplete decodes and rows
+without an established record ID. An offset is scoped by source kind.
+The inventory reports compressed size, declared decoded size, observed
+decoded bytes, status, and any available failure detail. Decoded prefixes
+remain incomplete. Mixed object types come from recognized envelopes.
+The stream contains no raw bytes in these inventory rows.
+
+The C# archive stores these rows in `hxstore_physical_inventory`.
+`hxstore_physical_decode_coverage` provides grouped counts, while
+`hxstore_decode_gap_coverage` retains each incomplete observation and flags
+separately corroborated slot HTML or cached bodies. Completeness here
+describes a decoder result for the observed physical framing. Coverage
+does not establish undiscovered slot or blob framing or object semantics.

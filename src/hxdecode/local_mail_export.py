@@ -22,11 +22,12 @@ from hxdecode.extract import (
     suppress_identifier_subject,
 )
 from hxdecode.folder_export import message_folder_pointer
+from hxdecode.mixed import MIXED_FORMAT
 from hxdecode.quoted_export import decode_quote_evidence
 from hxdecode.physical_export import external_references, physical_blob_body
 
 
-def iter_local_mail_evidence(store, sync):
+def iter_local_mail_evidence(store, sync, *, include_inventory=False):
     profile = store.path.parent.resolve()
     calendar_headers = defaultdict(list)
     for observation in sync.header_observations():
@@ -34,14 +35,25 @@ def iter_local_mail_evidence(store, sync):
         if reference and observation.metadata.internet_message_id:
             calendar_headers[observation.metadata.internet_message_id].append((observation, reference))
     for blob in iter_blob_decodes(store):
-        if blob.status != "decoded" or blob.payload is None:
-            continue
         payload = blob.payload
-        yield from _blob_subject_witnesses(blob.offset, payload)
-        decoded = decode_blob_header(blob)
-        rich_id = decode_rich_blob_record_id(blob)
+        complete = blob.status == "decoded" and payload is not None
+        decoded = decode_blob_header(blob) if complete else None
+        rich_id = decode_rich_blob_record_id(blob) if complete else None
         record_id = (decoded[0] if decoded else rich_id or decode_prefix_one_record_id(payload)
-                     or decode_repeated_blob_record_id(payload))
+                     or decode_repeated_blob_record_id(payload)) if payload is not None else blob.prefix_record_id
+        if include_inventory:
+            yield {
+                "kind": "physical_inventory", "source_kind": "blob", "source_offset": blob.offset,
+                "record_id": record_id, "record_format": MIXED_FORMAT if decoded else None,
+                "object_type": decoded[1].object_type if decoded else None,
+                "decode_status": blob.status, "complete": complete, "compressed_bytes": blob.compressed_size,
+                "declared_bytes": blob.declared_size,
+                "decoded_bytes": len(payload) if payload is not None else blob.decoded_prefix_bytes,
+                "failure_reason": blob.failure_reason, "compressed_bytes_remaining": blob.compressed_bytes_remaining,
+            }
+        if not complete:
+            continue
+        yield from _blob_subject_witnesses(blob.offset, payload)
         yield from external_references(profile, "blob", blob.offset, payload)
         if evidence := physical_blob_body(blob, rich_id):
             yield evidence
