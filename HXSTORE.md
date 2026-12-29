@@ -7165,3 +7165,12 @@ those scopes or in an adjacent context in the same documents.
 Calendar fields were visible in 15 requests and 203 responses,
 which provides a positive control for detecting category
 fields. All 26 master catalog IDs in this run were redacted.
+
+Classifying the category-bearing sync documents by capture
+operation accounts for the hits outside typed item contexts.
+All 15 requests were master catalog reads. The 49 responses
+were Initialize (18), GetMasterCategoryList (15),
+GetCalendarInfo (13), and GetCategoryList (3). The other
+category-bearing documents were appointment body or header
+responses and event update requests. This leaves no
+category-bearing mail operation among the parsed captures.
