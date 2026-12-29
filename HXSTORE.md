@@ -7383,3 +7383,13 @@ The catalog's local folder-index context therefore supplies no
 verified observed account or message relationship through these
 archive paths. This audit uses a copied profile and the last
 published archive.
+
+After the watcher resumed publication, the 4,200-row live
+archive had 32 physical scheduling-message rows. All 32 had
+closed HTML: 13 with calendar-matched blobs, 18 inline, and one
+from message data. Thirty had a physical blob offset. The
+network-matched source label did not occur among those rows.
+These live totals show complete HTML for that publication's
+physical scheduling rows. They do not demonstrate that those
+rows are the same candidates as the isolated network-recovery
+fixture or that other scheduling items have complete bodies.
