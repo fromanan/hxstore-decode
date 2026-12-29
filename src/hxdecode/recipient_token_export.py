@@ -48,3 +48,18 @@ def iter_token_recipient_evidence(folders, blob_evidence):
                 "address": address, "recipient_evidence": "corroborated_token",
                 "recipients": [{"kind": role, "name": "", "address": address}],
             }
+
+
+def select_slot_recipient_evidence(slots, blobs):
+    """Choose one stable slot recipient set for items without blob evidence."""
+    blob_items = {(entry.account_id, entry.item_id) for entry in blobs}
+    candidates = defaultdict(dict)
+    for entry in slots:
+        key = entry.account_id, entry.item_id
+        if key in blob_items:
+            continue
+        identity = frozenset((r.kind, r.address.casefold()) for r in entry.recipients)
+        candidates[key].setdefault(identity, entry)
+    for evidence in candidates.values():
+        if len(evidence) == 1:
+            yield next(iter(evidence.values()))

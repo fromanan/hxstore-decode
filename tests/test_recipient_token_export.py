@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from hxdecode.recipient_token_export import iter_token_recipient_evidence
+from hxdecode.recipient_token_export import iter_token_recipient_evidence, select_slot_recipient_evidence
 from hxdecode.sync_folders import ObservedRecipient
 
 
@@ -34,3 +34,14 @@ def test_exports_only_addresses_corroborated_by_independent_items():
     assert {row["item_id"] for row in recovered} == {"first", "second", "target"}
     assert all(row["recipients"] == [{"kind": "cc", "name": "", "address": address}] for row in recovered)
     assert all("opaque-token" not in str(row) for row in recovered)
+
+def test_rich_slots_do_not_override_blob_evidence_or_conflicting_slots():
+    def witness(item, address):
+        return SimpleNamespace(account_id="a", item_id=item,
+                               recipients=(ObservedRecipient("to", "", address),))
+
+    first = witness("slot", "one@example.test")
+    second = witness("slot", "two@example.test")
+    existing = witness("blob", "one@example.test")
+    assert list(select_slot_recipient_evidence([first, first, existing], [existing])) == [first]
+    assert list(select_slot_recipient_evidence([first, second], [])) == []

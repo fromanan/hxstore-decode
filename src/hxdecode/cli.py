@@ -379,7 +379,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.blob_export import iter_overlap_body_evidence, iter_rich_blob_evidence, iter_typed_blob_evidence
     from hxdecode.body_export import build_body_index, recover_body_evidence
     from hxdecode.compact_export import iter_compact_copy_evidence
-    from hxdecode.blob_mail import corroborate_blob_recipients, corroborate_mixed_header_rich_times, is_rich_meeting_slot
+    from hxdecode.blob_mail import corroborate_blob_recipients, corroborate_mixed_header_rich_times, corroborate_slot_recipients, is_rich_meeting_slot
     from hxdecode.body import (
         BodyIndex, extract_body_preview, extract_html_body, extract_inline_image_sources, has_closed_html,
         html_to_text, iter_batch_mail_previews, iter_compact_folder_time_entries, message_id_candidates,
@@ -407,7 +407,7 @@ def mail_jsonl(path: str) -> None:
     from hxdecode.sync_categories import audit_sync_category_fields, iter_master_categories, iter_sync_categories
     from hxdecode.sync_folders import SyncFolderIndex, is_diagnostic_token
     from hxdecode.sync_export import iter_attachment_evidence, iter_message_evidence
-    from hxdecode.recipient_token_export import iter_token_recipient_evidence
+    from hxdecode.recipient_token_export import iter_token_recipient_evidence, select_slot_recipient_evidence
 
     with _open_store(path) as store:
         folders = FolderIndex(store)
@@ -516,8 +516,6 @@ def mail_jsonl(path: str) -> None:
                         for r in sorted(set(evidence.recipients), key=lambda r: (r.kind, r.address.casefold(), r.name))
                     ],
                 }))
-        for recovered in iter_token_recipient_evidence(sync, recipient_blob_evidence):
-            click.echo(json.dumps(recovered))
         for file in iter_local_attachment_files(profile):
             click.echo(json.dumps({
                 "kind": "local_attachment", "relative_path": file.relative_path, "local_size_bytes": file.size,
@@ -530,6 +528,7 @@ def mail_jsonl(path: str) -> None:
         compact_entries = []
         slot_ids = set()
         slot_message_ids = set()
+        recipient_slot_candidates = []
         for record in store.iter_data_records():
             info = _decompress_and_extract(store, record)
             record_id = info["record_id"]
@@ -541,6 +540,10 @@ def mail_jsonl(path: str) -> None:
             payload = info["decompressed"]
             record_format = info["format_type"]
             complete = info["decode_status"] in ("declared_length", "recovered_slot_tail")
+            if complete and (recipient_witness := corroborate_slot_recipients(
+                record.slot_header.file_offset, record_format, payload, sync,
+            )):
+                recipient_slot_candidates.append(recipient_witness)
             failure, remaining = slot_decode_failure(record) if info["decode_status"] == "length_mismatch" else (None, None)
             metadata_prefix = (
                 record_format == 0x0190 and info["decode_status"] == "length_mismatch"
@@ -732,6 +735,16 @@ def mail_jsonl(path: str) -> None:
             ):
                 click.echo(json.dumps(evidence))
             count += 1
+        recipient_slot_evidence = list(select_slot_recipient_evidence(recipient_slot_candidates, recipient_blob_evidence))
+        for entry in recipient_slot_evidence:
+            for recipient in entry.recipients:
+                click.echo(json.dumps({
+                    "kind": "sync_reply_recipient", "account_id": entry.account_id, "item_id": entry.item_id,
+                    "address": recipient.address.casefold(), "recipient_evidence": "rich_slot",
+                    "recipients": [{"kind": recipient.kind, "name": recipient.name, "address": recipient.address}],
+                }))
+        for recovered in iter_token_recipient_evidence(sync, recipient_blob_evidence + recipient_slot_evidence):
+            click.echo(json.dumps(recovered))
         for link in iter_verified_index_links(iter_index_nodes(store), slot_targets):
             if link.verification == "address_size_and_record_id":
                 click.echo(json.dumps({

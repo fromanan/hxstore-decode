@@ -274,17 +274,24 @@ def corroborate_blob_recipients(
     blob: BlobDecode, sync_folders: SyncFolderIndex,
 ) -> BlobRecipientEvidence | None:
     """Tie a rich blob's address pairs to one independently observed sync item."""
-    data = blob.payload
-    if blob.status != "decoded" or not data or not data.startswith(b"\x02\0\0\0"):
+    if blob.status != "decoded" or not blob.payload:
         return None
-    if re.search(rb"<html", data, re.I) is None:
+    return corroborate_slot_recipients(blob.offset, 0x02B0, blob.payload, sync_folders)
+
+
+def corroborate_slot_recipients(
+    offset: int, record_format: int, data: bytes, sync_folders: SyncFolderIndex,
+) -> BlobRecipientEvidence | None:
+    """Tie complete rich mail bytes to a typed sync recipient observation."""
+    if (record_format not in (0x0260, 0x02B0, 0x02B1, 0x209F0)
+            or not data.startswith(b"\x02\0\0\0") or re.search(rb"<html", data, re.I) is None):
         return None
     timestamp = extract_dotnet_timestamp(data)
     candidates = sorted(message_id_candidates(extract_utf16le_strings(data)))
     observation = sync_folders.resolve(candidates, timestamp)
     match_kind = "display_time"
     if observation is None:
-        times = decode_rich_message_times(0x02B0, data)
+        times = decode_rich_message_times(record_format, data)
         if times is None:
             return None
         observation = sync_folders.resolve_with_message_times(
@@ -294,10 +301,10 @@ def corroborate_blob_recipients(
             return None
         match_kind = "sent_received"
     _, redactions = sync_folders.recipient_redactions(observation)
-    recipients = recover_rich_recipients(0x02B0, data, redactions)
+    recipients = recover_rich_recipients(record_format, data, redactions)
     if not recipients:
         return None
     return BlobRecipientEvidence(
-        blob.offset, observation.account_id, observation.item_id, recipients,
+        offset, observation.account_id, observation.item_id, recipients,
         sum(count for _, count in redactions), match_kind,
     )

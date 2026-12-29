@@ -59,7 +59,7 @@ def test_typed_meeting_blob_requires_the_same_sync_identity_checks():
 
 
 def test_rich_blob_recipient_evidence_requires_exact_sync_identity(tmp_path):
-    from hxdecode.blob_mail import corroborate_blob_recipients
+    from hxdecode.blob_mail import corroborate_blob_recipients, corroborate_slot_recipients
     from hxdecode.sync_folders import ObservedRecipient, SyncFolderIndex
 
     when = datetime(2026, 10, 1, 3, 4, 5, tzinfo=timezone.utc)
@@ -94,6 +94,8 @@ def test_rich_blob_recipient_evidence_requires_exact_sync_identity(tmp_path):
     evidence = corroborate_blob_recipients(source, SyncFolderIndex(tmp_path))
     assert evidence is not None
     assert evidence.recipients == (ObservedRecipient("to", "First Person", "first@example.test"),)
+    assert corroborate_slot_recipients(512, 0x02B0, payload, SyncFolderIndex(tmp_path)) == evidence
+    assert corroborate_slot_recipients(512, 0x0190, payload, SyncFolderIndex(tmp_path)) is None
     assert (evidence.item_id, evidence.expected_count, evidence.identity_match_kind) == (
         "item-1", 1, "display_time",
     )
