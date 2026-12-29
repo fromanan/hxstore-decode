@@ -7094,3 +7094,13 @@ pair offset and intervening bytes recur 16 or 17 times. The
 concentration makes those repeated byte layouts a priority for
 classification before interpreting the raw pair count as
 item-level evidence.
+
+The eight most frequent pair layouts account for 103 observations.
+Across the complete sequential payload inventory, each exact
+36-byte interior at the same offset occurs only with its observed
+pair. The four largest groups contain 17, 17, 16, and 16 distinct
+full payloads. Within each of those four groups the 180-byte
+neighborhood beginning 64 bytes before the pair is identical.
+That distinguishes repeated local framing from duplicate whole
+records. The shared neighborhood supplies no item identity for
+distinguishing the different records in each group.
