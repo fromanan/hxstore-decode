@@ -7278,3 +7278,10 @@ classified as network-only by the existing body index and are
 rejected by its ordinary resolver. A complete counts-only export
 produced no linked blob bodies through the alternate pointer.
 These cases still require independent network/body corroboration.
+
+All three network-only candidates have exact account/item/Internet
+Message-ID sync headers. Only one has all fields required by the
+network resolver. For that candidate the message class, network ID,
+and sent and received clocks agree, but the observed body hash does
+not occur in the supported body-hash fields. None passes the existing
+resolver. The other two have incomplete sync corroboration.
