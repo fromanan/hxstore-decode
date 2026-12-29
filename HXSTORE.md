@@ -7725,3 +7725,16 @@ short slots and overlapping blobs, with the number of complete physical
 records matching each reference. These are physical observations. They
 do not by themselves establish a canonical message, mailbox, or category
 assignment.
+
+A later read-only archive cross-check found 25 incomplete sources whose
+framed metadata reference reached one complete physical record and one
+canonical cached message. A source qualifies through the message's
+physical row or the exact physical offset of its selected body. The
+viewer exposes these cached targets from
+`hxstore_partial_metadata_mail_targets` on the physical records page.
+Exact slot index links have their own flag in the gap view.
+
+A copied-profile check revalidated 28 referring payloads and 27 distinct
+target payloads by physical address and embedded ID. None contained a
+complete ID pair from the six local OMC category IDs checked. The
+cached-target relationship supplies no new category assignment.
