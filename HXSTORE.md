@@ -7674,3 +7674,10 @@ fields of their parent: one slot witness and six blob
 witnesses. The eight backlink-only children lack reciprocal
 corroboration in this snapshot. This scan does not identify
 a relationship to a mail item or to category assignments.
+
+The first live C# publication of this table contained 16
+verified blob-source links with child type `0x02bd`. There
+were no slot-source links or `0x0288` links in that
+publication. The earlier 71-witness result came from a
+different copied profile. The live database passed SQLite
+`quick_check`.
