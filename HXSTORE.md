@@ -7269,3 +7269,12 @@ ID, both reference words, the target slot offset and ID, and exact
 recovered text. The stored HTML differs from the raw decoded markup,
 so this check establishes provenance and text equality rather than
 byte-identical HTML.
+
+The alternate-pointer audit found three incomplete archive rows
+whose referenced rich blob has the expected Internet Message-ID
+and matching display clock. One blob has that ID alone and two
+carry a second ID also present in their headers. All three are
+classified as network-only by the existing body index and are
+rejected by its ordinary resolver. A complete counts-only export
+produced no linked blob bodies through the alternate pointer.
+These cases still require independent network/body corroboration.
