@@ -7506,3 +7506,11 @@ same-length paths had exactly one framed witness. The latter
 nine are outside the integration's current single-size-path
 prefilter. They remain candidates pending file validation and
 cross-attachment path-ownership checks in the importer.
+
+In a later live publication, the persisted category audit
+reported 5,301 typed mail documents and 212 mail-action
+documents with zero category fields. The calendar control
+had 157 category-bearing documents out of 594, and the
+archive contained 914 calendar category links. The archive
+had 26 New Outlook catalog entries. None of these checks
+verifies a mail category assignment.
