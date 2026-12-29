@@ -7413,3 +7413,11 @@ inventoried unowned blob body. A separate read-only pass over
 the next copied profile found zero slot or blob self-ID
 matches using the sequential decoders. Index-only targets and
 unrecognized layouts remain open.
+
+A subsequent copied profile had 1,978 recognized ordinary Cola
+nodes and no recognized level-zero tails. None of their index
+record-ID fields matched the four unresolved body pointers.
+The reverse fixed-stride index search also found zero matches
+in complete slots and blobs. This covers the currently decoded
+index layouts and leaves unsupported nodes, alternate identity
+fields, and bytes absent from the local cache unresolved.
