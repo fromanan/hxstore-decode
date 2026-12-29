@@ -7156,3 +7156,12 @@ catalog framing and pairs at exact decoded catalog entry offsets.
 The latter excludes other pair-shaped words in the same payload.
 The counts-only scan found one catalog-bearing blob and six exact
 catalog-entry pairs, with zero catalog entries in slots.
+
+A fresh typed sync audit parsed 10,035 request and 14,605
+response documents. Its mail scopes covered 2,577 requests
+and 4,541 responses, and its mail-action scopes covered 190
+requests and 190 responses. None exposed category fields in
+those scopes or in an adjacent context in the same documents.
+Calendar fields were visible in 15 requests and 203 responses,
+which provides a positive control for detecting category
+fields. All 26 master catalog IDs in this run were redacted.
