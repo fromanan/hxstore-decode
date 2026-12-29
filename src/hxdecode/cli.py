@@ -335,12 +335,13 @@ def attachment_bytes(profile: Path, relative_path: str, size: int, file_version)
 
 @cli.command("mixed-chain-jsonl")
 @click.option("--path", type=click.Path(), required=True)
-def mixed_chain_jsonl(path: str) -> None:
+@click.option("--include-catalogs", is_flag=True, help="Include verified category-catalog references.")
+def mixed_chain_jsonl(path: str, include_catalogs: bool) -> None:
     """Export reciprocal mixed-record links for archive consumers."""
     from hxdecode.mixed_chain_export import iter_mixed_chain_member_links
 
     with _open_store(path) as store:
-        for link in iter_mixed_chain_member_links(store):
+        for link in iter_mixed_chain_member_links(store, include_catalogs=include_catalogs):
             click.echo(json.dumps(link))
     click.echo(json.dumps({"complete": True}))
 

@@ -7681,3 +7681,19 @@ were no slot-source links or `0x0288` links in that
 publication. The earlier 71-witness result came from a
 different copied profile. The live database passed SQLite
 `quick_check`.
+
+### Typed references to the prefix-six category catalog
+
+The optional catalog stream in `mixed-chain-jsonl --include-catalogs`
+requires a complete typed 0x0049 source, agreement across its physical
+copies, and one decoded prefix-six catalog target. The target's repeated
+self ID must agree with the independently validated category-entry
+envelope. A copied-profile scan found seven typed alternate references
+and exported three references to the unique catalog alongside 29 mixed
+member links. Two compact 1,185-byte slots were present in that snapshot,
+with no exact indexed reciprocal 0x00e8 blob. Those counts describe a
+different snapshot from the compact-slot findings above.
+
+The reference establishes a physical catalog relationship. Its account-root
+word remains a local record ID. Mailbox ownership and message-category
+assignment require additional independent evidence.

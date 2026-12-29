@@ -3,9 +3,13 @@
 from collections import defaultdict
 import struct
 
-from hxdecode.blob import iter_blob_decodes
+from hxdecode.blob import decode_prefix_six_catalog_id, iter_blob_decodes
 from hxdecode.decompress import decode_store_record
-from hxdecode.mixed import decode_mixed_chain_header, decode_mixed_header, iter_mixed_chain_repeated_ids
+from hxdecode.mixed import (
+    decode_0049_alternate_reference, decode_mixed_chain_header, decode_mixed_header,
+    iter_mixed_chain_repeated_ids,
+)
+from hxdecode.omc_categories import decode_hxstore_category_catalog_reference
 
 
 _PARENT_TYPES = {0x02BD: 0x02A5, 0x0288: 0x02A5, 0x02A9: 0x02A8}
@@ -22,13 +26,21 @@ def _physical_payloads(store):
             yield "blob", blob.offset, record_id, blob.payload
 
 
-def iter_mixed_chain_member_links(store):
+def iter_mixed_chain_member_links(store, *, include_catalogs=False):
     """Require a typed child backlink and repeated ID fields in the parent."""
     parents = []
+    catalog_offsets = defaultdict(set)
+    catalog_references = []
     parent_types = set(_PARENT_TYPES.values())
     types_by_id = defaultdict(set)
     member_roots = defaultdict(set)
     for kind, offset, record_id, payload in _physical_payloads(store):
+        if include_catalogs:
+            if (kind == "blob" and (identity := decode_prefix_six_catalog_id(payload))
+                    and identity == decode_hxstore_category_catalog_reference(payload)):
+                catalog_offsets[identity].add(offset)
+            if record_id and (reference := decode_0049_alternate_reference(record_id, payload, source_kind=kind)):
+                catalog_references.append((kind, offset, record_id, *reference))
         if not record_id or (header := decode_mixed_header(record_id, payload)) is None:
             continue
         types_by_id[record_id].add(header.object_type)
@@ -60,3 +72,15 @@ def iter_mixed_chain_member_links(store):
                     "source_kind": kind, "source_offset": offset, "parent_id": parent_id,
                     "child_id": child, "child_object_type": child_type, "first_field_offset": at,
                 }
+
+    alternate_ids = defaultdict(set)
+    for _, _, record_id, account_root, alternate in catalog_references:
+        alternate_ids[record_id].add((account_root, alternate))
+    for kind, offset, record_id, account_root, alternate in catalog_references:
+        offsets = catalog_offsets.get(alternate, ())
+        if len(offsets) == 1 and len(alternate_ids[record_id]) == 1 and types_by_id[record_id] == {0x0049}:
+            yield {
+                "kind": "category_catalog_reference", "source_kind": kind, "source_offset": offset,
+                "record_id": record_id, "account_root_id": account_root, "catalog_record_id": alternate,
+                "catalog_source_offset": next(iter(offsets)),
+            }

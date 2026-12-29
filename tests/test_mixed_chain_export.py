@@ -35,3 +35,32 @@ def test_member_link_requires_a_typed_unambiguous_backlink(monkeypatch):
     assert list(export.iter_mixed_chain_member_links(None)) == [reciprocal]
     struct.pack_into("<I", upstream, 204, 0)
     assert list(export.iter_mixed_chain_member_links(None)) == []
+
+
+def test_catalog_reference_requires_unique_target_and_agreeing_source(monkeypatch):
+    reference = bytearray(64)
+    struct.pack_into("<IIHHI", reference, 8, 1, 56, 6, 0x0570, 17)
+    struct.pack_into("<I", reference, 36, 57)
+    struct.pack_into("<H", reference, 44, 0x0049)
+    struct.pack_into("<I", reference, 48, 42)
+    catalog = bytearray(143)
+    catalog[:4] = b"\x06\0\0\0"
+    for offset in (39, 59, 67, 87, 107, 139):
+        struct.pack_into("<I", catalog, offset, 57)
+    monkeypatch.setattr(export, "decode_hxstore_category_catalog_reference", lambda _: 57)
+    records = [("record_slot", 512, 17, reference), ("blob", 1024, 0, catalog)]
+    monkeypatch.setattr(export, "_physical_payloads", lambda _: iter(records))
+
+    assert list(export.iter_mixed_chain_member_links(None)) == []
+    assert list(export.iter_mixed_chain_member_links(None, include_catalogs=True)) == [{
+        "kind": "category_catalog_reference", "source_kind": "record_slot", "source_offset": 512,
+        "record_id": 17, "account_root_id": 42, "catalog_record_id": 57, "catalog_source_offset": 1024,
+    }]
+
+    records.append(("blob", 1536, 0, catalog))
+    assert list(export.iter_mixed_chain_member_links(None, include_catalogs=True)) == []
+    records.pop()
+    conflicting = bytearray(reference)
+    struct.pack_into("<I", conflicting, 36, 58)
+    records.append(("record_slot", 1536, 17, conflicting))
+    assert list(export.iter_mixed_chain_member_links(None, include_catalogs=True)) == []
