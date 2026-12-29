@@ -7432,3 +7432,17 @@ metadata references were found, and none of the matching slots
 contained a unique closed HTML body. These shared values are
 not sufficient evidence for assigning one body to a header.
 Their role and physical targets remain unverified.
+
+### Retained attachments on sync-only headers
+
+A live archive had 937 header-only attachment descriptors, with
+925 download observations and zero verified current local paths.
+An exact account, item, and attachment ID join found 675 retained
+files with an intact stored byte length. For 669 of these, that
+length also matched the current unambiguous recorded download
+length. The Outlook viewer exposes these files from the retained
+SQLite payloads. The remaining six fail the current length
+corroboration and are not offered by that download path. A
+loopback test against a copy of the archive verified a rendered
+download link, byte-for-byte payload parity, a HEAD response, and
+rejection of a mismatched identity token.
