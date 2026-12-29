@@ -7460,3 +7460,11 @@ row, or response range supplied the missing length. The integration
 can now use exact retained identity plus a fresh snapshot byte
 match when no download observation exists. A conflicting recorded
 length continues to disqualify that fallback.
+
+After excluding attachments with retained payloads, 262
+header-only descriptors remained. Of these, 196 had multiple
+unowned local files of the recorded download length, 58 had
+none, and eight had a single size match. The eight descriptors
+had no visible filename. None of their candidate paths supplied
+a typed attachment ID or a matching section filename. Size
+alone does not establish ownership for those eight files.
