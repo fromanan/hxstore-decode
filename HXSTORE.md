@@ -7482,3 +7482,17 @@ no agreement between the descriptor length and retained byte
 length, and no current local file of the retained length at
 the known path. The missing download length is an absence of
 corroboration, not a recorded conflicting download length.
+
+### Header-only attachment path witnesses
+
+A later publication had five size-only candidates after
+excluding files already downloadable. Two candidates had
+one decoded blob each with an exact length-prefixed attachment
+descriptor at the candidate path and the expected Internet
+Message-ID. Both attachment IDs also include the exact sync
+item ID prefix. Neither the other three candidates nor the
+slot inventory supplied comparable framing. The decoder
+witness export now reports these blob offsets when the
+message-ID and layout agree and the witness is unique.
+The integration still needs to verify and expose the files
+under these header identities.

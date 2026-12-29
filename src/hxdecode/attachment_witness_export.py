@@ -6,17 +6,23 @@ from hxdecode.attachment import (
     corroborate_rich_body_attachment_id, corroborate_rich_slot_attachment_descriptor, corroborate_short_attachment_id,
 )
 from hxdecode.blob import iter_blob_decodes
+from hxdecode.blob_body import message_id_candidates
+from hxdecode.extract import extract_utf16le_strings
 from hxdecode.decompress import decode_store_record
 
 
 def iter_attachment_witnesses(store, requests):
     candidates = defaultdict(list)
+    header_candidates = []
     for request in requests:
         identifier = bytes.fromhex(request["attachment_id"])
         if len(identifier) != 72:
             raise ValueError("Expected a 72-byte attachment identifier.")
-        candidates[request["source_offset"]].append((request, identifier))
-    if not candidates:
+        if request.get("header_only"):
+            header_candidates.append((request, identifier))
+        else:
+            candidates[request["source_offset"]].append((request, identifier))
+    if not candidates and not header_candidates:
         return
 
     reported = set()
@@ -42,9 +48,25 @@ def iter_attachment_witnesses(store, requests):
                 reported.add(request_id)
                 yield {"id": request_id, "media_type": media_type, "filename": filename}
 
+    header_matches = defaultdict(list)
     for blob in iter_blob_decodes(store):
-        if blob.status == "decoded" and blob.offset in candidates:
+        if blob.status != "decoded":
+            continue
+        if blob.offset in candidates:
             yield from matches(blob.offset, blob.payload, is_blob=True)
+        strings = None
+        for request, identifier in header_candidates:
+            layout = corroborate_rich_body_attachment_id(blob.payload, request["relative_path"], identifier)
+            if layout is None:
+                continue
+            if strings is None:
+                strings = message_id_candidates(extract_utf16le_strings(blob.payload))
+            if request["message_id"] in strings:
+                header_matches[request["id"]].append((blob.offset, layout))
+    for request_id, witnesses in header_matches.items():
+        if len(witnesses) == 1:
+            offset, layout = witnesses[0]
+            yield {"id": request_id, "source_offset": offset, "layout": layout}
     for slot in store.iter_data_records():
         offset = slot.slot_header.file_offset
         if offset not in candidates:
