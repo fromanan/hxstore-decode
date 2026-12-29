@@ -7551,3 +7551,16 @@ items. That count includes recovered addresses with unknown
 roles and does not establish per-role completeness. A
 separate copied-profile scan found 27 items with redacted
 Reply-To values and zero matches among the verified tokens.
+
+### Recipient recovery from decoded rich slots
+
+The recipient decoder now applies the same exact sync
+Internet Message-ID and timestamp checks to complete rich
+slots as to rich blobs, using the slot's actual record format.
+A copied profile produced agreeing slot recipient sets for
+94 item identities, covering 422 distinct item/address pairs.
+Of those, 399 were absent from the preceding live recipient
+view. The slot path skips items with existing blob evidence
+and items with conflicting slot sets. Verified slot addresses
+can also supply independent witnesses for the account-scoped
+token resolver.
