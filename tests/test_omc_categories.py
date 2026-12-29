@@ -69,7 +69,7 @@ def test_id_pair_locator_requires_both_words_and_exact_spacing():
 
 def test_decodes_length_framed_hxstore_category_without_companion_catalog():
     from hxdecode.omc_categories import (
-        HxStoreCategoryCatalogEntry, decode_hxstore_category_catalog_reference,
+        HxStoreCategoryCatalogEntry, OmcCategory, audit_omc_category_tokens, decode_hxstore_category_catalog_reference,
         iter_hxstore_category_catalog_entries,
     )
 
@@ -91,6 +91,14 @@ def test_decodes_length_framed_hxstore_category_without_companion_catalog():
         HxStoreCategoryCatalogEntry("0000000000000012", name, len(prefix), len(prefix) + len(entry))
     ]
     assert list(iter_hxstore_category_catalog_entries(framed[:-2])) == []
+    isolated_pair = entry[:52]
+    counts = audit_omc_category_tokens(
+        [("blob", None, framed + isolated_pair)],
+        [OmcCategory("0000000000000012", name, 0)],
+    )
+    assert counts["blob", "pair_payloads_with_catalog"] == 1
+    assert counts["blob", "pair_observations"] == 2
+    assert counts["blob", "pairs_in_catalog_entries"] == 1
     header = bytearray(prefix + bytes(60))
     for offset in (39, 59):
         header[offset:offset + 4] = (91).to_bytes(4, "little")

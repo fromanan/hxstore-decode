@@ -887,6 +887,7 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
                 for metric in (
                     "payloads", "id_word", "id_pair", "pair_observations", "pairs_with_mailbox_guid",
                     "distinct_pair_record_ids", "pair_payloads_without_record_id",
+                    "pair_payloads_with_catalog", "pairs_in_catalog_entries",
                 ):
                     click.echo(f"binary_category_{scope}_{metric}: {counts[scope, metric]}")
             click.echo(f"binary_category_distinct_pair_record_ids: {counts['all', 'distinct_pair_record_ids']}")

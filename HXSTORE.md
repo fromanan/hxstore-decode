@@ -7150,3 +7150,9 @@ in its fixed-stride index entry. Its words at offsets 120 and
 described above. The entry verifies repeated identity but
 does not support an account-root assignment under the
 existing rule.
+
+The category audit counts pair-bearing payloads with recognized
+catalog framing and pairs at exact decoded catalog entry offsets.
+The latter excludes other pair-shaped words in the same payload.
+The counts-only scan found one catalog-bearing blob and six exact
+catalog-entry pairs, with zero catalog entries in slots.

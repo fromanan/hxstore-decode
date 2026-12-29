@@ -132,6 +132,13 @@ def audit_omc_category_tokens(payloads, categories):
             if pairs:
                 counts[scope, "id_pair"] += 1
                 counts[scope, "pair_observations"] += len(pairs)
+                catalog_pairs = {
+                    (entry.category_id, entry.entry_offset)
+                    for entry in iter_hxstore_category_catalog_entries(payload)
+                }
+                if catalog_pairs:
+                    counts[scope, "pair_payloads_with_catalog"] += 1
+                    counts[scope, "pairs_in_catalog_entries"] += sum(pair in catalog_pairs for pair in pairs)
                 if record_id:
                     record_ids.setdefault(scope, set()).add(record_id)
                 else:
