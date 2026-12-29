@@ -7541,3 +7541,13 @@ diagnostic token. A read-only copied-profile test added
 177 distinct item/address pairs beyond direct blob evidence:
 176 To entries and one Cc entry. The test does not measure
 addresses missing from sync observations or unresolved tokens.
+
+The live archive subsequently published 178 token-corroborated
+recipient entries: 177 To and one Cc. Its sync headers reported
+6,367 redacted To/Cc/Bcc slots across 1,508 items. Counting
+distinct recovered addresses per message, capped at its
+reported slot count, left 4,952 slots unfilled across 1,079
+items. That count includes recovered addresses with unknown
+roles and does not establish per-role completeness. A
+separate copied-profile scan found 27 items with redacted
+Reply-To values and zero matches among the verified tokens.
