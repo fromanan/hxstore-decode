@@ -7309,3 +7309,15 @@ offsets. The running archive still held one under the same
 criteria at the time of verification, while its watcher was
 retrying source refresh. The isolated result verifies the
 decoder-to-importer path. Live publication is tracked separately.
+
+### Category pair counts on a completed watcher snapshot
+
+An aggregate-only audit of the copied profile examined 4,936 slot
+payloads and 11,443 blob payloads. It found 13 slot pairs and 49
+blob pairs. Six blob pairs match exact catalog entry offsets.
+The other 56 pairs, 13 in slots and 43 in blobs, include two
+distinct category IDs in each scope. None carries an adjacent
+mailbox GUID in the recognized layout. There are five distinct
+record IDs among payloads containing any pair. One blob payload
+with a pair has no decoded record ID. These counts do not
+establish category ownership for any message.
