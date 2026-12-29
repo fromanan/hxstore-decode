@@ -8,7 +8,7 @@ import struct
 
 from hxdecode.attachment import attachment_reference_evidence, iter_blob_attachment_references
 from hxdecode.blob import (
-    BlobDecode, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes, read_indexed_blob_payload,
+    BlobDecode, decode_prefix_one_metadata_ids, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes, read_indexed_blob_payload,
 )
 from hxdecode.blob_mail import (
     corroborate_blob_mail, corroborate_mixed_header_rich_times, decode_blob_header, meeting_message_class,
@@ -282,7 +282,7 @@ def iter_rich_blob_evidence(store, sync, slot_targets, slot_ids, slot_message_id
 
 
 def iter_overlap_body_evidence(store, sync, slot_targets):
-    """Export decoded overlap bodies supported by independent index or envelope evidence."""
+    """Export bounded overlap metadata and independently supported bodies."""
     nodes = list(iter_index_nodes(store))
     entries = {node.file_offset: node.entries for node in nodes}
     targets = list(slot_targets)
@@ -307,10 +307,20 @@ def iter_overlap_body_evidence(store, sync, slot_targets):
         if row := _overlap_body_witness(sync, offset, record_id, payload, indexed=True):
             yield row
     for blob in overlaps:
-        if blob.offset in recognized:
-            continue
         payload = read_indexed_blob_payload(store, blob.offset, blob.compressed_size + INDEX_LENGTH_ADJUSTMENT)
         if not payload or len(payload) != blob.declared_size:
+            continue
+        if metadata := decode_prefix_one_metadata_ids(payload):
+            record_id, target_id = metadata
+            yield {
+                "kind": "overlap_metadata_reference",
+                "source_offset": blob.offset,
+                "record_id": record_id,
+                "target_record_id": target_id,
+                "compressed_bytes": blob.compressed_size,
+                "decoded_bytes": len(payload),
+            }
+        if blob.offset in recognized:
             continue
         decoded = BlobDecode(blob.offset, blob.compressed_size, blob.declared_size, "decoded", payload)
         if record_id := decode_rich_blob_record_id(decoded):
