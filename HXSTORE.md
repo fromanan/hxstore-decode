@@ -7835,3 +7835,10 @@ bodies when the repeated pointer resolves unambiguously, the alternate
 record has no conflicting message-ID evidence, and the complete body
 starts with the normalized preview. SQLite records the source as
 `timed_referenced_slot` and retains the body slot offset.
+
+A blob fallback accepts the repeated alternate reference only when its
+rich body target is unique and has closed HTML, a sole Internet
+Message-ID matching the header, and an exact normalized preview prefix.
+The importer also requires one complete physical target for the body
+record ID across slots and blobs. A copied-profile check found one
+additional candidate that passed all these checks.

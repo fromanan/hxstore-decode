@@ -533,3 +533,18 @@ def test_repeated_body_reference_requires_matching_words_and_typed_header():
     assert decode_repeated_body_reference(124, data) is None
     struct.pack_into("<I", data, 354, 457)
     assert decode_repeated_body_reference(123, data) is None
+
+
+def test_repeated_reference_requires_unique_offset_exact_id_and_preview_prefix():
+    index = BlobBodyIndex()
+    phrase = "Fixture text long enough to establish the exact opening preview."
+    index.add(blob(512, phrase + " Remaining body."))
+    index.add(blob(1024, phrase, ids=MSG_ID + "\0<second@example.test>"))
+    index.add(blob(1536, "Different opening. " + phrase))
+
+    assert index.resolve_repeated_reference({512}, MSG_ID, phrase).offset == 512
+    assert index.resolve_repeated_reference({512, 1024}, MSG_ID, phrase) is None
+    assert index.resolve_repeated_reference({512}, "<other@example.test>", phrase) is None
+    assert index.resolve_repeated_reference({1024}, MSG_ID, phrase) is None
+    assert index.resolve_repeated_reference({1536}, MSG_ID, phrase) is None
+    assert index.resolve_repeated_reference({512}, MSG_ID, phrase[:20]) is None

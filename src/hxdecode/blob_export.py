@@ -15,7 +15,7 @@ from hxdecode.blob_mail import (
 )
 from hxdecode.blob_body import (
     OUT_OF_OFFICE_CLASS, corroborate_rich_blob_envelope, corroborate_rich_meeting_reference, decode_blob_body_reference,
-    decode_rich_blob_record_id, rich_blob_message_class,
+    decode_repeated_body_reference, decode_rich_blob_record_id, rich_blob_message_class,
 )
 from hxdecode.body import (
     corroborate_body_hash_offset, extract_body_preview, extract_html_body, extract_inline_image_sources, extract_unique_closed_html,
@@ -44,6 +44,7 @@ def iter_typed_blob_evidence(store, sync, slot_ids, slot_message_ids, blob_bodie
             continue
         record_id, mid, observation = candidate.record_id, candidate.message_id, candidate.observation
         row = _blob_mail_record(blob, record_id, mid, observation, sync, MIXED_FORMAT)
+        row["repeated_body_record_pointer"] = decode_repeated_body_reference(record_id, blob.payload)
         conflict = mid in slot_message_ids
         witness = _typed_slot_mention_witness(record_id, blob.payload, mid, observation, sync) if conflict else None
         yield {

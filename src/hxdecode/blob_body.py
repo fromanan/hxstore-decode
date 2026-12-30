@@ -507,6 +507,23 @@ class BlobBodyIndex:
         full = " ".join(unescape(html_to_text(body.html)).casefold().split())
         return body if f" {phrase} " in f" {full} " else None
 
+    def resolve_repeated_reference(
+        self, offsets: set[int], message_id: str, preview: str,
+    ) -> BlobBody | None:
+        """Verify a repeated body reference with a sole matching ID and exact preview prefix."""
+        if len(offsets) != 1:
+            return None
+        offset = next(iter(offsets))
+        candidate = self._by_offset.get(offset)
+        if candidate is None or offset in self._network_only_offsets:
+            return None
+        body, ids, _ = candidate
+        prefix = " ".join(unescape(preview).casefold().split())
+        if ids != {message_id} or not has_closed_html(body.html) or len(prefix) < 40:
+            return None
+        full = " ".join(unescape(html_to_text(body.html)).casefold().split())
+        return body if full.startswith(prefix) else None
+
     def resolve_indexed(
         self, offsets: set[int], display_time: datetime | None, confirmed_message_id: str | None,
         header_message_ids: frozenset[str] = frozenset(), preview: str = "",
