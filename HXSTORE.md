@@ -7794,3 +7794,18 @@ filename for all 14 previously verified header attachment witnesses.
 The C# archive stores provenance in `hxstore_header_attachment_names`
 and retains the name across refreshes when account, item, attachment,
 path and file bytes still agree.
+
+### Competing complete copies of incomplete blob prefixes
+
+`hxdecode audit --blob-copies` compares incomplete blobs carrying a
+verified prefix ID with complete slots and blobs. A candidate must have
+the same embedded ID, reach the source's exact declared decoded length,
+and preserve every available prefix byte. Matching physical copies are
+counted separately from distinct full payloads.
+
+A read-only copied-profile run found three eligible prefixes. One had
+nine matching physical copies with competing full payloads. The other
+two had no matching copy. No prefix had one agreeing continuation in
+this snapshot. An independent inventory comparison also found four
+prefix matches for short slots, all with a different declared length.
+These cases remain incomplete.

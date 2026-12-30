@@ -866,7 +866,8 @@ def mail_body(record_id: int, show_html: bool, path: str | None) -> None:
 @click.option("--objects", is_flag=True, help="Also count typed slot and blob objects and sections.")
 @click.option("--sync-categories", is_flag=True, help="Count category fields in typed local sync documents.")
 @click.option("--binary-categories", is_flag=True, help="Count catalog ID words and pairs in decoded records.")
-def audit(path: str | None, objects: bool, sync_categories: bool, binary_categories: bool) -> None:
+@click.option("--blob-copies", is_flag=True, help="Compare incomplete blob prefixes against complete physical copies.")
+def audit(path: str | None, objects: bool, sync_categories: bool, binary_categories: bool, blob_copies: bool) -> None:
     """Print aggregate decode counts without displaying mailbox contents."""
     with _open_store(path) as store:
         totals: Counter[str] = Counter()
@@ -956,6 +957,11 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
                 object_counts.setdefault(label, 0)
             for label, count in sorted(object_counts.items()):
                 click.echo(f"{label}: {count}")
+        if blob_copies:
+            from hxdecode.blob_copy_audit import audit_incomplete_blob_copies
+
+            for label, count in sorted(audit_incomplete_blob_copies(store).items()):
+                click.echo(f"blob_copy_{label}: {count}")
         if binary_categories:
             from hxdecode.blob import decode_prefix_one_record_id, decode_repeated_blob_record_id
             from hxdecode.omc_categories import audit_omc_category_tokens, read_omc_category_catalogs
