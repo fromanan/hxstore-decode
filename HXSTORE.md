@@ -8082,3 +8082,7 @@ record was the message's own physical source. The body index records
 the preview's originating record under `body_source_record_id`, so this
 field does not establish a separate body target. Six of the 19 had a known primary Message-ID. None of those IDs matched
 another canonical message with complete HTML.
+
+Eight of the 19 previews had a decoded body pointer distinct from the
+message's local record ID. None resolved to a separate complete physical
+record in that archive snapshot.
