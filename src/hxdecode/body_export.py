@@ -67,14 +67,6 @@ def recover_body_evidence(index, profile, row, message_ids, *, indexed_offsets=N
             if body:
                 source = "timed_blob_body"
                 body_record_id = pointer
-    repeated = row.get("repeated_body_record_pointer")
-    if body is None and repeated and rich_offsets and preview:
-        primary = mid or row.get("local_primary_message_id")
-        if primary and primary in ids:
-            body = index.resolve_repeated_reference(rich_offsets.get(repeated, set()), primary, preview)
-            if body:
-                source = "repeated_reference_blob_body"
-                body_record_id = repeated
     if body is None and preview and display:
         body = index.resolve_preview(ids, display, preview, mid)
         source = "preview_matched_blob"
@@ -96,6 +88,14 @@ def recover_body_evidence(index, profile, row, message_ids, *, indexed_offsets=N
     if body is None and mid and preview and state and state.full_body_hash_key:
         body = index.resolve_by_body_hash(mid, state.full_body_hash_key, preview)
         source = "hash_matched_blob"
+    repeated = row.get("repeated_body_record_pointer")
+    if body is None and repeated and rich_offsets and preview:
+        primary = mid or row.get("local_primary_message_id")
+        if primary and primary in ids:
+            body = index.resolve_repeated_reference(rich_offsets.get(repeated, set()), primary, preview)
+            if body:
+                source = "repeated_reference_blob_body"
+                body_record_id = repeated
     if body is None:
         return None
     html = body.html
