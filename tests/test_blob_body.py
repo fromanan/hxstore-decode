@@ -548,3 +548,25 @@ def test_repeated_reference_requires_unique_offset_exact_id_and_preview_prefix()
     assert index.resolve_repeated_reference({1024}, MSG_ID, phrase) is None
     assert index.resolve_repeated_reference({1536}, MSG_ID, phrase) is None
     assert index.resolve_repeated_reference({512}, MSG_ID, phrase[:20]) is None
+
+
+def test_prefix_two_subject_after_repeated_sender_and_mail_class():
+    from hxdecode.blob_body import decode_prefix_two_mail_subject
+
+    network_id = "10000000-2000-3000-4000-500000000000"
+    identity = "<fixture@example.test>"
+    fields = [
+        "IPM.Note", "Normal", network_id, "Metadata",
+        "sender@example.test", "Fixture Sender", "recipient@example.test", "Fixture Recipient",
+        "sender@example.test", "Fixture Sender", "IPM.Note", identity,
+        "Short preview", "Verified title", "Verified title",
+    ]
+
+    def decode(values, corroborated_network=network_id):
+        payload = b"\x02\0\0\0" + ("\0".join(values) + "\0").encode("utf-16le")
+        return decode_prefix_two_mail_subject(payload, identity, network_id=corroborated_network)
+
+    assert decode(fields) == "Verified title"
+    assert decode(fields, "different") is None
+    assert decode([*fields[:8], "other@example.test", *fields[9:]]) is None
+    assert decode([*fields[:-1], "A different title"]) is None

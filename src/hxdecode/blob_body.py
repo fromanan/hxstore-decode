@@ -130,6 +130,19 @@ def decode_prefix_two_mail_subject(
     pos = fields.index(message_id)
     if pos < 7 or pos + 3 >= len(fields):
         return None
+    if fields[pos - 1] == "IPM.Note":
+        sender_repeat = pos - 3
+        if (not network_id or fields[:1] != ["IPM.Note"] or fields[2:3] != [network_id]
+                or fields.count(network_id) != 1 or fields.count("IPM.Note") != 2
+                or sender_repeat < 6 or sender_repeat % 2 != 0
+                or fields[4:6] != fields[sender_repeat:pos - 1]
+                or not all(_ENVELOPE_ADDRESS.fullmatch(fields[index]) for index in range(4, sender_repeat, 2))
+                or fields[pos + 2] in (network_id, *fields[4:6])):
+            return None
+        envelope = ("\0".join(fields[sender_repeat:pos + 4]) + "\0").encode("utf-16le")
+        if envelope not in payload:
+            return None
+        return _decode_contiguous_prefix_two_title(payload, fields, pos)
     if not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 7]):
         if not network_id or fields.count(network_id) != 1:
             return None
