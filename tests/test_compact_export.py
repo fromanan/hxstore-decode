@@ -49,3 +49,34 @@ def test_repeated_compact_body_requires_identity_and_matching_display_clock(monk
     pack_into("<I", prefix, 67, 56)
     records[57] = ("blob", 1024, bytes(prefix) + "IPM.Note\0".encode("utf-16-le") + body)
     assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True)) == []
+
+
+def test_compact_member_accepts_agreeing_variants_only(monkeypatch):
+    from collections import defaultdict
+
+    entry = {"header_record_ref": 17, "body_record_ref": 42}
+    slots = defaultdict(set, {17: {512, 1024}, 42: {2048}})
+    blobs = defaultdict(set)
+    copies = {
+        17: [("record_slot", 512, b"header one"), ("record_slot", 1024, b"header two")],
+        42: [("record_slot", 2048, b"body one")],
+    }
+    monkeypatch.setattr(compact_export, "_read_complete_copies",
+                        lambda store, identity, slots, blobs: iter(copies[identity]))
+
+    def verified(entry, header, body, include_member_bodies):
+        yield {"kind": "compact_member_body", "primary_message_id": "<fixture@example.test>",
+               "formatted_html": b"same HTML"}
+
+    monkeypatch.setattr(compact_export, "_decode_compact_pair", verified)
+    assert len(list(compact_export._decode_compact_copy(None, entry, slots, blobs, True))) == 1
+
+    def conflicting(entry, header, body, include_member_bodies):
+        yield {"kind": "compact_member_body", "primary_message_id": "<fixture@example.test>",
+               "formatted_html": header[2]}
+
+    monkeypatch.setattr(compact_export, "_decode_compact_pair", conflicting)
+    assert list(compact_export._decode_compact_copy(None, entry, slots, blobs, True)) == []
+    slots[17].add(1536)
+    monkeypatch.setattr(compact_export, "_decode_compact_pair", verified)
+    assert list(compact_export._decode_compact_copy(None, entry, slots, blobs, True)) == []

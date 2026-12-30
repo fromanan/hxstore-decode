@@ -39,22 +39,26 @@ def iter_compact_copy_evidence(store, entries, slot_targets, *, include_member_b
         yield from _decode_compact_copy(store, entry, slots, blobs, include_member_bodies)
 
 
-def _read_unique_copy(store, identity, slots, blobs):
-    if not slots[identity] and len(blobs[identity]) == 1:
-        offset, compressed = next(iter(blobs[identity]))
+def _read_complete_copies(store, identity, slots, blobs):
+    for offset, compressed in sorted(blobs[identity]):
         payload = read_indexed_blob_payload(store, offset, compressed + 40)
-        return ("blob", offset, payload) if payload else None
-    if blobs[identity] or len(slots[identity]) != 1:
+        if payload:
+            yield "blob", offset, payload
+
+    for offset in sorted(slots[identity]):
+        page, within = divmod(offset, PAGE_SIZE)
+        slot = store.read_record(page, within // SLOT_SIZE)
+        if slot is None:
+            continue
+        ident, payload, status = decode_store_record(store, slot)
+        if ident == identity and status in ("declared_length", "recovered_slot_tail"):
+            yield "record_slot", offset, payload
+
+
+def _read_unique_copy(store, identity, slots, blobs):
+    if len(slots[identity]) + len(blobs[identity]) != 1:
         return None
-    offset = next(iter(slots[identity]))
-    page, within = divmod(offset, PAGE_SIZE)
-    slot = store.read_record(page, within // SLOT_SIZE)
-    if slot is None:
-        return None
-    ident, payload, status = decode_store_record(store, slot)
-    if ident == identity and status in ("declared_length", "recovered_slot_tail"):
-        return "record_slot", offset, payload
-    return None
+    return next(_read_complete_copies(store, identity, slots, blobs), None)
 
 
 def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies):
@@ -66,8 +70,31 @@ def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies):
 
     header_copy = _read_unique_copy(store, header_id, slots, blobs)
     body_copy = _read_unique_copy(store, body_id, slots, blobs)
-    if header_copy is None or body_copy is None:
+    if header_copy is not None and body_copy is not None:
+        yield from _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies)
         return
+    if not include_member_bodies:
+        return
+
+    headers = list(_read_complete_copies(store, header_id, slots, blobs))
+    bodies = list(_read_complete_copies(store, body_id, slots, blobs))
+    if (len(headers) != len(slots[header_id]) + len(blobs[header_id])
+            or len(bodies) != len(slots[body_id]) + len(blobs[body_id])):
+        return
+    verified = {}
+    for header in headers:
+        for body in bodies:
+            for witness in _decode_compact_pair(entry, header, body, include_member_bodies=True):
+                if witness["kind"] == "compact_member_body":
+                    key = (witness["primary_message_id"], witness["formatted_html"])
+                    verified.setdefault(key, witness)
+                    if len(verified) > 1:
+                        return
+    yield from verified.values()
+
+
+def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies):
+    header_id, body_id = entry["header_record_ref"], entry["body_record_ref"]
     header_kind, header_offset, header = header_copy
     body_kind, body_offset, body = body_copy
     envelope = decode_mixed_header(header_id, header)

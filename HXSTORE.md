@@ -7955,3 +7955,17 @@ The archive inventories the bounded member entries while preserving
 the enclosing slot's length mismatch. It treats the clipped source
 as a batch only when every emitted member has a complete typed header
 and a complete body target, in addition to the ordinary batch guards.
+
+### Compact members with multiple physical copies
+
+The repeated-reference export may examine multiple complete header and
+body copies under the same record IDs. Every indexed physical copy in
+the candidate set must be readable. A pair qualifies only under the
+same repeated pointer, exact Message-ID, and display clock checks as
+a unique copy. The decoder emits a representative physical pair only
+if all qualifying pairs agree on the Message-ID and closed HTML.
+Conflicting qualifying HTML remains unresolved. The older primary
+pointer path still requires its original unique-copy evidence.
+
+A copied-profile check across 67 members without a previously verified
+body recovered 48 additional bodies: 46 blobs and two slots.
