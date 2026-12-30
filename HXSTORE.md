@@ -8047,3 +8047,12 @@ copied-profile check of 51 non-catalog category-bearing sources found no
 repeated root-scoped reference frame matching any of 4,859 distinct
 root-and-mail-record pairs from the archive. This tests the known
 repeated-root frame layout. Other pointer encodings remain unverified.
+
+### Remaining typed header peer check
+
+The bad-offset 0x10013 slot has one readable complete same-ID peer in the
+copied profile. Both expose a typed 0x00BF message-header envelope and
+the same account root. The decoded source is not an exact prefix of its
+peer, and the pair yielded no shared Internet Message-ID candidate.
+The peer has no closed HTML. The common envelope and local ID identify a
+comparison candidate, while its message identity remains unverified.
