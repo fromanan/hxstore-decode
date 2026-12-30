@@ -7872,3 +7872,10 @@ retains sanitized HTML and both physical source offsets in
 `hxstore_compact_member_bodies`. The enclosing batch's folder is not
 used for placement. These witnesses do not create additional
 canonical rows or supply category assignments.
+
+The missing compact bodies primarily used the separately verified rich
+mail blob self-ID layout. The repeated-reference export now accepts that
+layout when it repeats the expected body ID and passes the same primary
+Message-ID and display-clock checks. A copied-profile replay exported
+949 member bodies, comprising 744 blobs and 205 slots. The original
+primary-pointer export still requires its existing ID layout.

@@ -36,3 +36,16 @@ def test_repeated_compact_body_requires_identity_and_matching_display_clock(monk
     pack_into("<I", header, 354, 59)
     records[17] = ("record_slot", 512, bytes(header))
     assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True)) == []
+
+    pack_into("<I", header, 354, 57)
+    records[17] = ("record_slot", 512, bytes(header))
+    prefix = bytearray(112)
+    prefix[:4] = b"\x02\0\0\0"
+    for offset in (39, 59, 67, 87, 107):
+        pack_into("<I", prefix, offset, 57)
+    records[57] = ("blob", 1024, bytes(prefix) + "IPM.Note\0".encode("utf-16-le") + body)
+    witness, = compact_export._decode_compact_copy(None, entry, {}, {}, True)
+    assert witness["body_source_kind"] == "blob"
+    pack_into("<I", prefix, 67, 56)
+    records[57] = ("blob", 1024, bytes(prefix) + "IPM.Note\0".encode("utf-16-le") + body)
+    assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True)) == []

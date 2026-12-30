@@ -3,7 +3,7 @@
 from collections import defaultdict
 
 from hxdecode.blob import (
-    decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes, read_indexed_blob_payload,
+    BlobDecode, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes, read_indexed_blob_payload,
 )
 from hxdecode.blob_body import (
     decode_blob_body_reference, decode_local_mail_message_id, decode_repeated_body_reference, decode_rich_blob_record_id,
@@ -73,10 +73,15 @@ def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies):
     envelope = decode_mixed_header(header_id, header)
     if not envelope or envelope.object_name != "message_header" or header_offset == body_offset:
         return
-    if body_kind == "blob" and decode_repeated_blob_record_id(body) != body_id:
-        return
     primary_ref = decode_blob_body_reference(header_id, header) == body_id
     repeated_ref = include_member_bodies and decode_repeated_body_reference(header_id, header) == body_id
+    if body_kind == "blob" and decode_repeated_blob_record_id(body) != body_id:
+        # Rich mail blobs have a separate repeated-ID layout.
+        if not repeated_ref or decode_rich_blob_record_id(
+            BlobDecode(body_offset, 0, len(body), "decoded", body)
+        ) != body_id:
+            return
+        primary_ref = False
     if not primary_ref and not repeated_ref:
         return
     clock = extract_dotnet_timestamp(header)
