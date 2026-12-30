@@ -167,6 +167,23 @@ def _decode_prefix_two_padded_title(
     return subject if envelope.encode("utf-16le") in payload else None
 
 
+def decode_prefix_two_bounded_slot_subject(
+    payload: bytes, message_id: str, network_id: str, *, strings: list[str],
+) -> str | None:
+    """Validate a complete doubled title inside the decoded prefix of an inline mail slot."""
+    if (payload[:4] != b"\x02\0\0\0" or not network_id or strings[:1] != ["IPM.Note"]
+            or strings[2:3] != [network_id] or strings.count(network_id) != 1
+            or strings.count("IPM.Note") != 2 or strings.count(message_id) != 1):
+        return None
+    pos = strings.index(message_id)
+    if (pos < 7 or pos % 2 == 0 or pos + 3 >= len(strings) or strings[pos - 1] != "IPM.Note"
+            or not all(_ENVELOPE_ADDRESS.fullmatch(strings[index]) for index in range(4, pos - 1, 2))
+            or strings[pos + 2] == network_id or _ENVELOPE_ADDRESS.fullmatch(strings[pos + 2])):
+        return None
+    envelope = ("\0".join(strings[pos - 1:pos + 4]) + "\0").encode("utf-16le")
+    return _decode_contiguous_prefix_two_title(payload, strings, pos) if envelope in payload else None
+
+
 def decode_prefix_two_dual_id_subject(
     payload: bytes, message_id: str, network_id: str, *, strings: list[str] | None = None,
 ) -> str | None:

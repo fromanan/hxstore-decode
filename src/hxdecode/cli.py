@@ -415,7 +415,8 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
     from hxdecode.blob_body import (
         decode_blob_body_reference, decode_local_mail_message_id, decode_repeated_body_reference,
         decode_prefix_three_mail_sender,
-        decode_prefix_two_dual_id_subject, decode_prefix_two_mail_subject, decode_prefix_two_pre_id_subject,
+        decode_prefix_two_bounded_slot_subject, decode_prefix_two_dual_id_subject,
+        decode_prefix_two_mail_subject, decode_prefix_two_pre_id_subject,
     )
     from hxdecode.index_links import IndexTarget, iter_verified_index_links
     from hxdecode.cola_index import iter_index_nodes
@@ -768,22 +769,31 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
                         "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
                         "sender_address": witness[0], "sender_name": witness[1],
                     }
-            if (complete and record_format == 0x02B0 and body_source == "inline" and mail["folder_pointer"]
+            if (record_format == 0x02B0 and body_source == "inline" and mail["folder_pointer"]
                     and times and times.sent_at and times.received_at):
                 message_id = mail["internet_message_id"] or mail["local_primary_message_id"]
                 network_id = state.network_message_id if state else None
-                if message_id:
+                title = None
+                needs_blob = False
+                if complete and message_id:
                     title = (decode_prefix_two_mail_subject(payload, message_id, strings=strings, network_id=network_id)
                              or decode_prefix_two_dual_id_subject(payload, message_id, network_id, strings=strings))
                     needs_blob = title is None
                     title = title or decode_prefix_two_pre_id_subject(payload, message_id, network_id, strings=strings)
-                    if title:
-                        mail["slot_subject_evidence"] = {
-                            **mail["folder_pointer"],
-                            "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
-                            "internet_message_id": message_id, "network_message_id": network_id, "subject": title,
-                            "needs_blob": needs_blob,
-                        }
+                elif ((failure, remaining) == ("truncated_offset", 1)
+                      and mail["declared_payload_bytes"] - len(payload) == 17 and closed_body
+                      and metadata and metadata.internet_message_id and network_id
+                      and (metadata.sent_at, metadata.received_at) == (times.sent_at, times.received_at)):
+                    title = decode_prefix_two_bounded_slot_subject(
+                        payload, metadata.internet_message_id, network_id, strings=strings,
+                    )
+                if title:
+                    mail["slot_subject_evidence"] = {
+                        **mail["folder_pointer"],
+                        "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
+                        "internet_message_id": message_id, "network_message_id": network_id, "subject": title,
+                        "needs_blob": needs_blob,
+                    }
             click.echo(json.dumps(mail))
             if evidence := recover_body_evidence(
                 blob_bodies, profile, mail, identities, indexed_offsets=indexed_body_offsets,

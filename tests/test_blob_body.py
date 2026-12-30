@@ -571,3 +571,18 @@ def test_prefix_two_subject_after_repeated_sender_and_mail_class():
     assert decode([*fields[:8], "other@example.test", *fields[9:]]) is None
     assert decode([*fields[:-1], "A different title"]) is None
     assert decode([*fields[:-1], "Verified title  "]) is None
+
+
+def test_bounded_slot_subject_requires_complete_class_title_envelope():
+    from hxdecode.blob_body import decode_prefix_two_bounded_slot_subject
+
+    mid = "<bounded@example.test>"
+    network = "10000000-2000-3000-4000-500000000001"
+    fields = ["IPM.Note", "Normal", network, "Metadata", "sender@example.test", "Sender",
+              "recipient@example.test", "Recipient", "IPM.Note", mid, "Preview",
+              "Bounded title", "Bounded title"]
+    payload = b"\x02\0\0\0" + ("\0".join(fields) + "\0").encode("utf-16le")
+    assert decode_prefix_two_bounded_slot_subject(payload, mid, network, strings=fields) == "Bounded title"
+    assert decode_prefix_two_bounded_slot_subject(payload[:-1], mid, network, strings=fields) is None
+    assert decode_prefix_two_bounded_slot_subject(payload, mid, "different", strings=fields) is None
+    assert decode_prefix_two_bounded_slot_subject(payload, mid, network, strings=[*fields, mid]) is None
