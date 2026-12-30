@@ -8040,3 +8040,10 @@ zero matches to observed sync Message-IDs. The live sync field audit also
 showed zero mail-category fields across 2,051 mail requests, 3,538 mail
 responses and 212 mail-action documents. These counts leave the binary
 relationship between the category references and mail items unverified.
+
+The framed-reference check was also expanded beyond the compact batches
+to include canonical local mail records and their body source IDs. A
+copied-profile check of 51 non-catalog category-bearing sources found no
+repeated root-scoped reference frame matching any of 4,859 distinct
+root-and-mail-record pairs from the archive. This tests the known
+repeated-root frame layout. Other pointer encodings remain unverified.
