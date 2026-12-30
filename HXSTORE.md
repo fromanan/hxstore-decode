@@ -7904,3 +7904,13 @@ are stored in `hxstore_compact_member_folder_bridges`.
 Sixteen category-candidate reference frames pointed into those four
 local folders. The bridges identify folder context for those frames.
 They do not identify which messages have a category.
+
+The live archive's `hxstore_category_candidate_folder_context` view
+resolves candidate source frames through verified folder bridges. A
+read-only check found 28 frames on seven sources referencing two
+bridged folders. The nearest verified folder frame was 3,218 decoded
+bytes from a category pair on the same source. A copied-profile scan
+revalidated all seven category-pair sources and found neither a
+root-scoped reference to a compact member header or body nor the
+literal immutable item IDs of cached messages in those folders.
+This evidence supports folder context for the source records only.
