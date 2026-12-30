@@ -8015,3 +8015,11 @@ display time in sync headers. The copied-profile replay recovered one
 body with `bounded_slot_sync_display` provenance. The inventory continues
 to record the length mismatch. The conflicting bad-offset copy remains
 outside this recovery path.
+
+The complete blob in the remaining case independently matches the typed
+header's repeated body pointer, primary Message-ID and exact compact
+display time, and has a corroborating sync header. The index contains
+one exact address, compressed length and self-ID match for that blob.
+No verified index observation targets the bad-offset slot. The index
+evidence distinguishes the complete target and leaves physical-copy
+equivalence unverified.
