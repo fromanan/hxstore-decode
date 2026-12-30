@@ -7842,3 +7842,21 @@ Message-ID matching the header, and an exact normalized preview prefix.
 The importer also requires one complete physical target for the body
 record ID across slots and blobs. A copied-profile check found one
 additional candidate that passed all these checks.
+
+### Structurally verified compact batches in the C# viewer
+
+A read-only check of the published archive found 59 physical batch
+containers with 989 framed members. Fifty-six containers had been
+shown as canonical messages with unavailable bodies. A copied-profile
+check confirmed multiple compact entries within each of those 56
+containers, without an HTML body, RTF marker, external body path, or
+Internet Message-ID in the enclosing payload.
+
+The C# archive keeps these records in
+`hxstore_structural_compact_mail_batches` and lists them on the recovered
+physical records page. The structural rule requires a complete record,
+an anchored first member, distinct header and body references, and one
+root and folder across members. The enclosing record must lack its own
+message identity and body evidence. The individual member records and
+their observed links remain queryable. This classification does not
+resolve individual member bodies or sync identities.
