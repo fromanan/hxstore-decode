@@ -38,3 +38,12 @@ def test_copy_audit_distinguishes_identical_copies_and_competing_extensions(monk
     counts = audit.audit_incomplete_blob_copies(store)
     assert counts["competing_prefixes_with_one_indexed_variant"] == 0
     assert counts["competing_prefixes_with_multiple_indexed_variants"] == 1
+
+    monkeypatch.setattr(audit, "decode_prefix_one_metadata_ids",
+                        lambda payload: (19, 23) if len(payload) == 4 else None)
+    counts = audit.audit_incomplete_blob_copies(store)
+    assert counts["competing_prefixes_with_new_agreeing_metadata"] == 1
+    monkeypatch.setattr(audit, "decode_prefix_one_metadata_ids",
+                        lambda payload: (19, 23) if payload == b"abcd" else None)
+    counts = audit.audit_incomplete_blob_copies(store)
+    assert counts["competing_prefixes_with_new_agreeing_metadata"] == 0

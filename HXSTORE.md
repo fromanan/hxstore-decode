@@ -7817,3 +7817,9 @@ profile had zero exact index matches for the three sources or their
 nine matching copies. An exact index entry can corroborate a physical
 copy, while selecting an incomplete source's continuation still requires
 evidence tying that copy to the source.
+
+The counts-only audit also checks whether every distinct competing
+continuation independently supplies the same framed prefix-one metadata
+reference or the same closed HTML, where the original prefix lacks that
+field. The nine matching copies supplied zero new unanimous metadata
+references and zero new unanimous HTML bodies in the copied profile.

@@ -4,10 +4,11 @@ from collections import Counter, defaultdict
 from hashlib import sha256
 
 from hxdecode.blob import (
-    decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes,
+    decode_prefix_one_metadata_ids, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes,
 )
 from hxdecode.blob_body import decode_rich_blob_record_id
 from hxdecode.blob_mail import decode_blob_header
+from hxdecode.body import extract_unique_closed_html
 from hxdecode.cola_index import iter_index_nodes
 from hxdecode.constants import SLOT_SIZE
 from hxdecode.decompress import decode_store_record
@@ -24,11 +25,15 @@ def audit_incomplete_blob_copies(store):
 
     variants = defaultdict(set)
     indexed_variants = defaultdict(set)
+    metadata_witnesses = defaultdict(set)
+    body_witnesses = defaultdict(set)
     counts = Counter(eligible_prefixes=sum(map(len, incomplete.values())),
                      matching_copies=0, agreeing_prefixes=0, competing_prefixes=0,
                      prefixes_without_matching_copy=0, indexed_sources=0, indexed_matching_copies=0,
                      competing_prefixes_with_one_indexed_variant=0,
-                     competing_prefixes_with_multiple_indexed_variants=0)
+                     competing_prefixes_with_multiple_indexed_variants=0,
+                     competing_prefixes_with_new_agreeing_metadata=0,
+                     competing_prefixes_with_new_agreeing_html=0)
     if not incomplete:
         return counts
 
@@ -47,6 +52,10 @@ def audit_incomplete_blob_copies(store):
             if payload.startswith(blob.decoded_prefix):
                 counts["matching_copies"] += 1
                 digest = sha256(payload).digest()
+                if digest not in variants[blob.offset]:
+                    metadata_witnesses[blob.offset].add(decode_prefix_one_metadata_ids(payload))
+                    html = extract_unique_closed_html(payload)
+                    body_witnesses[blob.offset].add(sha256(html.encode()).digest() if html else None)
                 variants[blob.offset].add(digest)
                 if (offset, compressed_size + INDEX_LENGTH_ADJUSTMENT, identity) in entries:
                     counts["indexed_matching_copies"] += 1
@@ -73,5 +82,18 @@ def audit_incomplete_blob_copies(store):
     counts["competing_prefixes_with_multiple_indexed_variants"] = sum(
         len(copies) > 1 and len(indexed_variants.get(offset, ())) > 1 for offset, copies in variants.items()
     )
+    for group in incomplete.values():
+        for blob in group:
+            if len(variants.get(blob.offset, ())) <= 1:
+                continue
+            metadata = metadata_witnesses[blob.offset]
+            bodies = body_witnesses[blob.offset]
+            counts["competing_prefixes_with_new_agreeing_metadata"] += (
+                len(metadata) == 1 and None not in metadata
+                and decode_prefix_one_metadata_ids(blob.decoded_prefix) is None
+            )
+            counts["competing_prefixes_with_new_agreeing_html"] += (
+                len(bodies) == 1 and None not in bodies and extract_unique_closed_html(blob.decoded_prefix) is None
+            )
     counts["prefixes_without_matching_copy"] = counts["eligible_prefixes"] - len(variants)
     return counts
