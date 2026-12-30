@@ -8170,3 +8170,14 @@ preserves the original file bytes and unresolved inner subtype.
 A separate same-size, exact-byte comparison found no retained attachment
 whose filename was missing and whose payload matched a retained copy
 with a verified filename.
+
+### Unavailable retained header attachment bytes
+
+The C# archive preflight found 239 header attachments without verified
+downloadable bytes. Of those, 233 had a full redacted download response
+and six had no observed download. Size and both local file timestamps
+within one second of the response yielded 26 candidate path observations
+across nine attachments. Nine candidate paths already belonged to cached
+messages. Replaying the typed attachment witness check over all 26
+attachment/path pairs found no exact ownership witness. These cases
+remain unavailable in the archive.
