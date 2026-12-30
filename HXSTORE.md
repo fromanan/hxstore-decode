@@ -8030,3 +8030,13 @@ index link, conflicting primary identity, or conflicting closed HTML.
 The selected blob still requires an independently decoded primary ID in
 both records, matching display clocks and a unique same-time sync
 identity. The incomplete slot remains separate in the physical inventory.
+
+### Direct Message-ID check for category-pair sources
+
+A copied-profile scan found 81 non-catalog category-ID pair observations
+across 51 complete slot and blob sources. The UTF-16LE Message-ID candidate
+decoder found zero Internet Message-ID candidates in those sources and
+zero matches to observed sync Message-IDs. The live sync field audit also
+showed zero mail-category fields across 2,051 mail requests, 3,538 mail
+responses and 212 mail-action documents. These counts leave the binary
+relationship between the category references and mail items unverified.
