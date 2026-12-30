@@ -8003,3 +8003,15 @@ at the compact display time. This is a bounded body candidate. The
 other has a complete blob and a bad-offset slot with the same local
 record ID. The partial slot is not an exact prefix of the complete blob;
 it provided no independently closed HTML with which to verify equivalence.
+
+### Closed HTML in a truncated compact body slot
+
+For the unique 0x02B0 body slot with a one-byte truncated LZ4 offset and a
+17-byte decoded shortfall, the decoder may preserve the closed HTML
+without repairing the physical record. It requires a complete typed
+header, an exact repeated body pointer, agreeing primary Message-IDs
+and display times in both records, and a unique shared identity at that
+display time in sync headers. The copied-profile replay recovered one
+body with `bounded_slot_sync_display` provenance. The inventory continues
+to record the length mismatch. The conflicting bad-offset copy remains
+outside this recovery path.

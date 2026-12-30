@@ -12,7 +12,7 @@ from hxdecode.blob_body import (
 from hxdecode.blob_mail import decode_blob_header
 from hxdecode.body import extract_unique_closed_html, message_id_candidates
 from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
-from hxdecode.decompress import decode_store_record
+from hxdecode.decompress import decode_store_record, slot_decode_failure
 from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
 from hxdecode.folder import decode_message_folder_reference
 from hxdecode.mixed import decode_mixed_header, decode_mixed_message_times
@@ -66,6 +66,22 @@ def _read_unique_copy(store, identity, slots, blobs):
     return next(_read_complete_copies(store, identity, slots, blobs), None)
 
 
+def _read_bounded_body_slot(store, identity, slots, blobs):
+    if len(slots[identity]) != 1 or blobs[identity]:
+        return None
+    offset = next(iter(slots[identity]))
+    page, within = divmod(offset, PAGE_SIZE)
+    slot = store.read_record(page, within // SLOT_SIZE)
+    if slot is None or int.from_bytes(slot.raw_data[8:12], "little") != 0x02B0:
+        return None
+    ident, payload, status = decode_store_record(store, slot)
+    if (ident == identity and status == "length_mismatch"
+            and slot.slot_header.size_b - 8 - len(payload) == 17
+            and slot_decode_failure(slot) == ("truncated_offset", 1)):
+        return "record_slot", offset, payload
+    return None
+
+
 def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies, sync_identities=frozenset()):
     header_id, body_id = entry["header_record_ref"], entry["body_record_ref"]
     if not header_id or not body_id or header_id == body_id:
@@ -81,6 +97,13 @@ def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies, sync
         return
     if not include_member_bodies:
         return
+
+    if header_copy is not None and body_copy is None:
+        bounded_body = _read_bounded_body_slot(store, body_id, slots, blobs)
+        if bounded_body is not None:
+            yield from _decode_compact_pair(entry, header_copy, bounded_body, True, sync_identities,
+                                            unique_physical_pair=True, bounded_body_slot=True)
+            return
 
     headers = list(_read_complete_copies(store, header_id, slots, blobs))
     bodies = list(_read_complete_copies(store, body_id, slots, blobs))
@@ -101,7 +124,7 @@ def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies, sync
 
 
 def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, sync_identities,
-                         *, unique_physical_pair=False):
+                         *, unique_physical_pair=False, bounded_body_slot=False):
     header_id, body_id = entry["header_record_ref"], entry["body_record_ref"]
     header_kind, header_offset, header = header_copy
     body_kind, body_offset, body = body_copy
@@ -122,20 +145,23 @@ def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, s
     clock = extract_dotnet_timestamp(header)
     body_clock = extract_dotnet_timestamp(body)
     matching_clocks = clock and clock == body_clock and clock.isoformat() == entry["timestamp_utc"]
-    if not matching_clocks and not (repeated_ref and unique_physical_pair):
+    if bounded_body_slot and not matching_clocks:
+        return
+    needs_sync_identity = bounded_body_slot or not matching_clocks
+    if needs_sync_identity and not (repeated_ref and unique_physical_pair):
         return
     header_strings, body_strings = extract_utf16le_strings(header), extract_utf16le_strings(body)
     primary = decode_local_mail_message_id(header_strings, allow_adjacent_pair=True)
     body_primary = decode_local_mail_message_id(body_strings, allow_adjacent_pair=True)
     identity_evidence = "physical_primary"
-    if not matching_clocks:
+    if needs_sync_identity:
         if not primary or primary != body_primary:
             return
         expected_clock = datetime.fromisoformat(entry["timestamp_utc"])
         shared_ids = message_id_candidates(header_strings) & message_id_candidates(body_strings)
         if {candidate for candidate in shared_ids if (candidate, expected_clock) in sync_identities} != {primary}:
             return
-        identity_evidence = "physical_id_sync_display"
+        identity_evidence = "bounded_slot_sync_display" if bounded_body_slot else "physical_id_sync_display"
     elif not primary and not body_primary and repeated_ref:
         shared_ids = message_id_candidates(header_strings) & message_id_candidates(body_strings)
         matches = {candidate for candidate in shared_ids if (candidate, clock) in sync_identities}

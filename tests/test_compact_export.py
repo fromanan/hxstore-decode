@@ -1,5 +1,7 @@
+from collections import defaultdict
 from datetime import datetime, timezone
 from struct import pack_into
+from types import SimpleNamespace
 
 from hxdecode import compact_export
 
@@ -38,6 +40,18 @@ def test_repeated_compact_body_requires_identity_and_matching_display_clock(monk
     exact_sync = {("<fixture@example.test>", entry_clock)}
     witness, = compact_export._decode_compact_copy(None, entry, {}, {}, True, exact_sync)
     assert witness["identity_evidence"] == "physical_id_sync_display"
+    assert list(compact_export._decode_compact_pair(
+        entry, records[17], records[57], True, exact_sync, unique_physical_pair=True, bounded_body_slot=True,
+    )) == []
+    bounded_entry = dict(entry, timestamp_utc=display.isoformat())
+    bounded, = compact_export._decode_compact_pair(
+        bounded_entry, records[17], records[57], True, {("<fixture@example.test>", display)},
+        unique_physical_pair=True, bounded_body_slot=True,
+    )
+    assert bounded["identity_evidence"] == "bounded_slot_sync_display"
+    assert list(compact_export._decode_compact_pair(
+        bounded_entry, records[17], records[57], True, set(), unique_physical_pair=True, bounded_body_slot=True,
+    )) == []
     monkeypatch.setattr(compact_export, "extract_dotnet_timestamp", lambda _: None)
     witness, = compact_export._decode_compact_copy(None, entry, {}, {}, True, exact_sync)
     assert witness["identity_evidence"] == "physical_id_sync_display"
@@ -80,8 +94,6 @@ def test_repeated_compact_body_requires_identity_and_matching_display_clock(monk
 
 
 def test_compact_member_accepts_agreeing_variants_only(monkeypatch):
-    from collections import defaultdict
-
     entry = {"header_record_ref": 17, "body_record_ref": 42}
     slots = defaultdict(set, {17: {512, 1024}, 42: {2048}})
     blobs = defaultdict(set)
@@ -111,3 +123,22 @@ def test_compact_member_accepts_agreeing_variants_only(monkeypatch):
     slots[17].add(1536)
     monkeypatch.setattr(compact_export, "_decode_compact_pair", verified)
     assert list(compact_export._decode_compact_copy(None, entry, slots, blobs, True)) == []
+
+
+
+def test_bounded_slot_requires_known_tail_failure_and_no_other_physical_copy(monkeypatch):
+    payload = b"<html>Fixture</html>"
+    slot = SimpleNamespace(raw_data=b"\0" * 8 + (0x02B0).to_bytes(4, "little"),
+                           slot_header=SimpleNamespace(size_b=len(payload) + 8 + 17))
+    store = SimpleNamespace(read_record=lambda *_: slot)
+    slots = {42: {512}}
+    blobs = {42: set()}
+    monkeypatch.setattr(compact_export, "decode_store_record", lambda *_: (42, payload, "length_mismatch"))
+    monkeypatch.setattr(compact_export, "slot_decode_failure", lambda *_: ("truncated_offset", 1))
+    assert compact_export._read_bounded_body_slot(store, 42, slots, blobs) == ("record_slot", 512, payload)
+    assert compact_export._read_bounded_body_slot(store, 42, slots, {42: {(1024, 200)}}) is None
+    slot.slot_header.size_b += 1
+    assert compact_export._read_bounded_body_slot(store, 42, slots, blobs) is None
+    slot.slot_header.size_b -= 1
+    monkeypatch.setattr(compact_export, "slot_decode_failure", lambda *_: ("bad_offset", 1))
+    assert compact_export._read_bounded_body_slot(store, 42, slots, blobs) is None
