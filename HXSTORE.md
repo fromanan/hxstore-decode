@@ -8156,3 +8156,17 @@ paths, but none matched the storage basename. All 235 unclassified
 compound-document payloads had an `.xlsx` storage suffix. This suffix
 is recorded in the path and is insufficient to verify the payload's
 specific subtype or original name.
+
+### Protected Office packages among retained attachments
+
+A read-only audit found 240 retained compound bodies with both protected
+Office stream names among the root directory's stream entries. The
+classifier follows the bounded directory chain and reads directory
+metadata only. The archive exports the verified container kind and
+preserves the original file bytes and unresolved inner subtype.
+[Compound-file directory entry](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/60fe8611-66c3-496b-b70d-a504c94c9ace)
+[Office compound stream name](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-offcrypto/fdfee56f-5ce1-46bd-ab2f-f62d5b4768fb)
+
+A separate same-size, exact-byte comparison found no retained attachment
+whose filename was missing and whose payload matched a retained copy
+with a verified filename.
