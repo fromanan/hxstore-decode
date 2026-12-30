@@ -1,6 +1,7 @@
 """Decode the independent header and body witnesses of compact message entries."""
 
 from collections import defaultdict
+from datetime import datetime
 
 from hxdecode.blob import (
     BlobDecode, decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes, read_indexed_blob_payload,
@@ -75,7 +76,8 @@ def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies, sync
     header_copy = _read_unique_copy(store, header_id, slots, blobs)
     body_copy = _read_unique_copy(store, body_id, slots, blobs)
     if header_copy is not None and body_copy is not None:
-        yield from _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, sync_identities)
+        yield from _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, sync_identities,
+                                        unique_physical_pair=True)
         return
     if not include_member_bodies:
         return
@@ -98,7 +100,8 @@ def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies, sync
     yield from verified.values()
 
 
-def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, sync_identities):
+def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, sync_identities,
+                         *, unique_physical_pair=False):
     header_id, body_id = entry["header_record_ref"], entry["body_record_ref"]
     header_kind, header_offset, header = header_copy
     body_kind, body_offset, body = body_copy
@@ -117,13 +120,23 @@ def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, s
     if not primary_ref and not repeated_ref:
         return
     clock = extract_dotnet_timestamp(header)
-    if not clock or clock != extract_dotnet_timestamp(body) or clock.isoformat() != entry["timestamp_utc"]:
+    body_clock = extract_dotnet_timestamp(body)
+    matching_clocks = clock and clock == body_clock and clock.isoformat() == entry["timestamp_utc"]
+    if not matching_clocks and not (repeated_ref and unique_physical_pair):
         return
     header_strings, body_strings = extract_utf16le_strings(header), extract_utf16le_strings(body)
     primary = decode_local_mail_message_id(header_strings, allow_adjacent_pair=True)
     body_primary = decode_local_mail_message_id(body_strings, allow_adjacent_pair=True)
     identity_evidence = "physical_primary"
-    if not primary and not body_primary and repeated_ref:
+    if not matching_clocks:
+        if not primary or primary != body_primary:
+            return
+        expected_clock = datetime.fromisoformat(entry["timestamp_utc"])
+        shared_ids = message_id_candidates(header_strings) & message_id_candidates(body_strings)
+        if {candidate for candidate in shared_ids if (candidate, expected_clock) in sync_identities} != {primary}:
+            return
+        identity_evidence = "physical_id_sync_display"
+    elif not primary and not body_primary and repeated_ref:
         shared_ids = message_id_candidates(header_strings) & message_id_candidates(body_strings)
         matches = {candidate for candidate in shared_ids if (candidate, clock) in sync_identities}
         if len(matches) == 1:

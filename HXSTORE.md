@@ -7984,6 +7984,14 @@ links still require the archive's separate matching checks.
 
 A read-only replay over 20 previously unmatched members recovered 13
 bodies with this identity rule. Five other members had complete physical
-pairs whose bracketed clocks disagreed with the compact entries. Scanning
-all bracketed clocks on both records found no alternate agreement. The
-remaining two lacked a complete pair under the physical-copy checks.
+pairs without a bracketed clock matching the compact entry. The remaining
+two lacked a complete pair under the physical-copy checks.
+
+A subsequent read-only scan found no bracketed display clock in either
+record of those five pairs. Each had one unique complete typed header and
+body, a repeated body pointer, matching independently decoded primary
+Message-IDs, and closed HTML. A sync header corroborated that primary ID
+at the compact entry's exact display time, with no competing shared ID at
+that time. The decoder recovered all five with `physical_id_sync_display`
+provenance. This path requires a unique physical pair and does not emit
+evidence for the older primary-pointer alias path.

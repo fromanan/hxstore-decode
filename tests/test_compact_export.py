@@ -30,8 +30,24 @@ def test_repeated_compact_body_requires_identity_and_matching_display_clock(monk
     assert witness["body_source_kind"] == "record_slot"
     assert witness["body_offset"] == 1024
 
-    entry["timestamp_utc"] = display.replace(day=2).isoformat()
+    entry_clock = display.replace(day=2)
+    entry["timestamp_utc"] = entry_clock.isoformat()
     assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True)) == []
+    monkeypatch.setattr(compact_export, "message_id_candidates",
+                        lambda _: {"<fixture@example.test>", "<other@example.test>"})
+    exact_sync = {("<fixture@example.test>", entry_clock)}
+    witness, = compact_export._decode_compact_copy(None, entry, {}, {}, True, exact_sync)
+    assert witness["identity_evidence"] == "physical_id_sync_display"
+    monkeypatch.setattr(compact_export, "extract_dotnet_timestamp", lambda _: None)
+    witness, = compact_export._decode_compact_copy(None, entry, {}, {}, True, exact_sync)
+    assert witness["identity_evidence"] == "physical_id_sync_display"
+    monkeypatch.setattr(compact_export, "extract_dotnet_timestamp", lambda _: display)
+    assert list(compact_export._decode_compact_pair(
+        entry, records[17], records[57], True, exact_sync,
+    )) == []
+    assert list(compact_export._decode_compact_copy(
+        None, entry, {}, {}, True, exact_sync | {("<other@example.test>", entry_clock)},
+    )) == []
     entry["timestamp_utc"] = display.isoformat()
     pack_into("<I", header, 354, 59)
     records[17] = ("record_slot", 512, bytes(header))
