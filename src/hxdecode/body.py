@@ -13,6 +13,7 @@ import struct
 import zlib
 from dataclasses import dataclass
 from datetime import datetime
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterator
@@ -21,7 +22,10 @@ from urllib.parse import unquote
 from hxdecode.blob import decode_prefix_one_record_id
 from hxdecode.constants import MSG_DATA_ID_OFFSETS
 from hxdecode.decompress import decode_store_record
-from hxdecode.extract import DOTNET_SENTINEL, decode_datetime_ticks, decode_rich_message_times, extract_email_fields, extract_utf16le_strings
+from hxdecode.extract import (
+    DOTNET_SENTINEL, MessageTimes, decode_datetime_ticks, decode_rich_message_times,
+    extract_dotnet_timestamp, extract_email_fields, extract_utf16le_strings,
+)
 from hxdecode.files import resolve_profile_file
 from hxdecode.parser import HxStoreFile
 
@@ -367,6 +371,31 @@ class BodyIndex:
         if not html or not (text := html_to_text(html)):
             return None
         return EmailBody(target, html, text, "messagedata", source_offset=self._complete_offsets[target])
+
+    def get_timed_referenced_slot_body(
+        self, target: int, display: datetime | None, times: MessageTimes | None,
+        preview: str, message_id: str | None,
+    ) -> EmailBody | None:
+        """Resolve a complete 0x0290 target using independent preview and clock agreement."""
+        self.build()
+        entry = self._all_records.get(target)
+        if entry is None or target not in self._complete_offsets or not display or not times:
+            return None
+        record_format, payload, strings = entry
+        if (record_format != 0x0290 or not times.sent_at or not times.received_at
+                or extract_dotnet_timestamp(payload) != display
+                or decode_rich_message_times(record_format, payload) != times):
+            return None
+        identities = message_id_candidates(strings)
+        if identities and message_id not in identities:
+            return None
+        html = extract_unique_closed_html(payload)
+        if not html or not (text := html_to_text(html)):
+            return None
+        phrase = " ".join(unescape(preview).casefold().split())
+        if len(phrase) < 40 or not " ".join(unescape(text).casefold().split()).startswith(phrase):
+            return None
+        return EmailBody(target, html, text, "timed_referenced_slot", source_offset=self._complete_offsets[target])
 
     def _message_data_body(self, record_id: int, data: bytes, strings: list[str]) -> EmailBody | None:
         source_message_id = message_id_candidate(strings)

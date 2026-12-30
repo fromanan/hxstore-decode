@@ -7823,3 +7823,15 @@ continuation independently supplies the same framed prefix-one metadata
 reference or the same closed HTML, where the original prefix lacks that
 field. The nine matching copies supplied zero new unanimous metadata
 references and zero new unanimous HTML bodies in the copied profile.
+
+### Time-corroborated slot bodies behind repeated message-header references
+
+A read-only check of 16 preview headers found that none of their four
+primary offsets named a decoded body. Their repeated alternate fields
+identified 15 complete physical targets, 14 with unique closed HTML.
+Seven `0x0290` slots independently agreed with the header preview and
+the display, sent and received clocks. Mail export can recover those
+bodies when the repeated pointer resolves unambiguously, the alternate
+record has no conflicting message-ID evidence, and the complete body
+starts with the normalized preview. SQLite records the source as
+`timed_referenced_slot` and retains the body slot offset.

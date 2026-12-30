@@ -345,3 +345,25 @@ def test_meeting_blob_early_hash_requires_both_words_and_network_identity():
     ) == 1687
     struct.pack_into("<i", payload, 1691, -43)
     assert list(body.iter_repeated_body_hash_fields(payload, meeting_blob=True)) == []
+
+
+def test_timed_referenced_slot_requires_preview_and_all_clocks(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from hxdecode.extract import MessageTimes
+
+    display = datetime(2026, 1, 2, 12, tzinfo=timezone.utc)
+    sent = display.replace(hour=10)
+    times = MessageTimes(sent, display)
+    preview = "This fixture has a long exact preview for the alternate body reference."
+    html = f"<html><p>{preview} Full body.</p></html>".encode()
+    store = fake_store(monkeypatch, tmp_path, [(0x0290, 42, html)])
+    index = body.BodyIndex(store)
+    monkeypatch.setattr(body, "extract_dotnet_timestamp", lambda _: display)
+    monkeypatch.setattr(body, "decode_rich_message_times", lambda *_: times)
+
+    result = index.get_timed_referenced_slot_body(42, display, times, preview, None)
+    assert (result.source, result.source_offset) == ("timed_referenced_slot", 4096)
+    assert index.get_timed_referenced_slot_body(42, display, MessageTimes(display, display), preview, None) is None
+    assert index.get_timed_referenced_slot_body(42, display, times, "Full body.", None) is None
+    assert index.get_timed_referenced_slot_body(42, sent, times, preview, None) is None
