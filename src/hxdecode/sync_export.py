@@ -37,6 +37,7 @@ def iter_message_evidence(profile, folders):
             "network_message_id": data.network_message_id if data else None,
             "in_reply_to_id": data.in_reply_to_id if data else None,
             "recipients": [asdict(entry) for entry in data.reply_to_recipients] if data else [],
+            "redacted_reply_to_count": data.redacted_reply_to_count if data else None,
             "is_partial": data.is_partial if data else None,
             "is_truncated": data.is_truncated if data else None,
             "full_body_hash_key": data.full_body_hash_key if data else None,

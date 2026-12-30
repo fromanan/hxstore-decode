@@ -8128,3 +8128,14 @@ members. The C# importer resolves those bridges before evaluating
 body-derived item placement, then rebuilds canonical aliases for any
 new links. Withholding the compact bridges in a temporary archive
 produced zero placements; restoring them produced two.
+
+### Reply-To evidence in the current archive export
+
+The sync export preserves the observed redacted Reply-To count. Exact
+account-scoped token mappings established on at least two independent
+items can supply Reply-To addresses. Complete typed To, Cc, or Bcc
+address sets can corroborate tokens for their own role even when
+another role is incomplete. Ambiguous mappings and overlap with a
+visible Reply-To address leave the placeholder unresolved. The export
+emits recovered addresses and counts while keeping diagnostic tokens
+internal to the decoder.

@@ -14,7 +14,8 @@ def iter_token_recipient_evidence(folders, blob_evidence):
 
     witnesses = []
     pending = []
-    for observation in folders.header_observations():
+    observations = tuple(folders.header_observations())
+    for observation in observations:
         account, item = observation.account_id, observation.item_id
         _, visible = folders.recipients(observation)
         _, redactions = folders.recipient_redactions(observation)
@@ -30,6 +31,11 @@ def iter_token_recipient_evidence(folders, blob_evidence):
         addresses = frozenset(address for _, address in direct)
         if len(addresses) == len(direct) == len(tokens):
             witnesses.extend((account, item, token, addresses) for _, token in tokens)
+        for role in ("to", "cc", "bcc"):
+            role_tokens = {token for kind, token in tokens if kind == role}
+            role_addresses = frozenset(address for kind, address in direct if kind == role)
+            if role_tokens and len(role_tokens) == len(role_addresses):
+                witnesses.extend((account, item, token, role_addresses) for token in role_tokens)
         pending.append((account, item, tokens, direct, addresses))
 
     verified = resolve_recipient_token_sets(witnesses)
@@ -47,6 +53,25 @@ def iter_token_recipient_evidence(folders, blob_evidence):
                 "kind": "sync_reply_recipient", "account_id": account, "item_id": item,
                 "address": address, "recipient_evidence": "corroborated_token",
                 "recipients": [{"kind": role, "name": "", "address": address}],
+            }
+
+    for observation in observations:
+        account, item = observation.account_id, observation.item_id
+        data = folders.data_observation(observation)
+        if not data or not data.redacted_reply_to_count:
+            continue
+        tokens = folders.reply_to_tokens(account, item)
+        if len(tokens) != data.redacted_reply_to_count or len(set(tokens)) != len(tokens):
+            continue
+        visible = {entry.address.casefold() for entry in data.reply_to_recipients if entry.address}
+        matched = [verified[account, token] for token in tokens if (account, token) in verified]
+        if len(set(matched)) != len(matched) or visible.intersection(matched):
+            continue
+        for address in sorted(matched):
+            yield {
+                "kind": "sync_reply_recipient", "account_id": account, "item_id": item,
+                "address": address, "recipient_evidence": "corroborated_token",
+                "recipients": [{"kind": "reply_to", "name": "", "address": address}],
             }
 
 
