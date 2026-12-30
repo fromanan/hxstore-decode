@@ -7969,3 +7969,15 @@ pointer path still requires its original unique-copy evidence.
 
 A copied-profile check across 67 members without a previously verified
 body recovered 48 additional bodies: 46 blobs and two slots.
+
+### Compact member identity corroborated by a sync header
+
+A complete header and body with an exact repeated body reference and
+matching display clocks can both contain several Message-ID candidates.
+When neither copy identifies its primary ID independently, the decoder
+intersects their candidate sets and requires exactly one shared ID with a
+sync header at that exact display time. It preserves the evidence as
+`shared_id_sync_display` on the recovered body. Competing matches, clock
+disagreements and incomplete physical candidate sets remain unresolved.
+The sync identity identifies a message ID, while account-item and folder
+links still require the archive's separate matching checks.

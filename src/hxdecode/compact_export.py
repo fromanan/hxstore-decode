@@ -9,7 +9,7 @@ from hxdecode.blob_body import (
     decode_blob_body_reference, decode_local_mail_message_id, decode_repeated_body_reference, decode_rich_blob_record_id,
 )
 from hxdecode.blob_mail import decode_blob_header
-from hxdecode.body import extract_unique_closed_html
+from hxdecode.body import extract_unique_closed_html, message_id_candidates
 from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
 from hxdecode.decompress import decode_store_record
 from hxdecode.extract import extract_dotnet_timestamp, extract_utf16le_strings
@@ -17,7 +17,7 @@ from hxdecode.folder import decode_message_folder_reference
 from hxdecode.mixed import decode_mixed_header, decode_mixed_message_times
 
 
-def iter_compact_copy_evidence(store, entries, slot_targets, *, include_member_bodies=False):
+def iter_compact_copy_evidence(store, entries, slot_targets, *, include_member_bodies=False, sync_headers=()):
     relevant = {ref for entry in entries for ref in (entry["header_record_ref"], entry["body_record_ref"]) if ref}
     if not relevant:
         return
@@ -35,8 +35,12 @@ def iter_compact_copy_evidence(store, entries, slot_targets, *, include_member_b
                  or decode_prefix_one_record_id(blob.payload) or decode_repeated_blob_record_id(blob.payload))
         if ident in relevant:
             blobs[ident].add((blob.offset, blob.compressed_size))
+    sync_identities = {
+        (row.metadata.internet_message_id, row.display_time)
+        for row in sync_headers if row.metadata.internet_message_id and row.display_time
+    }
     for entry in entries:
-        yield from _decode_compact_copy(store, entry, slots, blobs, include_member_bodies)
+        yield from _decode_compact_copy(store, entry, slots, blobs, include_member_bodies, sync_identities)
 
 
 def _read_complete_copies(store, identity, slots, blobs):
@@ -61,7 +65,7 @@ def _read_unique_copy(store, identity, slots, blobs):
     return next(_read_complete_copies(store, identity, slots, blobs), None)
 
 
-def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies):
+def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies, sync_identities=frozenset()):
     header_id, body_id = entry["header_record_ref"], entry["body_record_ref"]
     if not header_id or not body_id or header_id == body_id:
         return
@@ -71,7 +75,7 @@ def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies):
     header_copy = _read_unique_copy(store, header_id, slots, blobs)
     body_copy = _read_unique_copy(store, body_id, slots, blobs)
     if header_copy is not None and body_copy is not None:
-        yield from _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies)
+        yield from _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, sync_identities)
         return
     if not include_member_bodies:
         return
@@ -84,16 +88,17 @@ def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies):
     verified = {}
     for header in headers:
         for body in bodies:
-            for witness in _decode_compact_pair(entry, header, body, include_member_bodies=True):
+            for witness in _decode_compact_pair(entry, header, body, True, sync_identities):
                 if witness["kind"] == "compact_member_body":
                     key = (witness["primary_message_id"], witness["formatted_html"])
-                    verified.setdefault(key, witness)
+                    if key not in verified or witness["identity_evidence"] == "physical_primary":
+                        verified[key] = witness
                     if len(verified) > 1:
                         return
     yield from verified.values()
 
 
-def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies):
+def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies, sync_identities):
     header_id, body_id = entry["header_record_ref"], entry["body_record_ref"]
     header_kind, header_offset, header = header_copy
     body_kind, body_offset, body = body_copy
@@ -114,8 +119,17 @@ def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies):
     clock = extract_dotnet_timestamp(header)
     if not clock or clock != extract_dotnet_timestamp(body) or clock.isoformat() != entry["timestamp_utc"]:
         return
-    primary = decode_local_mail_message_id(extract_utf16le_strings(header), allow_adjacent_pair=True)
-    if not primary or primary != decode_local_mail_message_id(extract_utf16le_strings(body), allow_adjacent_pair=True):
+    header_strings, body_strings = extract_utf16le_strings(header), extract_utf16le_strings(body)
+    primary = decode_local_mail_message_id(header_strings, allow_adjacent_pair=True)
+    body_primary = decode_local_mail_message_id(body_strings, allow_adjacent_pair=True)
+    identity_evidence = "physical_primary"
+    if not primary and not body_primary and repeated_ref:
+        shared_ids = message_id_candidates(header_strings) & message_id_candidates(body_strings)
+        matches = {candidate for candidate in shared_ids if (candidate, clock) in sync_identities}
+        if len(matches) == 1:
+            primary = body_primary = next(iter(matches))
+            identity_evidence = "shared_id_sync_display"
+    if not primary or primary != body_primary:
         return
     html = extract_unique_closed_html(body)
     if not html:
@@ -127,8 +141,9 @@ def _decode_compact_pair(entry, header_copy, body_copy, include_member_bodies):
         "primary_message_id": primary, "formatted_html": html,
     }
     if repeated_ref:
-        yield {"kind": "compact_member_body", **evidence, "body_source_kind": body_kind}
-    if not primary_ref or body_kind != "blob":
+        yield {"kind": "compact_member_body", **evidence, "body_source_kind": body_kind,
+               "identity_evidence": identity_evidence}
+    if not primary_ref or body_kind != "blob" or identity_evidence != "physical_primary":
         return
     folder = decode_message_folder_reference(header_id, header)
     times = decode_mixed_message_times(header_id, header)

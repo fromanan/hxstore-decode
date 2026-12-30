@@ -50,6 +50,18 @@ def test_repeated_compact_body_requires_identity_and_matching_display_clock(monk
     records[57] = ("blob", 1024, bytes(prefix) + "IPM.Note\0".encode("utf-16-le") + body)
     assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True)) == []
 
+    records[57] = ("record_slot", 1024, body)
+    monkeypatch.setattr(compact_export, "decode_local_mail_message_id", lambda *_, **__: None)
+    monkeypatch.setattr(compact_export, "message_id_candidates",
+                        lambda _: {"<fixture@example.test>", "<other@example.test>"})
+    assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True)) == []
+    correct = {("<fixture@example.test>", display)}
+    witness, = compact_export._decode_compact_copy(None, entry, {}, {}, True, correct)
+    assert witness["primary_message_id"] == "<fixture@example.test>"
+    assert witness["identity_evidence"] == "shared_id_sync_display"
+    correct.add(("<other@example.test>", display))
+    assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True, correct)) == []
+
 
 def test_compact_member_accepts_agreeing_variants_only(monkeypatch):
     from collections import defaultdict
@@ -64,14 +76,17 @@ def test_compact_member_accepts_agreeing_variants_only(monkeypatch):
     monkeypatch.setattr(compact_export, "_read_complete_copies",
                         lambda store, identity, slots, blobs: iter(copies[identity]))
 
-    def verified(entry, header, body, include_member_bodies):
+    def verified(entry, header, body, include_member_bodies, sync_identities):
         yield {"kind": "compact_member_body", "primary_message_id": "<fixture@example.test>",
-               "formatted_html": b"same HTML"}
+               "formatted_html": b"same HTML",
+               "identity_evidence": "physical_primary" if header[1] == 1024 else "shared_id_sync_display"}
 
     monkeypatch.setattr(compact_export, "_decode_compact_pair", verified)
-    assert len(list(compact_export._decode_compact_copy(None, entry, slots, blobs, True))) == 1
+    witnesses = list(compact_export._decode_compact_copy(None, entry, slots, blobs, True))
+    assert len(witnesses) == 1
+    assert witnesses[0]["identity_evidence"] == "physical_primary"
 
-    def conflicting(entry, header, body, include_member_bodies):
+    def conflicting(entry, header, body, include_member_bodies, sync_identities):
         yield {"kind": "compact_member_body", "primary_message_id": "<fixture@example.test>",
                "formatted_html": header[2]}
 

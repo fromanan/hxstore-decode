@@ -808,6 +808,7 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
             click.echo(json.dumps(evidence))
         for evidence in iter_compact_copy_evidence(
             store, compact_entries, slot_targets, include_member_bodies=include_compact_members,
+            sync_headers=sync.header_observations() if include_compact_members else (),
         ):
             click.echo(json.dumps(evidence))
         click.echo(json.dumps({"kind": "complete", "count": count}))
