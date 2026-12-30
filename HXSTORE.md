@@ -8206,3 +8206,18 @@ nine-character domain suffix exceeded the decoder's former six-character
 limit. Replaying the sender extractor across 2,040 cached slots with
 the widened limit changed only this missing sender. The recovery uses
 the typed header field; addresses in the linked body were not used.
+
+### Space-padded titles following a repeated sender
+
+A complete, recovered-tail `0x02B0` slot contains two copies of the title,
+each terminated by three UTF-16LE spaces and a null code unit. The string
+extractor strips the spaces, so the earlier contiguous-byte check missed
+the title. The decoder now verifies both padded copies in a contiguous
+envelope that includes the repeated sender pair, the second `IPM.Note`
+class, the independently identified Internet Message-ID, and the preview.
+The leading network ID must also match and occur exactly once.
+
+In a read-only archive replay, one of two missing canonical subjects
+matched the padded envelope in a complete slot. The other source slot
+had a decoded-length mismatch and remains outside the inline slot
+subject recovery gate.
