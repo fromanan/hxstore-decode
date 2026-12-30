@@ -8103,3 +8103,12 @@ rule continues requiring independent send and receive clocks.
 In the latter capture neither resolved Message-ID/display-time pair
 identified a single sync item. The corroboration is for message
 identity and body content; it does not establish account-item ownership.
+
+The decoder now emits `sync_display_referenced_slot` for a complete
+0x0290 body reached through a typed repeated pointer when the source
+and target display times agree, the closed HTML starts with the known
+preview, and exactly one shared Message-ID has same-time sync evidence.
+An independently decoded primary ID or clock may veto a conflicting
+match. A copied-profile replay recovered two bodies. The emitted body
+source retains its physical slot offset, and the sync corroboration
+does not populate or change the original item's ownership fields.

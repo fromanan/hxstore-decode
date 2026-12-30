@@ -435,6 +435,11 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
         folders = FolderIndex(store)
         bodies = BodyIndex(store)
         sync = SyncFolderIndex(store.path.parent)
+        sync_headers = list(sync.header_observations())
+        sync_ids_by_display = defaultdict(set)
+        for observed in sync_headers:
+            if observed.metadata.internet_message_id:
+                sync_ids_by_display[observed.display_time].add(observed.metadata.internet_message_id)
         click.echo(json.dumps({"kind": "schema", "version": 33}))
         catalog = list(sync.folder_catalog())
         names = FolderNameIndex(catalog)
@@ -687,7 +692,14 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
                     body = bodies.get_referenced_slot_body(repeated_pointer, primary) or body
                 if (not body or body.source == "preview") and repeated_pointer not in rich_body_offsets:
                     preview = body.text if body else extract_body_preview(mail_strings, record_format)
-                    body = bodies.get_timed_referenced_slot_body(repeated_pointer, timestamp, times, preview, primary) or body
+                    corroborated_ids = frozenset()
+                    if header.object_name == "message_header":
+                        corroborated_ids = frozenset(
+                            set(identities) & sync_ids_by_display.get(timestamp, set())
+                        )
+                    body = bodies.get_timed_referenced_slot_body(
+                        repeated_pointer, timestamp, times, preview, primary, corroborated_ids=corroborated_ids,
+                    ) or body
             html = inline or (body.html if body is not None else None)
             text = html_to_text(inline) if inline else (body.text if body else extract_body_preview(mail_strings, record_format))
             body_source = "inline" if inline else body.source if body else "preview" if text else None
@@ -725,7 +737,7 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
                 "body_source": body_source,
                 "body_source_file": body.source_file if body else None,
                 "body_source_record_id": record_id if inline or auto_reply else (body.record_id if body else None),
-                "body_source_slot_offset": body.source_offset if body and body.source in ("sibling", "messagedata", "timed_referenced_slot") else None,
+                "body_source_slot_offset": body.source_offset if body and body.source in ("sibling", "messagedata", "timed_referenced_slot", "sync_display_referenced_slot") else None,
                 "body_record_pointer": decode_blob_body_reference(record_id, payload) if header else None,
                 "repeated_body_record_pointer": repeated_pointer,
                 "local_primary_message_id": decode_local_mail_message_id(strings, allow_adjacent_pair=True) if complete else None,
@@ -808,7 +820,7 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
             click.echo(json.dumps(evidence))
         for evidence in iter_compact_copy_evidence(
             store, compact_entries, slot_targets, include_member_bodies=include_compact_members,
-            sync_headers=sync.header_observations() if include_compact_members else (),
+            sync_headers=sync_headers if include_compact_members else (),
         ):
             click.echo(json.dumps(evidence))
         click.echo(json.dumps({"kind": "complete", "count": count}))

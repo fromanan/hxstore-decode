@@ -374,28 +374,45 @@ class BodyIndex:
 
     def get_timed_referenced_slot_body(
         self, target: int, display: datetime | None, times: MessageTimes | None,
-        preview: str, message_id: str | None,
+        preview: str, message_id: str | None, *, corroborated_ids: frozenset[str] = frozenset(),
     ) -> EmailBody | None:
         """Resolve a complete 0x0290 target using independent preview and clock agreement."""
         self.build()
         entry = self._all_records.get(target)
-        if entry is None or target not in self._complete_offsets or not display or not times:
+        if entry is None or target not in self._complete_offsets or not display:
             return None
         record_format, payload, strings = entry
-        if (record_format != 0x0290 or not times.sent_at or not times.received_at
-                or extract_dotnet_timestamp(payload) != display
-                or decode_rich_message_times(record_format, payload) != times):
+        if record_format != 0x0290 or extract_dotnet_timestamp(payload) != display:
             return None
+        target_times = decode_rich_message_times(record_format, payload)
         identities = message_id_candidates(strings)
-        if identities and message_id not in identities:
-            return None
+        source = "timed_referenced_slot"
+        if times and times.sent_at and times.received_at and target_times == times:
+            if identities and message_id not in identities:
+                return None
+        else:
+            if times and target_times and any(
+                left and right and left != right
+                for left, right in ((times.sent_at, target_times.sent_at), (times.received_at, target_times.received_at))
+            ):
+                return None
+            matches = identities & corroborated_ids
+            if len(matches) != 1 or (message_id and message_id not in matches):
+                return None
+            from hxdecode.blob_body import decode_local_mail_message_id
+
+            target_primary = decode_local_mail_message_id(strings, allow_adjacent_pair=True)
+            if target_primary and target_primary not in matches:
+                return None
+            source = "sync_display_referenced_slot"
+
         html = extract_unique_closed_html(payload)
         if not html or not (text := html_to_text(html)):
             return None
         phrase = " ".join(unescape(preview).casefold().split())
         if len(phrase) < 40 or not " ".join(unescape(text).casefold().split()).startswith(phrase):
             return None
-        return EmailBody(target, html, text, "timed_referenced_slot", source_offset=self._complete_offsets[target])
+        return EmailBody(target, html, text, source, source_offset=self._complete_offsets[target])
 
     def _message_data_body(self, record_id: int, data: bytes, strings: list[str]) -> EmailBody | None:
         source_message_id = message_id_candidate(strings)

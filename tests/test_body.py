@@ -368,3 +368,27 @@ def test_timed_referenced_slot_requires_preview_and_all_clocks(tmp_path, monkeyp
     assert index.get_timed_referenced_slot_body(42, display, MessageTimes(display, display), preview, None) is None
     assert index.get_timed_referenced_slot_body(42, display, times, "Full body.", None) is None
     assert index.get_timed_referenced_slot_body(42, sent, times, preview, None) is None
+
+
+def test_referenced_slot_accepts_unique_same_time_sync_identity(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from hxdecode.extract import MessageTimes
+
+    display = datetime(2026, 1, 2, 12, tzinfo=timezone.utc)
+    preview = "This exact excerpt identifies the fixture body when read from its pointer."
+    html = f"<html><p>{preview} The rest of the body.</p></html>".encode()
+    store = fake_store(monkeypatch, tmp_path, [(0x0290, 42, html)])
+    index = body.BodyIndex(store)
+    monkeypatch.setattr(body, "extract_dotnet_timestamp", lambda _: display)
+    monkeypatch.setattr(body, "decode_rich_message_times", lambda *_: MessageTimes(display, display))
+    first, second = "<fixture@example.test>", "<other@example.test>"
+    monkeypatch.setattr(body, "message_id_candidates", lambda _: frozenset({first, second}))
+
+    result = index.get_timed_referenced_slot_body(42, display, None, preview, None, corroborated_ids=frozenset({first}))
+    assert (result.source, result.source_offset) == ("sync_display_referenced_slot", 4096)
+    assert index.get_timed_referenced_slot_body(42, display, None, preview, second, corroborated_ids=frozenset({first})) is None
+    assert index.get_timed_referenced_slot_body(42, display, None, preview, None, corroborated_ids=frozenset({first, second})) is None
+    assert index.get_timed_referenced_slot_body(
+        42, display, MessageTimes(display.replace(hour=10), display), preview, None, corroborated_ids=frozenset({first}),
+    ) is None
