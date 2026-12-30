@@ -8056,3 +8056,13 @@ the same account root. The decoded source is not an exact prefix of its
 peer, and the pair yielded no shared Internet Message-ID candidate.
 The peer has no closed HTML. The common envelope and local ID identify a
 comparison candidate, while its message identity remains unverified.
+
+### Complete targets without closed mail bodies
+
+The archive contained 18 effective preview-only messages. Seventeen
+had body-record references resolving to one complete physical target
+each. All 17 targets were readable in the copied profile, and five
+contained the canonical Message-ID. None contained uniquely closed HTML.
+The remaining message had no body-record reference. A complete target
+can therefore support physical inventory coverage while leaving the mail
+body incomplete.
