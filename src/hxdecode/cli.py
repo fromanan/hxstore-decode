@@ -885,7 +885,9 @@ def category_pair_delta(before: str, after: str) -> None:
 @click.option("--sync-categories", is_flag=True, help="Count category fields in typed local sync documents.")
 @click.option("--binary-categories", is_flag=True, help="Count catalog ID words and pairs in decoded records.")
 @click.option("--blob-copies", is_flag=True, help="Compare incomplete blob prefixes against complete physical copies.")
-def audit(path: str | None, objects: bool, sync_categories: bool, binary_categories: bool, blob_copies: bool) -> None:
+@click.option("--category-mailbox-context", is_flag=True, help="Count initialization mailbox GUID evidence on category candidates.")
+def audit(path: str | None, objects: bool, sync_categories: bool, binary_categories: bool, blob_copies: bool,
+          category_mailbox_context: bool) -> None:
     """Print aggregate decode counts without displaying mailbox contents."""
     with _open_store(path) as store:
         totals: Counter[str] = Counter()
@@ -980,6 +982,11 @@ def audit(path: str | None, objects: bool, sync_categories: bool, binary_categor
 
             for label, count in sorted(audit_incomplete_blob_copies(store).items()):
                 click.echo(f"blob_copy_{label}: {count}")
+        if category_mailbox_context:
+            from hxdecode.mixed_chain_export import audit_category_mailbox_context
+
+            for label, count in sorted(audit_category_mailbox_context(store).items()):
+                click.echo(f"category_mailbox_{label}: {count}")
         if binary_categories:
             from hxdecode.blob import decode_prefix_one_record_id, decode_repeated_blob_record_id
             from hxdecode.omc_categories import audit_omc_category_tokens, read_omc_category_catalogs

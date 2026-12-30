@@ -1,6 +1,6 @@
 """Export reciprocal mixed-record links without assigning object semantics."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 import struct
 
 from hxdecode.blob import decode_prefix_six_catalog_id, iter_blob_decodes, iter_root_scoped_reference_pairs
@@ -11,8 +11,10 @@ from hxdecode.mixed import (
 )
 from hxdecode.omc_categories import (
     decode_hxstore_category_catalog_reference, decode_hxstore_category_pair_mailbox_guid,
-    iter_hxstore_category_catalog_entries, iter_omc_category_id_pairs,
+    iter_hxstore_category_catalog_entries, iter_omc_category_id_pairs, read_omc_category_catalogs,
 )
+
+from hxdecode.sync_folders import sync_mailbox_guid_owners
 
 
 _PARENT_TYPES = {0x02BD: 0x02A5, 0x0288: 0x02A5, 0x02A9: 0x02A8}
@@ -122,3 +124,29 @@ def _category_pairs(kind, offset, payload, categories):
             "in_catalog_entry": (category_id, pair_offset) in catalog_pairs,
             "has_mailbox_guid": decode_hxstore_category_pair_mailbox_guid(payload, pair_offset) is not None,
         }
+
+def audit_category_mailbox_context(store):
+    """Count exact framed and literal initialization GUID witnesses separately."""
+    profile = store.path.parent
+    owners = sync_mailbox_guid_owners(profile)
+    categories = tuple(entry for _, entry in read_omc_category_catalogs(profile))
+    tokens = {guid: (guid.encode(), guid.encode("utf-16le")) for guid in owners}
+    counts = Counter()
+    for label, ambiguous in (("unique", False), ("ambiguous", True)):
+        counts[f"{label}_initialize_guids"] = sum((len(accounts) > 1) == ambiguous for accounts in owners.values())
+        counts[f"{label}_literal_sources"] = 0
+        counts[f"{label}_framed_sources"] = 0
+    counts["category_pair_sources"] = 0
+    if not categories:
+        return counts
+    for _, _, _, payload in _physical_payloads(store):
+        pairs = list(iter_omc_category_id_pairs(payload, categories))
+        if not pairs:
+            continue
+        counts["category_pair_sources"] += 1
+        framed = {decode_hxstore_category_pair_mailbox_guid(payload, at) for _, at in pairs}
+        for label, ambiguous in (("unique", False), ("ambiguous", True)):
+            relevant = [guid for guid, accounts in owners.items() if (len(accounts) > 1) == ambiguous]
+            counts[f"{label}_literal_sources"] += any(token in payload for guid in relevant for token in tokens[guid])
+            counts[f"{label}_framed_sources"] += any(guid in framed for guid in relevant)
+    return counts

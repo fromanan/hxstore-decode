@@ -65,8 +65,8 @@ def read_response(path, *, document_type="response"):
     return root if tag(root) == document_type else None
 
 
-def iter_sync_mailbox_guids(profile: Path):
-    """Read unambiguous mailbox GUID to account links from successful initialization."""
+def sync_mailbox_guid_owners(profile: Path) -> dict[str, set[str]]:
+    """Read all observed mailbox GUID owners from successful initialization."""
     accounts = defaultdict(set)
     for path in (profile / "Osa").rglob("*.Initialize.*.res.xmlgz"):
         root = read_response(path)
@@ -83,7 +83,12 @@ def iter_sync_mailbox_guids(profile: Path):
         guid = network_id(values[0].strip()) if len(values) == 1 else None
         if guid:
             accounts[guid].add(account)
-    for guid, owners in sorted(accounts.items()):
+    return dict(accounts)
+
+
+def iter_sync_mailbox_guids(profile: Path):
+    """Read unambiguous mailbox GUID to account links from successful initialization."""
+    for guid, owners in sorted(sync_mailbox_guid_owners(profile).items()):
         if len(owners) == 1:
             yield guid, next(iter(owners))
 

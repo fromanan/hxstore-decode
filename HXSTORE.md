@@ -7930,3 +7930,13 @@ The synthetic fixture covers relocation, duplicate copies, addition
 and removal. A changed pair on its own still does not establish
 message ownership. Controlled captures need an independently known
 item and observed category action before making that inference.
+
+`hxdecode audit --category-mailbox-context` counts initialization GUID
+witnesses on category-pair records and distinguishes literal matches
+from validated mailbox framing. In a copied profile, successful
+initializations associated one mailbox GUID with two distinct
+observed account IDs. Of 50 pair-bearing sources, 26 contained that
+GUID literally and zero contained it in the validated category-pair
+mailbox frame. No initialization GUID had a unique owner in this
+snapshot. The diagnostic preserves the ambiguity while the account
+resolver continues requiring a single owner.

@@ -103,3 +103,23 @@ def test_category_folder_frames_require_unambiguous_typed_folder(monkeypatch):
     }
     struct.pack_into("<I", folder, 48, 43)
     assert len(list(export.iter_mixed_chain_member_links(None, categories=(1,), include_category_folders=True))) == 1
+
+
+def test_category_mailbox_audit_keeps_ambiguous_literal_separate_from_framed(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from hxdecode.omc_categories import OmcCategory
+
+    guid = "12345678-1234-1234-1234-123456789012"
+    category = OmcCategory("1234567890123456", "Fixture", 1)
+    identity = int(category.category_id, 16)
+    pair = identity.to_bytes(8, "little") + bytes(36) + identity.to_bytes(8, "big")
+    payload = pair + guid.encode("utf-16-le")
+    monkeypatch.setattr(export, "sync_mailbox_guid_owners", lambda _: {guid: {"a", "b"}})
+    monkeypatch.setattr(export, "read_omc_category_catalogs", lambda _: [(None, category)])
+    monkeypatch.setattr(export, "_physical_payloads", lambda _: iter([("blob", 512, 17, payload)]))
+    counts = export.audit_category_mailbox_context(SimpleNamespace(path=tmp_path / "HxStore.hxd"))
+    assert counts["ambiguous_initialize_guids"] == 1
+    assert counts["unique_initialize_guids"] == 0
+    assert counts["category_pair_sources"] == counts["ambiguous_literal_sources"] == 1
+    assert counts["ambiguous_framed_sources"] == 0
