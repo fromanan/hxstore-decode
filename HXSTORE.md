@@ -7879,3 +7879,13 @@ layout when it repeats the expected body ID and passes the same primary
 Message-ID and display-clock checks. A copied-profile replay exported
 949 member bodies, comprising 744 blobs and 205 slots. The original
 primary-pointer export still requires its existing ID layout.
+
+The compact-batch viewer links a member to a canonical message only
+when its exact body offset and Internet Message-ID agree with one cached
+message. For members without that link, the archive compares sync
+headers by exact Internet Message-ID and display time. If several
+items match, one must independently agree with the decoded member's
+sanitized body through an existing retained body. A unique item without
+a retained body can use the recovered member body. A retained
+disagreement precludes that fallback. This preserves separate accounts
+and does not infer a category assignment from any body match.
