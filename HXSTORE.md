@@ -8080,5 +8080,5 @@ The later archive had 19 effective preview-only messages. In all 18
 cases with a complete physical record under the body-source ID, that
 record was the message's own physical source. The body index records
 the preview's originating record under `body_source_record_id`, so this
-field does not establish a separate body target. No other canonical
-complete-HTML message shared any of the 19 observed primary Message-IDs.
+field does not establish a separate body target. Six of the 19 had a known primary Message-ID. None of those IDs matched
+another canonical message with complete HTML.
