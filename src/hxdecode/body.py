@@ -235,7 +235,7 @@ def extract_body_preview(utf16_strings: list[str], format_type: int) -> str:
         remaining = after[pos:]
         if remaining:
             preview = remaining[0]
-            if format_type in (0x104F5, 0x108F1) and preview == extract_email_fields(utf16_strings, format_type)[2]:
+            if format_type in (0x104F5, 0x104FD, 0x108F1) and preview == extract_email_fields(utf16_strings, format_type)[2]:
                 return ""
             return preview
 

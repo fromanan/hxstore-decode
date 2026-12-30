@@ -277,6 +277,7 @@ def test_subject_placeholder_is_not_body_preview_in_compact_slot_formats():
 
     strings = ["IPM.Note", "Example subject", "Example subject", "sender@example.test"]
     assert extract_body_preview(strings, 0x104F5) == ""
+    assert extract_body_preview(strings, 0x104FD) == ""
     assert extract_body_preview(strings, 0x108F1) == ""
     assert extract_body_preview(strings, 0x10013) == "Example subject"
 

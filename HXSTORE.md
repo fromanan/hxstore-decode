@@ -8066,3 +8066,11 @@ contained the canonical Message-ID. None contained uniquely closed HTML.
 The remaining message had no body-record reference. A complete target
 can therefore support physical inventory coverage while leaving the mail
 body incomplete.
+
+A subsequent copied-store replay inspected 18 referenced preview targets.
+Each contained the archived excerpt as an exact normalized string. None
+contained a longer matching string, recognizable paragraph or document
+HTML, or an RTF marker. One compact 0x104FD target exposed the subject
+as the same fallback string. The decoder now applies the existing compact
+subject-field guard to 0x104FD, leaving that message's body unavailable
+while preserving its subject.
