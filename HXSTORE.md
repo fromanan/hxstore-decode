@@ -8348,3 +8348,11 @@ Neither blob passed the prefix-five meeting identity decoder. The native
 archive exposes these indirect physical relationships in
 `hxstore_102f0_folder_section_targets`. The view excludes conflicting
 section pairs and physical targets with multiple complete copies.
+
+A second replay identified the paired blobs as prefix two and prefix
+four. Each has one Internet Message-ID and two decoded clocks that
+match exactly one header-only sync item in the reference root's
+observed account. Both blobs independently corroborate the section's
+local folder. Neither source slot nor paired blob carries a category
+pair. These are candidates for a separately scoped body recovery path
+that can retain the existing sync item and folder identities.
