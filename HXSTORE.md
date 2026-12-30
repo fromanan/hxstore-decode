@@ -8146,3 +8146,13 @@ Message-IDs. Five IDs occurred across 15 decoded physical sources,
 and none of those sources carried a literal Reply-To header or element
 in ASCII or UTF-16LE. No other observed sync item with the same
 Message-ID and display time supplied a visible Reply-To address.
+
+A retained-header preflight found three previously unclassified
+attachments whose full payloads were valid multiline UTF-8 text.
+The archive can now preserve a generic plain-text media type for these
+files. Original filenames are still unavailable. In the same snapshot,
+all seven verified names shared the extension of their retained storage
+paths, but none matched the storage basename. All 235 unclassified
+compound-document payloads had an `.xlsx` storage suffix. This suffix
+is recorded in the path and is insufficient to verify the payload's
+specific subtype or original name.
