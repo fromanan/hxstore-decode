@@ -7981,3 +7981,9 @@ sync header at that exact display time. It preserves the evidence as
 disagreements and incomplete physical candidate sets remain unresolved.
 The sync identity identifies a message ID, while account-item and folder
 links still require the archive's separate matching checks.
+
+A read-only replay over 20 previously unmatched members recovered 13
+bodies with this identity rule. Five other members had complete physical
+pairs whose bracketed clocks disagreed with the compact entries. Scanning
+all bracketed clocks on both records found no alternate agreement. The
+remaining two lacked a complete pair under the physical-copy checks.
