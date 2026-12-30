@@ -8330,3 +8330,21 @@ complete target has the same known type. It still exposes a unique
 source address only for a single complete target. A null or conflicting
 type on any complete target suppresses the agreed type. This preserves
 the folder classification without selecting one physical revision.
+
+### Indexed and paired targets for absent 0x102F0 references
+
+A copied-profile replay checked 43 distinct IDs from 48 references
+without complete direct targets. None appeared as a target record ID in
+ordinary Cola nodes, admissible level-zero tails, or the fixed-stride
+prefix-one index entries. The same IDs had no physical inventory
+record, root-scoped typed folder, folder alias, compact header/body
+reference, or canonical mail pointer.
+
+Two IDs appeared as the tag 213 field of independent decoded
+`0x011A/0x00D7` folder sections under the same root. Each had one
+unambiguous tag 212 counterpart with a unique complete physical blob.
+Both sections named a typed folder and both blobs contained closed HTML.
+Neither blob passed the prefix-five meeting identity decoder. The native
+archive exposes these indirect physical relationships in
+`hxstore_102f0_folder_section_targets`. The view excludes conflicting
+section pairs and physical targets with multiple complete copies.
