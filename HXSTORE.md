@@ -7889,3 +7889,18 @@ sanitized body through an existing retained body. A unique item without
 a retained body can use the recovered member body. A retained
 disagreement precludes that fallback. This preserves separate accounts
 and does not infer a category assignment from any body match.
+
+### Folder bridges from verified compact members
+
+A batch's local folder can be corroborated independently through members
+whose exact physical body and Message-ID link to canonical messages
+with observed immutable item and folder IDs. The archive requires at
+least two distinct agreeing items, a typed local folder, an observed
+remote folder, and no conflicting root or folder bridge. A live-archive
+preflight found four qualifying folders with 842 supporting items.
+A fifth folder with one item remains unverified. The verified bridges
+are stored in `hxstore_compact_member_folder_bridges`.
+
+Sixteen category-candidate reference frames pointed into those four
+local folders. The bridges identify folder context for those frames.
+They do not identify which messages have a category.
