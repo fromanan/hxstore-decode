@@ -7860,3 +7860,15 @@ root and folder across members. The enclosing record must lack its own
 message identity and body evidence. The individual member records and
 their observed links remain queryable. This classification does not
 resolve individual member bodies or sync identities.
+
+Compact member body export requires unique complete physical header
+and body copies, a repeated alternate body ID in the typed header, an
+exact primary Internet Message-ID in both payloads, and agreement on
+the compact entry's display clock. A broad copied-profile comparison
+found 950 matches by persisted inventory offsets. The production
+exporter revalidated 577 with its stricter unique-copy and raw-ID
+checks, including 372 blob bodies and 205 slot bodies. The archive
+retains sanitized HTML and both physical source offsets in
+`hxstore_compact_member_bodies`. The enclosing batch's folder is not
+used for placement. These witnesses do not create additional
+canonical rows or supply category assignments.

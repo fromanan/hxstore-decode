@@ -5,7 +5,9 @@ from collections import defaultdict
 from hxdecode.blob import (
     decode_prefix_one_record_id, decode_repeated_blob_record_id, iter_blob_decodes, read_indexed_blob_payload,
 )
-from hxdecode.blob_body import decode_blob_body_reference, decode_local_mail_message_id, decode_rich_blob_record_id
+from hxdecode.blob_body import (
+    decode_blob_body_reference, decode_local_mail_message_id, decode_repeated_body_reference, decode_rich_blob_record_id,
+)
 from hxdecode.blob_mail import decode_blob_header
 from hxdecode.body import extract_unique_closed_html
 from hxdecode.constants import PAGE_SIZE, SLOT_SIZE
@@ -15,7 +17,7 @@ from hxdecode.folder import decode_message_folder_reference
 from hxdecode.mixed import decode_mixed_header, decode_mixed_message_times
 
 
-def iter_compact_copy_evidence(store, entries, slot_targets):
+def iter_compact_copy_evidence(store, entries, slot_targets, *, include_member_bodies=False):
     relevant = {ref for entry in entries for ref in (entry["header_record_ref"], entry["body_record_ref"]) if ref}
     if not relevant:
         return
@@ -34,54 +36,73 @@ def iter_compact_copy_evidence(store, entries, slot_targets):
         if ident in relevant:
             blobs[ident].add((blob.offset, blob.compressed_size))
     for entry in entries:
-        if evidence := _decode_compact_copy(store, entry, slots, blobs):
-            yield evidence
+        yield from _decode_compact_copy(store, entry, slots, blobs, include_member_bodies)
 
 
-def _decode_compact_copy(store, entry, slots, blobs):
+def _read_unique_copy(store, identity, slots, blobs):
+    if not slots[identity] and len(blobs[identity]) == 1:
+        offset, compressed = next(iter(blobs[identity]))
+        payload = read_indexed_blob_payload(store, offset, compressed + 40)
+        return ("blob", offset, payload) if payload else None
+    if blobs[identity] or len(slots[identity]) != 1:
+        return None
+    offset = next(iter(slots[identity]))
+    page, within = divmod(offset, PAGE_SIZE)
+    slot = store.read_record(page, within // SLOT_SIZE)
+    if slot is None:
+        return None
+    ident, payload, status = decode_store_record(store, slot)
+    if ident == identity and status in ("declared_length", "recovered_slot_tail"):
+        return "record_slot", offset, payload
+    return None
+
+
+def _decode_compact_copy(store, entry, slots, blobs, include_member_bodies):
     header_id, body_id = entry["header_record_ref"], entry["body_record_ref"]
-    if not header_id or not body_id or slots[body_id] or len(blobs[body_id]) != 1:
-        return None
-    body_offset, compressed = next(iter(blobs[body_id]))
-    if not slots[header_id] and len(blobs[header_id]) == 1:
-        header_kind = "blob"
-        header_offset, compressed_header = next(iter(blobs[header_id]))
-        header = read_indexed_blob_payload(store, header_offset, compressed_header + 40)
-    elif not blobs[header_id] and len(slots[header_id]) == 1:
-        header_kind = "record_slot"
-        header_offset = next(iter(slots[header_id]))
-        page, within = divmod(header_offset, PAGE_SIZE)
-        slot = store.read_record(page, within // SLOT_SIZE)
-        if slot is None:
-            return None
-        ident, header, status = decode_store_record(store, slot)
-        if ident != header_id or status not in ("declared_length", "recovered_slot_tail"):
-            return None
-    else:
-        return None
-    envelope = decode_mixed_header(header_id, header) if header else None
+    if not header_id or not body_id or header_id == body_id:
+        return
+    if not include_member_bodies and (slots[body_id] or len(blobs[body_id]) != 1):
+        return
+
+    header_copy = _read_unique_copy(store, header_id, slots, blobs)
+    body_copy = _read_unique_copy(store, body_id, slots, blobs)
+    if header_copy is None or body_copy is None:
+        return
+    header_kind, header_offset, header = header_copy
+    body_kind, body_offset, body = body_copy
+    envelope = decode_mixed_header(header_id, header)
     if not envelope or envelope.object_name != "message_header" or header_offset == body_offset:
-        return None
-    body = read_indexed_blob_payload(store, body_offset, compressed + 40)
-    if not body or decode_repeated_blob_record_id(body) != body_id or decode_blob_body_reference(header_id, header) != body_id:
-        return None
-    folder = decode_message_folder_reference(header_id, header)
-    times = decode_mixed_message_times(header_id, header)
-    if (not folder or folder[:2] != (entry["account_root_id"], entry["local_folder_id"])
-            or not times or not times.sent_at or not times.received_at):
-        return None
-    clock, body_clock = extract_dotnet_timestamp(header), extract_dotnet_timestamp(body)
-    if not clock or clock != body_clock or clock.isoformat() != entry["timestamp_utc"]:
-        return None
+        return
+    if body_kind == "blob" and decode_repeated_blob_record_id(body) != body_id:
+        return
+    primary_ref = decode_blob_body_reference(header_id, header) == body_id
+    repeated_ref = include_member_bodies and decode_repeated_body_reference(header_id, header) == body_id
+    if not primary_ref and not repeated_ref:
+        return
+    clock = extract_dotnet_timestamp(header)
+    if not clock or clock != extract_dotnet_timestamp(body) or clock.isoformat() != entry["timestamp_utc"]:
+        return
     primary = decode_local_mail_message_id(extract_utf16le_strings(header), allow_adjacent_pair=True)
     if not primary or primary != decode_local_mail_message_id(extract_utf16le_strings(body), allow_adjacent_pair=True):
-        return None
+        return
     html = extract_unique_closed_html(body)
     if not html:
-        return None
-    return {
-        "kind": "compact_message_copy", "source_offset": entry["source_offset"], "entry_offset": entry["entry_offset"],
+        return
+
+    evidence = {
+        "source_offset": entry["source_offset"], "entry_offset": entry["entry_offset"],
         "header_source_kind": header_kind, "header_offset": header_offset, "body_offset": body_offset,
-        "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
         "primary_message_id": primary, "formatted_html": html,
     }
+    if repeated_ref:
+        yield {"kind": "compact_member_body", **evidence, "body_source_kind": body_kind}
+    if not primary_ref or body_kind != "blob":
+        return
+    folder = decode_message_folder_reference(header_id, header)
+    times = decode_mixed_message_times(header_id, header)
+    if (folder and folder[:2] == (entry["account_root_id"], entry["local_folder_id"])
+            and times and times.sent_at and times.received_at):
+        yield {
+            "kind": "compact_message_copy", **evidence,
+            "sent_at": times.sent_at.isoformat(), "received_at": times.received_at.isoformat(),
+        }

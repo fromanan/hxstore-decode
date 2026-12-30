@@ -1,0 +1,38 @@
+from datetime import datetime, timezone
+from struct import pack_into
+
+from hxdecode import compact_export
+
+
+def test_repeated_compact_body_requires_identity_and_matching_display_clock(monkeypatch):
+    header = bytearray(360)
+    pack_into("<IIHHI", header, 8, 1, len(header) - 8, 6, 0x0570, 17)
+    pack_into("<H", header, 44, 0x00BF)
+    pack_into("<I", header, 48, 42)
+    for offset in (334, 354):
+        pack_into("<I", header, offset, 57)
+    body = b"<html><body>Fixture body</body></html>"
+    records = {
+        17: ("record_slot", 512, bytes(header)),
+        57: ("record_slot", 1024, body),
+    }
+    display = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(compact_export, "_read_unique_copy", lambda store, identity, slots, blobs: records.get(identity))
+    monkeypatch.setattr(compact_export, "extract_dotnet_timestamp", lambda _: display)
+    monkeypatch.setattr(compact_export, "decode_local_mail_message_id", lambda *_, **__: "<fixture@example.test>")
+    entry = {
+        "source_offset": 4096, "entry_offset": 0, "header_record_ref": 17,
+        "body_record_ref": 57, "timestamp_utc": display.isoformat(),
+    }
+    assert list(compact_export._decode_compact_copy(None, entry, {57: {1024}}, {}, False)) == []
+    witness, = compact_export._decode_compact_copy(None, entry, {}, {}, True)
+    assert witness["kind"] == "compact_member_body"
+    assert witness["body_source_kind"] == "record_slot"
+    assert witness["body_offset"] == 1024
+
+    entry["timestamp_utc"] = display.replace(day=2).isoformat()
+    assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True)) == []
+    entry["timestamp_utc"] = display.isoformat()
+    pack_into("<I", header, 354, 59)
+    records[17] = ("record_slot", 512, bytes(header))
+    assert list(compact_export._decode_compact_copy(None, entry, {}, {}, True)) == []

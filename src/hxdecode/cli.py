@@ -387,7 +387,8 @@ def inline_witness_jsonl(path: str) -> None:
 @cli.command("mail-jsonl")
 @click.option("--path", type=click.Path(), required=True)
 @click.option("--include-inventory", is_flag=True, help="Include counts-only physical decoding metadata.")
-def mail_jsonl(path: str, include_inventory: bool) -> None:
+@click.option("--include-compact-members", is_flag=True, help="Include verified compact member bodies.")
+def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool) -> None:
     """Stream decoded slot-mail metadata and recoverable bodies as JSON lines."""
     from collections import defaultdict
     from dataclasses import asdict
@@ -801,7 +802,9 @@ def mail_jsonl(path: str, include_inventory: bool) -> None:
             click.echo(json.dumps(evidence))
         for evidence in iter_overlap_body_evidence(store, sync, slot_targets, include_inventory=include_inventory):
             click.echo(json.dumps(evidence))
-        for evidence in iter_compact_copy_evidence(store, compact_entries, slot_targets):
+        for evidence in iter_compact_copy_evidence(
+            store, compact_entries, slot_targets, include_member_bodies=include_compact_members,
+        ):
             click.echo(json.dumps(evidence))
         click.echo(json.dumps({"kind": "complete", "count": count}))
 
