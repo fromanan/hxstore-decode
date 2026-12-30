@@ -8060,8 +8060,8 @@ comparison candidate, while its message identity remains unverified.
 ### Complete targets without closed mail bodies
 
 The archive contained 18 effective preview-only messages. Seventeen
-had body-record references resolving to one complete physical target
-each. All 17 targets were readable in the copied profile, and five
+had a populated `body_source_record_id` resolving to one complete
+physical record each. All 17 records were readable in the copied profile, and five
 contained the canonical Message-ID. None contained uniquely closed HTML.
 The remaining message had no body-record reference. A complete target
 can therefore support physical inventory coverage while leaving the mail
@@ -8074,3 +8074,11 @@ HTML, or an RTF marker. One compact 0x104FD target exposed the subject
 as the same fallback string. The decoder now applies the existing compact
 subject-field guard to 0x104FD, leaving that message's body unavailable
 while preserving its subject.
+
+
+The later archive had 19 effective preview-only messages. In all 18
+cases with a complete physical record under the body-source ID, that
+record was the message's own physical source. The body index records
+the preview's originating record under `body_source_record_id`, so this
+field does not establish a separate body target. No other canonical
+complete-HTML message shared any of the 19 observed primary Message-IDs.
