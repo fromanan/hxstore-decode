@@ -8122,3 +8122,9 @@ multiple items confirms the candidate's folder. It rejects duplicate
 claims to the same item. Replaying the placement rules on a temporary
 copy of the archive resolved both recovered bodies to distinct items
 under the single corroborated account.
+
+Both recovered items need folder bridges derived from verified compact
+members. The C# importer resolves those bridges before evaluating
+body-derived item placement, then rebuilds canonical aliases for any
+new links. Withholding the compact bridges in a temporary archive
+produced zero placements; restoring them produced two.
