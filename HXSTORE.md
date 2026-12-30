@@ -8302,3 +8302,18 @@ A copied-profile replay found 87 complete references with bridged roots
 and one partial reference with a bridged root. The complete references
 supplied 27 corroborated canonical message links. The partial reference
 had no decoded physical target in that snapshot.
+
+Four category-pair observations in two `0x102F0` slots overlap the
+native reference coverage. Both slots identify the same unique complete
+physical target. Its typed header is `0x004D` (folder), it has no canonical
+mail record under that local ID, and it does not match a catalog-reference
+target. The category ID has no catalog match in the root's bridged account
+and matches a catalog in another account for all four observations.
+The folder target does not supply message category ownership.
+
+The native reference view exposes the physical source kind, offset and
+object type only for a unique complete target. The observed distribution
+was 39 unique message-header targets, two unique folder targets, three
+references with multiple complete targets, and 48 with no complete target.
+The canonical message view continues to require a unique message-header
+target and the independently corroborated account.
