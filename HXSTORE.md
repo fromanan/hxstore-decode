@@ -7781,3 +7781,16 @@ view records generic compound-document and ZIP signatures for still
 untyped downloads. The preflight found 233 compound files, one ZIP
 container, and four remaining files without either signature. Container
 signatures do not establish a specific document subtype or filename.
+
+### Filenames next to verified header attachment paths
+
+An attachment witness request can include `include_filename`. The
+decoder first requires the existing message ID, exact attachment ID and
+cache-path framing, and unique physical blob. It then requires a single
+UTF-16 filename immediately before the path, with its terminator at the
+path boundary and a suffix matching the cache file. The filename must
+differ from the cache basename. A copied-profile check recovered a
+filename for all 14 previously verified header attachment witnesses.
+The C# archive stores provenance in `hxstore_header_attachment_names`
+and retains the name across refreshes when account, item, attachment,
+path and file bytes still agree.

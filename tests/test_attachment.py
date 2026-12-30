@@ -503,3 +503,14 @@ def test_rich_slot_filename_requires_an_exact_field_and_matching_extension():
     assert corroborate_rich_slot_attachment_descriptor(bytes(payload), relative_path, identifier, size) == (
         media, None,
     )
+
+
+def test_adjacent_attachment_filename_requires_unique_path_proximity():
+    from hxdecode.attachment import decode_adjacent_attachment_filename
+
+    path = "Files/42/cache.pdf"
+    record = "Report.pdf\0~/Files/42/cache.pdf\0".encode("utf-16-le")
+    assert decode_adjacent_attachment_filename(record, path) == "Report.pdf"
+    assert decode_adjacent_attachment_filename(record + "Other.pdf\0~/Files/42/cache.pdf\0".encode("utf-16-le"), path) is None
+    assert decode_adjacent_attachment_filename("Report.txt\0~/Files/42/cache.pdf\0".encode("utf-16-le"), path) is None
+    assert decode_adjacent_attachment_filename("Report.pdf\0\0~/Files/42/cache.pdf\0".encode("utf-16-le"), path) is None

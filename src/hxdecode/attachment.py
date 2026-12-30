@@ -528,6 +528,28 @@ def corroborate_rich_slot_attachment_media_type(
     return result[0] if result else None
 
 
+def decode_adjacent_attachment_filename(payload: bytes, relative_path: str) -> str | None:
+    """Read a unique filename directly before a verified attachment path."""
+    suffix = Path(relative_path).suffix.casefold()
+    if not suffix:
+        return None
+    path = ("~/" + relative_path + "\0").encode("utf-16-le")
+    names = set()
+    for match in re.finditer(re.escape(path), payload):
+        end = match.start()
+        prefix = payload[max(0, end - 520):end]
+        fields = extract_utf16le_strings(prefix)
+        if not fields:
+            continue
+        name = fields[-1]
+        if (len(name) <= 255 and "/" not in name and chr(92) not in name
+                and name.casefold() != Path(relative_path).name.casefold()
+                and Path(name).suffix.casefold() == suffix
+                and prefix.endswith((name + "\0").encode("utf-16-le"))):
+            names.add(name)
+    return next(iter(names)) if len(names) == 1 else None
+
+
 def corroborate_rich_slot_attachment_descriptor(
     payload: bytes, relative_path: str, identifier: bytes, download_size: int,
 ) -> tuple[str, str | None] | None:

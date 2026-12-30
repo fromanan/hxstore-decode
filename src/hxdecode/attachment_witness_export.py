@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from hxdecode.attachment import (
     corroborate_rich_body_attachment_id, corroborate_rich_slot_attachment_descriptor, corroborate_short_attachment_id,
+    decode_adjacent_attachment_filename,
 )
 from hxdecode.blob import iter_blob_decodes
 from hxdecode.blob_body import message_id_candidates
@@ -65,11 +66,16 @@ def iter_attachment_witnesses(store, requests):
                         continue
                     layout = corroborate_rich_body_attachment_id(blob.payload, request["relative_path"], identifier)
                     if layout is not None:
-                        header_matches[request["id"]].append((blob.offset, layout))
+                        filename = (decode_adjacent_attachment_filename(blob.payload, request["relative_path"])
+                                    if request.get("include_filename") else None)
+                        header_matches[request["id"]].append((blob.offset, layout, filename))
     for request_id, witnesses in header_matches.items():
         if len(witnesses) == 1:
-            offset, layout = witnesses[0]
-            yield {"id": request_id, "source_offset": offset, "layout": layout}
+            offset, layout, filename = witnesses[0]
+            witness = {"id": request_id, "source_offset": offset, "layout": layout}
+            if filename is not None:
+                witness["filename"] = filename
+            yield witness
         elif request_id in report_ambiguity:
             yield {"id": request_id, "layout": "ambiguous"}
     for slot in store.iter_data_records():
