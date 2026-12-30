@@ -8236,3 +8236,33 @@ The exporter can emit subject evidence for this bounded layout. The
 archive still joins on the Internet Message-ID, network ID, folder pointer
 and both clocks before applying it. The physical record remains a length
 mismatch because the missing bytes were never decoded.
+
+### Account scope of category candidates after folder bridging
+
+A read-only audit of the published archive found 100 category ID pairs
+across 64 physical sources. Six pairs belonged to one catalog source.
+The other 94 pairs represented three distinct category IDs across 63
+complete sources. All 94 matched category IDs in both the local OMC
+catalog and the sync catalog when compared without account scope.
+
+Of the 63 non-catalog sources, 21 had one corroborated folder, 12 had
+three corroborated folders within one account, and 30 had no corroborated
+folder. For the 45 pairs on sources with corroborated folder accounts,
+every category ID matched a catalog entry from a different account and
+zero matched an entry from the corroborated folder account. This
+comparison uses exact decoded IDs and confirmed sync-folder bridges.
+Multiple folders within an account do not establish which folder owns
+the category pair.
+
+No non-catalog source matched a canonical or noncanonical mail source
+offset, a canonical slot or blob body offset, a metadata reference to a
+canonical local record ID, or a mixed-chain child with a canonical local
+record ID. Three catalog references shared a typed root with zero
+canonical messages and zero verified folder bridges. Sync category
+field coverage found zero category fields in 5,635 mail and 212 mail-action
+documents. The calendar control had category fields in 175 of 650
+documents and 1,102 persisted category links.
+
+The cross-account difference makes a catalog ID alone insufficient to
+assign these pairs to messages. A message-level link requires independent
+mail ownership and category evidence for the same account.
