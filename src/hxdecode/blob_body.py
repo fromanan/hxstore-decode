@@ -130,19 +130,9 @@ def decode_prefix_two_mail_subject(
     pos = fields.index(message_id)
     if pos < 7 or pos + 3 >= len(fields):
         return None
-    if fields[pos - 1] == "IPM.Note":
-        sender_repeat = pos - 3
-        if (not network_id or fields[:1] != ["IPM.Note"] or fields[2:3] != [network_id]
-                or fields.count(network_id) != 1 or fields.count("IPM.Note") != 2
-                or sender_repeat < 6 or sender_repeat % 2 != 0
-                or fields[4:6] != fields[sender_repeat:pos - 1]
-                or not all(_ENVELOPE_ADDRESS.fullmatch(fields[index]) for index in range(4, sender_repeat, 2))
-                or fields[pos + 2] in (network_id, *fields[4:6])):
-            return None
-        envelope = ("\0".join(fields[sender_repeat:pos + 4]) + "\0").encode("utf-16le")
-        if envelope not in payload:
-            return None
-        return _decode_contiguous_prefix_two_title(payload, fields, pos)
+    padded = _decode_prefix_two_padded_title(payload, fields, pos, network_id)
+    if padded is not None:
+        return padded
     if not _ENVELOPE_ADDRESS.fullmatch(fields[pos - 7]):
         if not network_id or fields.count(network_id) != 1:
             return None
@@ -157,6 +147,24 @@ def decode_prefix_two_mail_subject(
         if not (leading_mail_layout or later_mail_layout):
             return None
     return _decode_contiguous_prefix_two_title(payload, fields, pos)
+
+
+def _decode_prefix_two_padded_title(
+    payload: bytes, fields: list[str], pos: int, network_id: str | None,
+) -> str | None:
+    """Verify a repeated title whose two UTF-16 fields carry matching space padding."""
+    sender_repeat = pos - 3
+    subject = fields[pos + 2]
+    if (not network_id or fields[:1] != ["IPM.Note"] or fields[2:3] != [network_id]
+            or fields.count(network_id) != 1 or fields.count("IPM.Note") != 2
+            or fields[pos - 1] != "IPM.Note" or sender_repeat < 6 or sender_repeat % 2 != 0
+            or fields[4:6] != fields[sender_repeat:pos - 1]
+            or not all(_ENVELOPE_ADDRESS.fullmatch(fields[index]) for index in range(4, sender_repeat, 2))
+            or not subject.strip() or subject != fields[pos + 3]
+            or subject in (network_id, *fields[4:6]) or message_id_candidates([subject])):
+        return None
+    envelope = ("\0".join([*fields[sender_repeat:pos + 2], subject + "   ", subject + "   "]) + "\0")
+    return subject if envelope.encode("utf-16le") in payload else None
 
 
 def decode_prefix_two_dual_id_subject(

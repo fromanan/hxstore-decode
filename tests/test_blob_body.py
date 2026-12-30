@@ -559,7 +559,7 @@ def test_prefix_two_subject_after_repeated_sender_and_mail_class():
         "IPM.Note", "Normal", network_id, "Metadata",
         "sender@example.test", "Fixture Sender", "recipient@example.test", "Fixture Recipient",
         "sender@example.test", "Fixture Sender", "IPM.Note", identity,
-        "Short preview", "Verified title", "Verified title",
+        "Short preview", "Verified title   ", "Verified title   ",
     ]
 
     def decode(values, corroborated_network=network_id):
@@ -570,3 +570,4 @@ def test_prefix_two_subject_after_repeated_sender_and_mail_class():
     assert decode(fields, "different") is None
     assert decode([*fields[:8], "other@example.test", *fields[9:]]) is None
     assert decode([*fields[:-1], "A different title"]) is None
+    assert decode([*fields[:-1], "Verified title  "]) is None
