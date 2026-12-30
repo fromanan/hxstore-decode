@@ -7995,3 +7995,11 @@ at the compact entry's exact display time, with no competing shared ID at
 that time. The decoder recovered all five with `physical_id_sync_display`
 provenance. This path requires a unique physical pair and does not emit
 evidence for the older primary-pointer alias path.
+
+The two remaining bodies both have a complete header. One has a
+truncated slot with closed HTML, a corroborated repeated pointer, and
+matching primary identity in both physical records and the sync header
+at the compact display time. This is a bounded body candidate. The
+other has a complete blob and a bad-offset slot with the same local
+record ID. The partial slot is not an exact prefix of the complete blob;
+it provided no independently closed HTML with which to verify equivalence.
