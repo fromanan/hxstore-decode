@@ -27,6 +27,7 @@ def iter_message_evidence(profile, folders):
         data = folders.data_observation(observation)
         visible_at, visible = folders.recipients(observation)
         redacted_at, redacted = folders.recipient_redactions(observation)
+        reply_at, reply_state = folders.reply_reference_state(observation.account_id, observation.item_id)
         yield {
             "kind": "sync_header", "account_id": observation.account_id, "item_id": observation.item_id,
             "folder_id": observation.folder_id, "display_at": observation.display_time.isoformat(),
@@ -36,6 +37,8 @@ def iter_message_evidence(profile, folders):
             "owner_reaction_type_is_redacted": data.owner_reaction_type_is_redacted if data else None,
             "network_message_id": data.network_message_id if data else None,
             "in_reply_to_id": data.in_reply_to_id if data else None,
+            "header_reply_reference_state": reply_state,
+            "header_reply_reference_observed_at": reply_at,
             "recipients": [asdict(entry) for entry in data.reply_to_recipients] if data else [],
             "redacted_reply_to_count": data.redacted_reply_to_count if data else None,
             "is_partial": data.is_partial if data else None,

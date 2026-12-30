@@ -128,7 +128,8 @@ def test_observed_header_ids_and_reply_flags_preserve_provenance(tmp_path):
         "</MessageHeader>",
         "<ImmConversationId>conversation-fixture</ImmConversationId>"
         "<ImmThreadId>pii:abc123</ImmThreadId><IsRepliedMail>1</IsRepliedMail>"
-        "<IsForwardedMail>0</IsForwardedMail></MessageHeader>",
+        "<IsForwardedMail>0</IsForwardedMail>"
+        "<InReplyTo_Substrate>pii:opaque-parent</InReplyTo_Substrate></MessageHeader>",
     )
     data = (
         "<MessageData><ImmId>item-1</ImmId><NetworkMessageId_Substrate>"
@@ -142,6 +143,8 @@ def test_observed_header_ids_and_reply_flags_preserve_provenance(tmp_path):
     assert matched.metadata.conversation_id == "conversation-fixture"
     assert matched.metadata.thread_id is None
     assert matched.metadata.replied is True and matched.metadata.forwarded is False
+    assert index.reply_reference_state("account", "item-1")[1] == "redacted"
+    assert index.reply_reference_state("account", "unknown") == (None, None)
     assert index.data_observation(matched).network_message_id == "6fd3ddb5-ef30-444a-9d81-030da0c24b13"
 
 

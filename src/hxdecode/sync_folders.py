@@ -305,6 +305,7 @@ class SyncFolderIndex:
         self._recipient_tokens = {}
         self._recipient_history = defaultdict(lambda: defaultdict(set))
         self._reply_to_history = defaultdict(set)
+        self._reply_reference_states = {}
         self._attachments = {}
         self._meeting_references = {}
         self._message_data = {}
@@ -535,6 +536,20 @@ class SyncFolderIndex:
             folder_id = fields(view).get("ImmId") if view is not None else None
             if not item or not mid or not folder_id:
                 continue
+            if tag(header) == "MessageHeader" and context.get("StatusCode") in (None, "Success", "Ok"):
+                references = {(node.text or "").strip() for node in header if tag(node) == "InReplyTo_Substrate"}
+                if references:
+                    if len(references) > 1:
+                        state = "ambiguous"
+                    else:
+                        reference = next(iter(references))
+                        state = "redacted" if is_diagnostic_token(reference) else "visible" if reference else "empty"
+                    key = account, item
+                    prior = self._reply_reference_states.get(key)
+                    if prior is None or stamp > prior[0]:
+                        self._reply_reference_states[key] = stamp, state
+                    elif stamp == prior[0] and state != prior[1]:
+                        self._reply_reference_states[key] = stamp, "ambiguous"
             if context.get("StatusCode") == "Success":
                 meeting = [fields(node) for node in header if tag(node) == "MeetingHeader"]
                 reference = visible_value(meeting[0].get("CalendarItemReferenceId")) if len(meeting) == 1 else None
@@ -708,6 +723,10 @@ class SyncFolderIndex:
         observed = utc_time(data.observed_at)
         acknowledged = utc_time(acknowledged_at)
         return observed.isoformat() if observed and acknowledged and observed > acknowledged else None
+
+    def reply_reference_state(self, account_id, item_id):
+        """Return the observed state without exporting a diagnostic reference token."""
+        return self._reply_reference_states.get((account_id, item_id), (None, None))
 
     def reply_to_tokens(self, account_id, item_id):
         """Return the latest unambiguous Reply-To placeholders for a corroborated item."""

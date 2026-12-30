@@ -8181,3 +8181,19 @@ across nine attachments. Nine candidate paths already belonged to cached
 messages. Replaying the typed attachment witness check over all 26
 attachment/path pairs found no exact ownership witness. These cases
 remain unavailable in the archive.
+
+### Redacted reply references in typed sync headers
+
+The copied-profile audit found a typed `InReplyTo_Substrate` field in
+message headers even when the separate message-data parent IDs were
+empty. The decoder exports the latest explicit field's state and
+observation time per account and item, keeping the diagnostic token
+private. In one replay, 733 observed items had a redacted header
+reference and none of those items supplied a visible message-data
+parent ID. The observed state does not create a parent link.
+
+All 5,834 populated ConversationIndex fields in another read-only
+capture were opaque diagnostic tokens. Equality grouped 77 items into
+18 account-scoped groups. The groups did not disagree on the available
+conversation or thread IDs, but the tokens supplied no visible parent
+structure. The viewer's verified relationship rules remain in force.
