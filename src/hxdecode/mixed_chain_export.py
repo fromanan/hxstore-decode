@@ -9,7 +9,10 @@ from hxdecode.mixed import (
     decode_0049_alternate_reference, decode_mixed_chain_header, decode_mixed_header,
     iter_mixed_chain_repeated_ids,
 )
-from hxdecode.omc_categories import decode_hxstore_category_catalog_reference
+from hxdecode.omc_categories import (
+    decode_hxstore_category_catalog_reference, decode_hxstore_category_pair_mailbox_guid,
+    iter_hxstore_category_catalog_entries, iter_omc_category_id_pairs,
+)
 
 
 _PARENT_TYPES = {0x02BD: 0x02A5, 0x0288: 0x02A5, 0x02A9: 0x02A8}
@@ -26,7 +29,7 @@ def _physical_payloads(store):
             yield "blob", blob.offset, record_id, blob.payload
 
 
-def iter_mixed_chain_member_links(store, *, include_catalogs=False):
+def iter_mixed_chain_member_links(store, *, include_catalogs=False, categories=()):
     """Require a typed child backlink and repeated ID fields in the parent."""
     parents = []
     catalog_offsets = defaultdict(set)
@@ -35,6 +38,8 @@ def iter_mixed_chain_member_links(store, *, include_catalogs=False):
     types_by_id = defaultdict(set)
     member_roots = defaultdict(set)
     for kind, offset, record_id, payload in _physical_payloads(store):
+        if categories:
+            yield from _category_pairs(kind, offset, payload, categories)
         if include_catalogs:
             if (kind == "blob" and (identity := decode_prefix_six_catalog_id(payload))
                     and identity == decode_hxstore_category_catalog_reference(payload)):
@@ -84,3 +89,17 @@ def iter_mixed_chain_member_links(store, *, include_catalogs=False):
                 "record_id": record_id, "account_root_id": account_root, "catalog_record_id": alternate,
                 "catalog_source_offset": next(iter(offsets)),
             }
+
+def _category_pairs(kind, offset, payload, categories):
+    pairs = list(iter_omc_category_id_pairs(payload, categories))
+    if not pairs:
+        return
+    catalog_pairs = {(entry.category_id, entry.entry_offset)
+                     for entry in iter_hxstore_category_catalog_entries(payload)}
+    for category_id, pair_offset in pairs:
+        yield {
+            "kind": "category_pair_candidate", "source_kind": kind, "source_offset": offset,
+            "category_id": category_id, "pair_offset": pair_offset,
+            "in_catalog_entry": (category_id, pair_offset) in catalog_pairs,
+            "has_mailbox_guid": decode_hxstore_category_pair_mailbox_guid(payload, pair_offset) is not None,
+        }

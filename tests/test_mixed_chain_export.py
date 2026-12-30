@@ -64,3 +64,23 @@ def test_catalog_reference_requires_unique_target_and_agreeing_source(monkeypatc
     struct.pack_into("<I", conflicting, 36, 58)
     records.append(("record_slot", 1536, 17, conflicting))
     assert list(export.iter_mixed_chain_member_links(None, include_catalogs=True)) == []
+
+
+def test_category_pair_candidates_require_both_catalog_words(monkeypatch):
+    from hxdecode.omc_categories import OmcCategory
+
+    category = OmcCategory("1234567890123456", "Fixture", 1)
+    ident = int(category.category_id, 16)
+    payload = bytearray(80)
+    payload[10:18] = ident.to_bytes(8, "little")
+    payload[54:62] = ident.to_bytes(8, "big")
+    monkeypatch.setattr(export, "_physical_payloads", lambda _: iter([("record_slot", 512, 0, payload)]))
+
+    assert list(export.iter_mixed_chain_member_links(None)) == []
+    assert list(export.iter_mixed_chain_member_links(None, categories=(category,))) == [{
+        "kind": "category_pair_candidate", "source_kind": "record_slot", "source_offset": 512,
+        "category_id": category.category_id, "pair_offset": 10,
+        "in_catalog_entry": False, "has_mailbox_guid": False,
+    }]
+    payload[54] = 0
+    assert list(export.iter_mixed_chain_member_links(None, categories=(category,))) == []

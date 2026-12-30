@@ -7738,3 +7738,15 @@ A copied-profile check revalidated 28 referring payloads and 27 distinct
 target payloads by physical address and embedded ID. None contained a
 complete ID pair from the six local OMC category IDs checked. The
 cached-target relationship supplies no new category assignment.
+
+### Category pair candidates in complete physical records
+
+The optional `mixed-chain-jsonl --include-category-pairs` stream records
+both-word hits against local OMC category IDs. It preserves the source
+and pair offsets and flags recognized catalog entries and mailbox
+framing. SQLite exposes the observations in
+`hxstore_category_pair_candidates`. A copied-profile check against six
+local IDs found hits in 11 complete slots and 22 complete blobs. None of
+the pair-bearing records matched a published mail source on physical
+offset and embedded ID. Message assignment still requires independent
+item-level evidence.
