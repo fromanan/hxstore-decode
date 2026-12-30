@@ -7914,3 +7914,19 @@ revalidated all seven category-pair sources and found neither a
 root-scoped reference to a compact member header or body nor the
 literal immutable item IDs of cached messages in those folders.
 This evidence supports folder context for the source records only.
+
+### Comparing category-bearing records across captures
+
+`hxdecode category-pair-delta BEFORE/HxStore.hxd AFTER/HxStore.hxd`
+reports aggregate additions, removals and unchanged observations.
+It uses the union of available local OMC category IDs for both scans
+and excludes known catalog-entry pairs. An observation is keyed by
+the decoded local record ID and category ID, so moving a payload or
+storing another physical copy does not count as a new observation.
+
+The same copied profile compared against itself reported six catalog
+IDs and seven unchanged non-catalog observations, with no changes.
+The synthetic fixture covers relocation, duplicate copies, addition
+and removal. A changed pair on its own still does not establish
+message ownership. Controlled captures need an independently known
+item and observed category action before making that inference.

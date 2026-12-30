@@ -867,6 +867,18 @@ def mail_body(record_id: int, show_html: bool, path: str | None) -> None:
         click.echo(body.text)
 
 
+@cli.command("category-pair-delta")
+@click.argument("before", type=click.Path(exists=True, dir_okay=False))
+@click.argument("after", type=click.Path(exists=True, dir_okay=False))
+def category_pair_delta(before: str, after: str) -> None:
+    """Compare category candidate counts across two copied HxStore snapshots."""
+    from hxdecode.category_delta import audit_category_pair_delta
+
+    with _open_store(before) as original, _open_store(after) as updated:
+        for label, count in sorted(audit_category_pair_delta(original, updated).items()):
+            click.echo(f"{label}: {count}")
+
+
 @cli.command()
 @click.option("--path", type=click.Path(), default=None, help="Path to HxStore.hxd file.")
 @click.option("--objects", is_flag=True, help="Also count typed slot and blob objects and sections.")
