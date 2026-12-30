@@ -386,7 +386,7 @@ def test_referenced_slot_accepts_unique_same_time_sync_identity(tmp_path, monkey
     monkeypatch.setattr(body, "message_id_candidates", lambda _: frozenset({first, second}))
 
     result = index.get_timed_referenced_slot_body(42, display, None, preview, None, corroborated_ids=frozenset({first}))
-    assert (result.source, result.source_offset) == ("sync_display_referenced_slot", 4096)
+    assert (result.source, result.source_offset, result.sync_identity) == ("sync_display_referenced_slot", 4096, first)
     assert index.get_timed_referenced_slot_body(42, display, None, preview, second, corroborated_ids=frozenset({first})) is None
     assert index.get_timed_referenced_slot_body(42, display, None, preview, None, corroborated_ids=frozenset({first, second})) is None
     assert index.get_timed_referenced_slot_body(

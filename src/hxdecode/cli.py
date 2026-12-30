@@ -737,6 +737,7 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
                 "body_source": body_source,
                 "body_source_file": body.source_file if body else None,
                 "body_source_record_id": record_id if inline or auto_reply else (body.record_id if body else None),
+                "body_sync_message_id": body.sync_identity if body else None,
                 "body_source_slot_offset": body.source_offset if body and body.source in ("sibling", "messagedata", "timed_referenced_slot", "sync_display_referenced_slot") else None,
                 "body_record_pointer": decode_blob_body_reference(record_id, payload) if header else None,
                 "repeated_body_record_pointer": repeated_pointer,

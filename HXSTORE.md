@@ -8112,3 +8112,13 @@ An independently decoded primary ID or clock may veto a conflicting
 match. A copied-profile replay recovered two bodies. The emitted body
 source retains its physical slot offset, and the sync corroboration
 does not populate or change the original item's ownership fields.
+
+The decoder exports the selected Message-ID as `body_sync_message_id`
+separately from the message's locally decoded primary ID. The C# archive
+can use this evidence for item placement only when an independently
+corroborated typed mailbox root limits the account, the exact display
+time and expected sender checks agree, and a folder bridge supported by
+multiple items confirms the candidate's folder. It rejects duplicate
+claims to the same item. Replaying the placement rules on a temporary
+copy of the archive resolved both recovered bodies to distinct items
+under the single corroborated account.
