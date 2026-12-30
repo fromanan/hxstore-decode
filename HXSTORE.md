@@ -7809,3 +7809,11 @@ two had no matching copy. No prefix had one agreeing continuation in
 this snapshot. An independent inventory comparison also found four
 prefix matches for short slots, all with a different declared length.
 These cases remain incomplete.
+
+The copy audit also checks exact Cola index address, stored compressed
+size, and record ID for each incomplete source and matching complete
+copy. It counts distinct indexed continuations separately. The copied
+profile had zero exact index matches for the three sources or their
+nine matching copies. An exact index entry can corroborate a physical
+copy, while selecting an incomplete source's continuation still requires
+evidence tying that copy to the source.
