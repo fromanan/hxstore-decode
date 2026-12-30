@@ -20,7 +20,7 @@ from hxdecode.constants import (
     DOTNET_TICKS_PER_SECOND,
     MSG_DATA_ID_OFFSETS,
 )
-from hxdecode.extract import extract_email_fields
+from hxdecode.extract import extract_email_fields, extract_emails
 from hxdecode.formatters import (
     format_csv,
     format_json,
@@ -347,6 +347,12 @@ class TestExtractEmailFields:
         ]
         sender_email, sender_name, subject = extract_email_fields(strings, 0x10013)
         assert subject == "The Subject Line"
+
+    def test_mixed_header_sender_with_long_domain_suffix(self):
+        address = "sender@example.technology"
+        strings = [address, "Example Sender", "IPM.Note", "<fixture@example.test>", "Fixture subject"]
+        assert extract_email_fields(strings, 0x10013) == (address, "Example Sender", "Fixture subject")
+        assert extract_emails(address.encode("ascii")) == [address]
 
     def test_empty_strings_list(self) -> None:
         result = extract_email_fields([], 0x03B0)

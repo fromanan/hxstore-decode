@@ -44,7 +44,8 @@ _YEAR_MAX = 2027
 # Email addresses
 # ---------------------------------------------------------------------------
 
-_EMAIL_RE = re.compile(rb"[\w.+-]+@[\w.]+\.\w{2,6}")
+_EMAIL_PATTERN = r"[\w.+-]+@[\w.]+\.\w{2,63}"
+_EMAIL_RE = re.compile(_EMAIL_PATTERN.encode("ascii"))
 
 
 def extract_emails(data: bytes) -> list[str]:
@@ -562,7 +563,7 @@ def _extract_cocoa_median(data: bytes) -> datetime | None:
 # ---------------------------------------------------------------------------
 
 # Module-level email regex for UTF-16 string matching (text, not bytes).
-_TEXT_EMAIL_RE = re.compile(r"[\w.+-]+@[\w.]+\.\w{2,6}")
+_TEXT_EMAIL_RE = re.compile(_EMAIL_PATTERN)
 
 
 def suppress_identifier_subject(strings: list[str], subject: str, *confirmed_ids: str | None) -> str:

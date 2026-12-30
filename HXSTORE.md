@@ -8197,3 +8197,12 @@ capture were opaque diagnostic tokens. Equality grouped 77 items into
 18 account-scoped groups. The groups did not disagree on the available
 conversation or thread IDs, but the tokens supplied no visible parent
 structure. The viewer's verified relationship rules remain in force.
+
+### Sender addresses with longer domain suffixes
+
+A typed 0x10013 message header contained one standalone address in the
+sender field sequence, two strings before the mail class. Its
+nine-character domain suffix exceeded the decoder's former six-character
+limit. Replaying the sender extractor across 2,040 cached slots with
+the widened limit changed only this missing sender. The recovery uses
+the typed header field; addresses in the linked body were not used.
