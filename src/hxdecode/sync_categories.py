@@ -115,11 +115,14 @@ _PROPERTY_NAME_KEYS = frozenset({"propertyname", "fielduri"})
 _PROPERTY_REFERENCE_TAGS = frozenset({"property", "extendedproperty", "extendedfielduri", "fielduri"})
 
 
-def _has_named_category_property(node, name, attributes):
+def _has_named_category_property(node, name, attributes, parent_name):
     def is_category_property(value):
         return (value or "").strip().casefold() in _CATEGORY_PROPERTY_NAMES
 
-    if name.casefold() in _PROPERTY_NAME_KEYS and not len(node) and is_category_property(node.text):
+    named_field = name.casefold() in _PROPERTY_NAME_KEYS or (
+        name.casefold() == "name" and parent_name.casefold() in _PROPERTY_REFERENCE_TAGS
+    )
+    if named_field and not len(node) and is_category_property(node.text):
         return True
     for key, value in attributes:
         if key.casefold() in _PROPERTY_NAME_KEYS or (
@@ -148,7 +151,7 @@ def audit_sync_category_fields(profile: Path):
     for path in (profile / "Osa").rglob("*.xmlgz"):
         parts = path.name.rsplit(".", 4)
         suffix = parts[-2]
-        file_operation = parts[-4] if len(parts) >= 4 else ""
+        file_operation = parts[-4].removesuffix("_Substrate") if len(parts) >= 4 else ""
         document_type = {"req": "request", "res": "response"}.get(suffix)
         if document_type is None:
             continue
@@ -156,15 +159,18 @@ def audit_sync_category_fields(profile: Path):
         root = read_response(path, document_type=document_type)
         if root is None:
             counts[document_type, "unparsed_captures"] += 1
-            if file_operation.removesuffix("_Substrate") in mail_tags | mail_actions:
+            if file_operation in mail_tags | mail_actions:
                 counts[document_type, "unparsed_mail_operation_captures"] += 1
             continue
         counts[document_type, "parsed_documents"] += 1
         scopes = set()
         contexts = set()
-        pending = [(root, "other")]
+        content_scope = ("mail_action" if file_operation in mail_actions
+                         else "mail" if file_operation in mail_tags
+                         else "calendar" if file_operation in calendar_tags else "other")
+        pending = [(root, "other", "")]
         while pending:
-            node, scope = pending.pop()
+            node, scope, parent_name = pending.pop()
             name = tag(node)
             operation = name.removesuffix("_Substrate")
             if operation in calendar_tags:
@@ -178,12 +184,11 @@ def audit_sync_category_fields(profile: Path):
             field_names = (name, *(key for key, _ in attributes))
             if any("categor" in key.casefold() or key.casefold() == "keywords" for key in field_names):
                 scopes.add(scope)
-            if _has_named_category_property(node, name, attributes):
+            if _has_named_category_property(node, name, attributes, parent_name):
                 scopes.add(scope)
                 counts[document_type, f"{scope}_named_property_fields"] += 1
             pending.extend(
-                (child, "mail" if node is root and file_operation == "GetMessageHeaders"
-                 and tag(child) == "Content" else scope)
+                (child, content_scope if node is root and scope == "other" and tag(child) == "Content" else scope, name)
                 for child in node
             )
         for scope in contexts - {"other"}:

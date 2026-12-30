@@ -8266,3 +8266,19 @@ documents and 1,102 persisted category links.
 The cross-account difference makes a catalog ID alone insufficient to
 assign these pairs to messages. A message-level link requires independent
 mail ownership and category evidence for the same account.
+
+### Generic sync content and nested category property names
+
+The sync audit uses the capture operation to classify generic top-level
+`Content` for recognized mail, mail-action and calendar operations.
+Explicit item types within the payload can override that context. The
+audit also recognizes an exact category property name carried in a
+`Name` child of a property descriptor. Arbitrary message text and
+`Name` children on unrelated elements are excluded.
+
+A before-and-after audit of the same copied profile parsed 18,756
+captures. Both versions found zero category fields across 5,641 mail
+and 212 mail-action documents, including zero named category properties.
+The calendar control recorded 175 category-bearing documents out of
+650. The new parser paths are covered by fixtures. This snapshot
+contains no newly verified mail category assignments.

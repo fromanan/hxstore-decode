@@ -165,3 +165,29 @@ def test_category_audit_accepts_property_names_without_counting_message_text(tmp
     assert counts["response", "mail_documents"] == 5
     assert counts["response", "mail"] == 4
     assert counts["response", "mail_named_property_fields"] == 4
+
+
+def test_category_audit_scopes_generic_content_using_capture_operation(tmp_path):
+    from hxdecode.sync_categories import audit_sync_category_fields
+
+    folder = tmp_path / "Osa"
+    folder.mkdir()
+    captures = (
+        ("SetMessageProperties_Substrate", "req",
+         "<Content><ExtendedProperty><Name>Keywords</Name></ExtendedProperty></Content>"),
+        ("GetMessageHeaderById", "res",
+         "<Content><Subject><Name>Keywords</Name></Subject></Content>"),
+        ("GetMessageHeaderById", "res",
+         "<Content><Appointment><Categories/></Appointment></Content>"),
+    )
+    for number, (operation, suffix, content) in enumerate(captures):
+        with gzip.open(folder / f"fixture.{operation}.{number}.{suffix}.xmlgz", "wt") as stream:
+            root = "request" if suffix == "req" else "response"
+            stream.write(f"<{root}>{content}</{root}>")
+
+    counts = audit_sync_category_fields(tmp_path)
+    assert counts["request", "mail_action"] == 1
+    assert counts["request", "mail_action_named_property_fields"] == 1
+    assert counts["response", "mail_documents"] == 2
+    assert counts["response", "mail"] == 0
+    assert counts["response", "calendar"] == 1
