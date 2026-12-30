@@ -8221,3 +8221,18 @@ In a read-only archive replay, one of two missing canonical subjects
 matched the padded envelope in a complete slot. The other source slot
 had a decoded-length mismatch and remains outside the inline slot
 subject recovery gate.
+
+### Complete subject fields inside a bounded slot prefix
+
+One inline `0x02B0` slot stops at a truncated match offset with one
+compressed byte remaining and a 17-byte decoded deficit. The compressed
+data reaches the slot boundary. The decoded prefix contains a closed HTML
+body and two identical, null-terminated subject fields following the
+second `IPM.Note` class and corroborated Internet Message-ID. Its local
+sent and received times match the sync metadata, and its leading network ID
+matches the sync observation.
+
+The exporter can emit subject evidence for this bounded layout. The
+archive still joins on the Internet Message-ID, network ID, folder pointer
+and both clocks before applying it. The physical record remains a length
+mismatch because the missing bytes were never decoded.
