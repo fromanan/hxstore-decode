@@ -8317,3 +8317,16 @@ was 39 unique message-header targets, two unique folder targets, three
 references with multiple complete targets, and 48 with no complete target.
 The canonical message view continues to require a unique message-header
 target and the independently corroborated account.
+
+The three references with multiple complete targets all name one local
+folder ID. The copied profile replayed all 39 targets, comprising six
+slots and 33 blobs. Every target decoded as a folder with the same
+account root as the references. All 39 payloads were byte-distinct.
+No target was a cached mail source, and the folder had no verified
+sync-folder bridge or prefix-one alias.
+
+The archive now exposes an agreed physical object type when every
+complete target has the same known type. It still exposes a unique
+source address only for a single complete target. A null or conflicting
+type on any complete target suppresses the agreed type. This preserves
+the folder classification without selecting one physical revision.
