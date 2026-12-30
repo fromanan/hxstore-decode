@@ -8282,3 +8282,23 @@ and 212 mail-action documents, including zero named category properties.
 The calendar control recorded 175 category-bearing documents out of
 650. The new parser paths are covered by fixtures. This snapshot
 contains no newly verified mail category assignments.
+
+### Root-scoped 0x102F0 references in the native archive
+
+The decoder exports repeated root and target IDs from complete
+`0x102F0` slots and from readable prefixes. The native archive exposes
+the references in `hxstore_102f0_reference_coverage` when the root also
+has a verified folder bridge. The recorded decode status distinguishes
+complete slots from bounded prefixes.
+
+`explorer_102f0_message_references` requires a unique complete physical
+target, a typed message header, and an unambiguous canonical message
+with closed HTML and a sync identity in the corroborated account.
+`explorer_partial_102f0_message_references` queries the same verified
+relationships from incomplete sources. None of these joins interprets a
+reference as a category assignment.
+
+A copied-profile replay found 87 complete references with bridged roots
+and one partial reference with a bridged root. The complete references
+supplied 27 corroborated canonical message links. The partial reference
+had no decoded physical target in that snapshot.
