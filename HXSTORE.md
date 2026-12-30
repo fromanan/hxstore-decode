@@ -8139,3 +8139,10 @@ another role is incomplete. Ambiguous mappings and overlap with a
 visible Reply-To address leave the placeholder unresolved. The export
 emits recovered addresses and counts while keeping diagnostic tokens
 internal to the decoder.
+
+A current read-only Reply-To audit found no visible history for 27
+redacted sync items. Those items represent 26 distinct Internet
+Message-IDs. Five IDs occurred across 15 decoded physical sources,
+and none of those sources carried a literal Reply-To header or element
+in ASCII or UTF-16LE. No other observed sync item with the same
+Message-ID and display time supplied a visible Reply-To address.
