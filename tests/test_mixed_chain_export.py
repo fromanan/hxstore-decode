@@ -84,3 +84,22 @@ def test_category_pair_candidates_require_both_catalog_words(monkeypatch):
     }]
     payload[54] = 0
     assert list(export.iter_mixed_chain_member_links(None, categories=(category,))) == []
+
+
+def test_category_folder_frames_require_unambiguous_typed_folder(monkeypatch):
+    reference = bytearray(80)
+    struct.pack_into("<IIIIIIII", reference, 8, 57, 0, 2, 42, 0, 57, 0, 42)
+    folder = bytearray(64)
+    struct.pack_into("<IIHHI", folder, 8, 1, 56, 6, 0x0570, 57)
+    struct.pack_into("<H", folder, 44, 0x004D)
+    struct.pack_into("<I", folder, 48, 42)
+    monkeypatch.setattr(export, "_category_pairs", lambda kind, offset, *_:
+                        iter([{"in_catalog_entry": False}]) if offset == 512 else iter(()))
+    rows = [("record_slot", 512, 0, reference), ("record_slot", 1024, 57, folder)]
+    monkeypatch.setattr(export, "_physical_payloads", lambda _: iter(rows))
+    assert list(export.iter_mixed_chain_member_links(None, categories=(1,), include_category_folders=True))[-1] == {
+        "kind": "category_candidate_folder_frame", "source_kind": "record_slot", "source_offset": 512,
+        "frame_offset": 8, "account_root_id": 42, "local_folder_id": 57, "raw_tag": 2,
+    }
+    struct.pack_into("<I", folder, 48, 43)
+    assert len(list(export.iter_mixed_chain_member_links(None, categories=(1,), include_category_folders=True))) == 1

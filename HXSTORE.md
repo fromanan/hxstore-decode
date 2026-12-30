@@ -7750,3 +7750,13 @@ local IDs found hits in 11 complete slots and 22 complete blobs. None of
 the pair-bearing records matched a published mail source on physical
 offset and embedded ID. Message assignment still requires independent
 item-level evidence.
+
+`mixed-chain-jsonl --include-category-folders` also exports repeated
+root-scoped folder frames on sources with a pair outside a catalog entry.
+A frame must name a complete typed folder under the same repeated root.
+Targets with conflicting observed object types are excluded. One copied
+profile produced 798 frames across 27 sources. Each of the 27 referred
+to several folders, and no frame matched a published folder bridge in
+the accompanying read-only comparison. The SQLite table
+`hxstore_category_candidate_folder_frames` preserves the evidence for
+future cross-checks. Folder context alone supplies no item assignment.

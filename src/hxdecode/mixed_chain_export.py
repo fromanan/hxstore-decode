@@ -3,7 +3,7 @@
 from collections import defaultdict
 import struct
 
-from hxdecode.blob import decode_prefix_six_catalog_id, iter_blob_decodes
+from hxdecode.blob import decode_prefix_six_catalog_id, iter_blob_decodes, iter_root_scoped_reference_pairs
 from hxdecode.decompress import decode_store_record
 from hxdecode.mixed import (
     decode_0049_alternate_reference, decode_mixed_chain_header, decode_mixed_header,
@@ -29,9 +29,11 @@ def _physical_payloads(store):
             yield "blob", blob.offset, record_id, blob.payload
 
 
-def iter_mixed_chain_member_links(store, *, include_catalogs=False, categories=()):
+def iter_mixed_chain_member_links(store, *, include_catalogs=False, categories=(), include_category_folders=False):
     """Require a typed child backlink and repeated ID fields in the parent."""
     parents = []
+    folder_targets = defaultdict(set)
+    pair_payloads = []
     catalog_offsets = defaultdict(set)
     catalog_references = []
     parent_types = set(_PARENT_TYPES.values())
@@ -39,7 +41,10 @@ def iter_mixed_chain_member_links(store, *, include_catalogs=False, categories=(
     member_roots = defaultdict(set)
     for kind, offset, record_id, payload in _physical_payloads(store):
         if categories:
-            yield from _category_pairs(kind, offset, payload, categories)
+            pairs = list(_category_pairs(kind, offset, payload, categories))
+            yield from pairs
+            if include_category_folders and any(not pair["in_catalog_entry"] for pair in pairs):
+                pair_payloads.append((kind, offset, payload))
         if include_catalogs:
             if (kind == "blob" and (identity := decode_prefix_six_catalog_id(payload))
                     and identity == decode_hxstore_category_catalog_reference(payload)):
@@ -49,6 +54,9 @@ def iter_mixed_chain_member_links(store, *, include_catalogs=False, categories=(
         if not record_id or (header := decode_mixed_header(record_id, payload)) is None:
             continue
         types_by_id[record_id].add(header.object_type)
+        if (include_category_folders and header.object_type == 0x004D and header.account_root_id
+                and len(payload) == header.declared_size + (8 if kind == "record_slot" else 16)):
+            folder_targets[header.account_root_id].add(record_id)
         if header.object_type not in parent_types and header.object_type not in _PARENT_TYPES:
             continue
         if decode_mixed_chain_header(record_id, payload, source_kind=kind) is None:
@@ -89,6 +97,17 @@ def iter_mixed_chain_member_links(store, *, include_catalogs=False, categories=(
                 "record_id": record_id, "account_root_id": account_root, "catalog_record_id": alternate,
                 "catalog_source_offset": next(iter(offsets)),
             }
+
+    folders = {root: {ident for ident in ids if types_by_id[ident] == {0x004D}}
+               for root, ids in folder_targets.items()}
+    for kind, offset, payload in pair_payloads:
+        for root, ids in folders.items():
+            for frame_offset, target, tag in iter_root_scoped_reference_pairs(payload, root, ids):
+                yield {
+                    "kind": "category_candidate_folder_frame", "source_kind": kind, "source_offset": offset,
+                    "frame_offset": frame_offset, "account_root_id": root, "local_folder_id": target, "raw_tag": tag,
+                }
+
 
 def _category_pairs(kind, offset, payload, categories):
     pairs = list(iter_omc_category_id_pairs(payload, categories))
