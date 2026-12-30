@@ -8023,3 +8023,10 @@ one exact address, compressed length and self-ID match for that blob.
 No verified index observation targets the bad-offset slot. The index
 evidence distinguishes the complete target and leaves physical-copy
 equivalence unverified.
+
+The decoder now exports the complete blob as `indexed_blob_sync_display`
+when the only competing slot stops at a bad offset and has no verified
+index link, conflicting primary identity, or conflicting closed HTML.
+The selected blob still requires an independently decoded primary ID in
+both records, matching display clocks and a unique same-time sync
+identity. The incomplete slot remains separate in the physical inventory.

@@ -142,3 +142,26 @@ def test_bounded_slot_requires_known_tail_failure_and_no_other_physical_copy(mon
     slot.slot_header.size_b -= 1
     monkeypatch.setattr(compact_export, "slot_decode_failure", lambda *_: ("bad_offset", 1))
     assert compact_export._read_bounded_body_slot(store, 42, slots, blobs) is None
+
+
+def test_indexed_blob_requires_unique_blob_and_unindexed_failed_slot(monkeypatch):
+    slot = object()
+    store = SimpleNamespace(read_record=lambda *_: slot)
+    slots = {42: {512}}
+    blobs = {42: {(1024, 100)}}
+    blob_index = {(42, "blob", 1024)}
+    monkeypatch.setattr(compact_export, "decode_store_record", lambda *_: (42, b"prefix", "length_mismatch"))
+    monkeypatch.setattr(compact_export, "slot_decode_failure", lambda *_: ("bad_offset", 1))
+    monkeypatch.setattr(compact_export, "read_indexed_blob_payload", lambda *_: b"HTML")
+    assert compact_export._read_indexed_body_over_bad_slot(store, 42, slots, blobs, blob_index) == (
+        "blob", 1024, b"HTML",
+    )
+    assert compact_export._read_indexed_body_over_bad_slot(store, 42, slots, blobs, set()) is None
+    assert compact_export._read_indexed_body_over_bad_slot(
+        store, 42, slots, blobs, blob_index | {(42, "record_slot", 512)},
+    ) is None
+    monkeypatch.setattr(compact_export, "extract_unique_closed_html", lambda body: body)
+    assert compact_export._read_indexed_body_over_bad_slot(store, 42, slots, blobs, blob_index) is None
+    monkeypatch.setattr(compact_export, "extract_unique_closed_html", lambda _: None)
+    monkeypatch.setattr(compact_export, "decode_store_record", lambda *_: (42, b"body", "declared_length"))
+    assert compact_export._read_indexed_body_over_bad_slot(store, 42, slots, blobs, blob_index) is None
