@@ -8086,3 +8086,16 @@ another canonical message with complete HTML.
 Eight of the 19 previews had a decoded body pointer distinct from the
 message's local record ID. None resolved to a separate complete physical
 record in that archive snapshot.
+
+### Repeated body pointers on preview-only mail
+
+A later replay checked 18 readable preview sources and found eight
+typed repeated body pointers distinct from the primary pointer. Two
+resolve to complete 0x0290 slots with closed HTML, the same display
+time and an exact normalized preview prefix. Neither pair independently
+selects a primary Message-ID or provides matching send and receive
+clocks. Both share multiple Message-ID candidates. Exact display-time
+sync corroboration selected one shared identity for one pair in the
+first capture and for both pairs in the following capture. This evidence
+supports a separate corroborated recovery path. The current timed-slot
+rule continues requiring independent send and receive clocks.
