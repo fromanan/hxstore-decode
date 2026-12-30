@@ -7772,3 +7772,12 @@ download response. A read-only preflight found 430 qualifying files
 whose sync descriptors had no media type. The classification describes
 the file signature and does not establish filename or content beyond
 the recognized format.
+
+The retained header attachment pass also recognizes PDF version headers
+when a PDF end marker occurs in the final 1,024 bytes of the verified
+payload. A preflight found 14 previously untyped files meeting that
+condition. The separate `explorer_retained_header_attachment_format_gaps`
+view records generic compound-document and ZIP signatures for still
+untyped downloads. The preflight found 233 compound files, one ZIP
+container, and four remaining files without either signature. Container
+signatures do not establish a specific document subtype or filename.
