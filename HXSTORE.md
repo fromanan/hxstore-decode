@@ -7760,3 +7760,15 @@ to several folders, and no frame matched a published folder bridge in
 the accompanying read-only comparison. The SQLite table
 `hxstore_category_candidate_folder_frames` preserves the evidence for
 future cross-checks. Folder context alone supplies no item assignment.
+
+### Media types from downloadable header attachment bytes
+
+The C# archive can recover absent PNG, JPEG, GIF, and WebP media types
+from the signatures of size-verified retained attachments already
+eligible for a header download. SQLite records that provenance as
+`verified_retained_signature` in `explorer_retained_header_attachment_media`.
+The viewer uses the recovered value in the attachment details and
+download response. A read-only preflight found 430 qualifying files
+whose sync descriptors had no media type. The classification describes
+the file signature and does not establish filename or content beyond
+the recognized format.
