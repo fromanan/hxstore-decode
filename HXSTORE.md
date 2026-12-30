@@ -8099,3 +8099,7 @@ sync corroboration selected one shared identity for one pair in the
 first capture and for both pairs in the following capture. This evidence
 supports a separate corroborated recovery path. The current timed-slot
 rule continues requiring independent send and receive clocks.
+
+In the latter capture neither resolved Message-ID/display-time pair
+identified a single sync item. The corroboration is for message
+identity and body content; it does not establish account-item ownership.
