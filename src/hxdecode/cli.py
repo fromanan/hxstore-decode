@@ -24,7 +24,7 @@ from typing import Any
 
 import click
 
-from hxdecode.blob import iter_blob_decodes
+from hxdecode.blob import decode_prefix_one_102f0_reference, iter_blob_decodes
 from hxdecode.blob_mail import decode_blob_header, meeting_message_class
 from hxdecode.body import extract_unique_closed_html
 from hxdecode.constants import PAGE_SIZE
@@ -591,6 +591,14 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
                     "compressed_bytes": info["size_a"], "declared_bytes": max(0, info["size_b"] - 8),
                     "decoded_bytes": len(payload), "metadata_reference_id": reference, "failure_reason": failure, "compressed_bytes_remaining": remaining,
                 }))
+                if record_format == 0x102F0 and len(payload) >= 135:
+                    root = struct.unpack_from("<I", payload, 67)[0]
+                    target = decode_prefix_one_102f0_reference(payload, record_id, root)
+                    if target:
+                        click.echo(json.dumps({
+                            "kind": "slot_102f0_reference", "source_offset": record.slot_header.file_offset,
+                            "local_record_id": record_id, "account_root_id": root, "target_record_id": target,
+                        }))
             if record_id:
                 click.echo(json.dumps({
                     "kind": "physical_record_identity", "source_kind": "record_slot",
