@@ -7940,3 +7940,18 @@ GUID literally and zero contained it in the validated category-pair
 mailbox frame. No initialization GUID had a unique owner in this
 snapshot. The diagnostic preserves the ambiguity while the account
 resolver continues requiring a single owner.
+
+### Bounded compact members in a clipped source slot
+
+A copied `0x108f1` batch slot ends at a truncated LZ4 offset with one
+compressed byte remaining and 17 missing decoded bytes. Its available
+prefix contains 18 compact members with complete repeated clocks,
+root, folder, header and body fields. Each header reference resolves
+to a complete typed message header and each body reference has a
+complete physical target. The repeated-reference verifier recovered
+12 blob bodies and six slot bodies from those targets.
+
+The archive inventories the bounded member entries while preserving
+the enclosing slot's length mismatch. It treats the clipped source
+as a batch only when every emitted member has a complete typed header
+and a complete body target, in addition to the ordinary batch guards.

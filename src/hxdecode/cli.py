@@ -591,7 +591,11 @@ def mail_jsonl(path: str, include_inventory: bool, include_compact_members: bool
                     "source_offset": record.slot_header.file_offset, "record_id": record_id,
                     "complete": complete, "metadata_reference_id": reference, "record_format": record_format,
                 }))
-            if complete:
+            clipped_compact = (
+                include_compact_members and record_format == 0x108F1 and (failure, remaining) == ("truncated_offset", 1)
+                and info["size_b"] - 8 - len(payload) == 17
+            )
+            if complete or clipped_compact:
                 for entry, clock, root, folder, header_ref, body_ref in iter_compact_folder_time_entries(
                     record_format, payload, record_id=record_id,
                 ):
